@@ -436,7 +436,7 @@ response = call_model(conn, request, transport=transport)
 | 连接与请求都未提供模型 | `MISSING_MODEL` |
 | 用聊天函数调用 System One 连接，或用 System One 函数调用非 System One 连接 | `UNSUPPORTED_API_STYLE` |
 
-完整错误码列表（11 个）：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`。
+完整错误码列表（13 个）：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`、`IO_ERROR`、`FILE_EXISTS`（后两个用于配置文件读写 API，见 [docs/config-files.md](config-files.md)）。
 
 三语言错误均为 `ModelConfigError`（TypeScript/Python 抛异常，Rust 返回 `Result<_, ModelConfigError>`）；TypeScript 的 `callModel` / `streamModel` / `callSystemOne` 及其 `*FromConfig` 版本都是异步函数（流式返回 `AsyncGenerator`）。
 

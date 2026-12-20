@@ -30,6 +30,7 @@ pub mod call_protocols;
 pub mod call_types;
 pub mod catalog;
 pub mod config;
+pub mod config_file;
 pub mod connection;
 pub mod discovery;
 pub mod error;
@@ -69,8 +70,24 @@ pub use catalog::{
     require_provider, ModelMatch,
 };
 pub use config::{
-    parse_connection_config, parse_provider_catalog, parse_provider_config,
-    resolve_connection_from_config, ConnectionConfig, ConnectionProvider,
+    connection_config_to_value, parse_connection_config, parse_connection_config_patch,
+    parse_provider_catalog, parse_provider_config, provider_catalog_to_value, provider_to_value,
+    resolve_connection_from_config, update_connection_config, update_provider_config,
+    ConnectionConfig, ConnectionConfigPatch, ConnectionProvider,
+};
+pub use config_file::{
+    create_connection_config_file, create_connection_config_file_with,
+    create_provider_catalog_file, create_provider_catalog_file_with,
+    create_provider_config_file, create_provider_config_file_with, read_connection_config_file,
+    read_provider_catalog_file, read_provider_config_file, remove_provider_from_catalog_file,
+    remove_provider_from_catalog_file_with, set_provider_in_catalog_file,
+    set_provider_in_catalog_file_with, update_connection_config_file,
+    update_connection_config_file_with, update_provider_config_file,
+    update_provider_config_file_with, update_provider_in_catalog_file,
+    update_provider_in_catalog_file_with, write_connection_config_file,
+    write_connection_config_file_with, write_provider_catalog_file,
+    write_provider_catalog_file_with, write_provider_config_file,
+    write_provider_config_file_with, CreateOptions, WriteOptions,
 };
 pub use connection::{
     api_style_for, auth_header_value, connect, default_models_path, params_used,

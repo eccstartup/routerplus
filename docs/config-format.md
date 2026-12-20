@@ -7,6 +7,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 1. 三类配置文档：供应商预设、供应商目录、连接配置
 2. JSON Schema 与解析 API
 3. 如何利用配置中的元数据快速实现自己的配置页面
+4. 配置文件创建、读取、写入与修改 API（另有专篇 [docs/config-files.md](config-files.md)）
 
 仓库内的 JSON Schema 是机器可读的规范：
 
@@ -14,7 +15,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 - [`schema/provider-catalog.schema.json`](../schema/provider-catalog.schema.json)
 - [`schema/connection-config.schema.json`](../schema/connection-config.schema.json)
 
-内置目录见 [`catalog/providers.json`](../catalog/providers.json)，三语言实现共用同一批测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json)。
+内置目录见 [`catalog/providers.json`](../catalog/providers.json)，三语言实现共用同一批测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json)。创建、写入与修改配置文件（连接配置、供应商预设、供应商目录）的 API 见 [docs/config-files.md](config-files.md)。
 
 ---
 
@@ -273,6 +274,12 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 | 解析单个预设 | `parseProviderConfig(input)` | `parse_provider_config(input)` | `parse_provider_config(&str)` |
 | 解析目录（对象或数组） | `parseProviderCatalog(input)` | `parse_provider_catalog(input)` | `parse_provider_catalog(&str)` |
 | 解析连接配置 | `parseConnectionConfig(input)` | `parse_connection_config(input)` | `parse_connection_config(&str)` |
+| 规范化供应商预设 JSON | `providerToJson(input)` | `provider_to_json(input)` | `provider_to_value(&provider)` |
+| 规范化供应商目录 JSON | `providerCatalogToJson(providers, options?)` | `provider_catalog_to_json(providers, *, source=None)` | `provider_catalog_to_value(&providers, source)` |
+| 规范化连接配置 JSON | `connectionConfigToJson(input)` | `connection_config_to_json(input)` | `connection_config_to_value(&config)` |
+| 创建连接配置（内存） | `createConnectionConfig(input)` | `create_connection_config(provider, api_key, ...)` | `ConnectionConfig` builder（`from_provider_id` / `from_provider`） |
+| 修改连接配置 / 供应商预设（内存） | `updateConnectionConfig(input, patch)` / `updateProviderConfig(input, patch)` | `update_connection_config(config, patch)` / `update_provider_config(input, patch)` | `update_connection_config(&config, &patch)` / `update_provider_config(&provider, &patch)` |
+| 创建 / 读取 / 修改配置文件 | `routerplus/config-file` 子路径（`createConnectionConfigFile` 等） | `create_connection_config_file` 等 | `create_connection_config_file` 等 |
 | 解析连接 | `resolveConnectionFromConfig(input)` | `resolve_connection_from_config(input)` | `resolve_connection_from_config(&config)` |
 | 拉取模型列表 | `listModelsFromConfig(input, fetch?)` | `list_models_from_config(input, fetch_impl=None)` | `list_models_from_config(&config)`（`http` feature） |
 
@@ -282,6 +289,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 - **Python**：前三个解析函数接受 dict/list 或 JSON 字符串；`ConnectionConfig` 是 snake_case 的冻结 dataclass，`resolve_connection_from_config` / `list_models_from_config` 接受 `ConnectionConfig`、dict 或 JSON 字符串。
 - **Rust**：`parse_*` 接受 `&str`；`ConnectionConfig` 实现了 `Deserialize`，也可以直接用 builder（`ConnectionConfig::from_provider_id(...)`）构造。
 - 所有格式错误（非法 JSON、缺少必填字段、类型错误、未知枚举值、不支持的 `schema_version`）统一报 `INVALID_PROVIDER`。
+- 连接配置 Patch、供应商 JSON Merge Patch、配置文件读写与目录增删改的完整说明和示例见 [docs/config-files.md](config-files.md)。
 
 ### 示例
 
@@ -432,6 +440,8 @@ except ModelConfigError as exc:
 
 这样得到的配置 JSON 可以在 TypeScript、Python、Rust 三个库中直接使用，无需任何字段名转换。
 
+需要直接生成/修改配置文件时，也可以使用库提供的文件 API（如 `createConnectionConfigFile` / `updateConnectionConfigFile` / `create_connection_config_file` / `update_connection_config_file`），它们会自动完成校验、规范化、父目录创建与 UTF-8 JSON 写入，详见 [docs/config-files.md](config-files.md)。
+
 ### 最小字段映射表（配置页面 → 共享 JSON）
 
 | 页面控件 | 共享 JSON 字段 |
@@ -448,8 +458,8 @@ except ModelConfigError as exc:
 
 | 错误码 | 典型触发场景 |
 | --- | --- |
-| `INVALID_PROVIDER` | 配置文档 JSON 非法、缺字段、类型/枚举错误、`schema_version` 非 1、没有端点 |
-| `PROVIDER_NOT_FOUND` | `provider` 字符串不是内置供应商 id |
+| `INVALID_PROVIDER` | 配置文档 JSON 非法、缺字段、类型/枚举错误、`schema_version` 非 1、没有端点、Patch/Patch 字段非法 |
+| `PROVIDER_NOT_FOUND` | `provider` 字符串不是内置供应商 id，或目录文件中找不到要修改/删除的供应商 id |
 | `ENDPOINT_NOT_FOUND` | `endpoint` 不存在 |
 | `MISSING_API_KEY` | `api_key` 为空或仅空白 |
 | `MISSING_MODEL` | 端点路径需要 `{model}` 但未提供 |
@@ -459,6 +469,8 @@ except ModelConfigError as exc:
 | `HTTP_ERROR` | 拉取模型列表时网络失败或非 2xx |
 | `INVALID_RESPONSE` | 模型列表响应无法解析 |
 | `UNSUPPORTED_API_STYLE` | 使用了与端点 API 风格不匹配的调用接口（如对 System One 端点发起聊天调用） |
+| `IO_ERROR` | 读写配置文件或创建父目录失败 |
+| `FILE_EXISTS` | 创建配置文件时目标已存在且未开启 `overwrite` |
 
 ---
 
@@ -466,4 +478,4 @@ except ModelConfigError as exc:
 
 - 三语言包内置的目录由同一份 [`catalog/providers.json`](../catalog/providers.json) 生成，运行时都通过同一套共享格式解析器加载（TypeScript 的 `catalog.ts` 调用 `parseProviderCatalog`，Python 与 Rust 反序列化同一份 JSON）。
 - 重新生成目录后，`parseProviderCatalog` 的解析结果就是库中 `providers()` / `providers` / `get_provider` 使用的数据，不存在第二套字段命名。
-- 测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 同时被三语言测试读取，覆盖默认值、本地化回退、错误码、内联预设和模型列表拉取，保证跨语言行为一致。
+- 测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 同时被三语言测试读取，覆盖默认值、本地化回退、错误码、内联预设和模型列表拉取；[`testdata/config-file-cases.json`](../testdata/config-file-cases.json) 覆盖规范序列化、连接创建/Patch、供应商 JSON Merge Patch，保证跨语言行为一致。

@@ -35,7 +35,16 @@ export {
   parseConnectionConfig,
   resolveConnectionFromConfig,
   listModelsFromConfig,
+  providerToJson,
+  providerCatalogToJson,
+  connectionConfigToJson,
+  createConnectionConfig,
+  updateConnectionConfig,
+  updateProviderConfig,
   type ConnectionConfig,
+  type ConnectionConfigInput,
+  type ConnectionConfigPatch,
+  type ProviderCatalogJsonOptions,
 } from './config.js';
 export {
   parseChatRequest,

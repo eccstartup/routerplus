@@ -66,6 +66,56 @@ resolve_connection_from_config('{"provider": "deepseek", "api_key": "sk-..."}')
 
 `ConnectionConfig` 是 snake_case 冻结 dataclass（字段 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
 
+### 创建与修改配置文件
+
+```python
+from routerplus import (
+    # 内存 API：规范序列化与 Patch
+    provider_to_json, provider_catalog_to_json, connection_config_to_json,
+    create_connection_config, update_connection_config, update_provider_config,
+    # 文件 API
+    read_connection_config_file, create_connection_config_file,
+    write_connection_config_file, update_connection_config_file,
+    read_provider_config_file, create_provider_config_file,
+    write_provider_config_file, update_provider_config_file,
+    read_provider_catalog_file, create_provider_catalog_file,
+    write_provider_catalog_file, set_provider_in_catalog_file,
+    update_provider_in_catalog_file, remove_provider_from_catalog_file,
+)
+
+# 创建配置文件（默认自动创建父目录；目标已存在抛 FILE_EXISTS，可用 overwrite=True 覆盖）
+create_connection_config_file(
+    "config/connection.json",
+    {"provider": "deepseek", "api_key": "sk-...", "model": "deepseek-v4-pro"},
+)
+
+# 局部修改：省略字段不变；endpoint/model 为 None 清除；params/extra_headers 为 None 清空，传 dict 按键合并且 None 值删除键
+updated = update_connection_config_file(
+    "config/connection.json",
+    {"model": "deepseek-v4-flash", "extra_headers": {"X-Trace": "v2", "X-Old": None}},
+)
+
+# 供应商预设使用 JSON Merge Patch（RFC 7396）：对象递归合并，None 删除字段，数组/标量替换
+update_provider_config_file(
+    "config/provider.json",
+    {"homepage": "https://acme.example", "description": None},
+)
+
+# 供应商目录：自动保留 source，按 id 插入/替换、修改、删除
+create_provider_catalog_file("config/providers.json", [provider], source="acme/local")
+set_provider_in_catalog_file("config/providers.json", revised_provider)
+update_provider_in_catalog_file("config/providers.json", "acme", {"homepage": "https://acme.example"})
+remove_provider_from_catalog_file("config/providers.json", "acme")
+
+# 紧凑输出、不自动创建目录
+write_connection_config_file("out/compact.json", updated, pretty=False, create_directories=False)
+```
+
+- 写入 UTF-8 JSON（`ensure_ascii=False`、`newline="\n"`）：默认两空格缩进 + 末尾换行，`pretty=False` 为紧凑单行；`create_directories` 默认 `True`
+- 路径参数接受 `str` 或 `os.PathLike`
+- 读写失败抛 `IO_ERROR`；`create_*` 目标已存在抛 `FILE_EXISTS`；目录修改/删除找不到 id 抛 `PROVIDER_NOT_FOUND`
+- 完整 API 表、选项与共享夹具说明见 [docs/config-files.md](../docs/config-files.md)
+
 ### 端点与 URL 参数
 
 ```python
@@ -205,7 +255,7 @@ except ModelConfigError as exc:
     print(exc.code, exc.message)   # MISSING_PARAM ...
 ```
 
-错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`。
+错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`、`IO_ERROR`、`FILE_EXISTS`。
 
 ### 命名约定
 
@@ -281,7 +331,7 @@ cd python
 PYTHONPATH=src python3 -m unittest discover -s tests
 ```
 
-测试仅依赖标准库 `unittest`，并读取 `../testdata/cases.json` 验证与其他语言实现的一致性。
+测试仅依赖标准库 `unittest`，并读取 `../testdata/cases.json`、`../testdata/config-cases.json`、`../testdata/config-file-cases.json` 与 `../testdata/call-cases.json` 验证与其他语言实现的一致性。
 
 ## 许可证
 

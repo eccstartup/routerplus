@@ -67,6 +67,66 @@ resolveConnectionFromConfig(JSON.stringify({ provider: 'deepseek', api_key: 'sk-
 
 `ConnectionConfig` 是解码后的 camelCase 接口（`provider`、`apiKey`、`endpoint`、`model`、`params`、`extraHeaders`），可直接传给 `resolveConnectionFromConfig` / `listModelsFromConfig`。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
 
+### 创建与修改配置文件
+
+主入口 `routerplus` 提供内存中的规范化序列化与 Patch API；文件读写 API 位于 `routerplus/config-file` 子路径（主入口不依赖 `node:fs`，保持浏览器可用）：
+
+```ts
+import {
+  createConnectionConfig,
+  providerToJson,
+  providerCatalogToJson,
+  connectionConfigToJson,
+  updateConnectionConfig,
+  updateProviderConfig,
+} from 'routerplus';
+import {
+  createConnectionConfigFile,
+  readConnectionConfigFile,
+  writeConnectionConfigFile,
+  updateConnectionConfigFile,
+  createProviderConfigFile,
+  updateProviderConfigFile,
+  createProviderCatalogFile,
+  setProviderInCatalogFile,
+  updateProviderInCatalogFile,
+  removeProviderFromCatalogFile,
+} from 'routerplus/config-file';
+
+// 创建配置文件（默认自动创建父目录；目标已存在抛 FILE_EXISTS，可用 overwrite: true 覆盖）
+createConnectionConfigFile('config/connection.json', {
+  provider: 'deepseek',
+  apiKey: 'sk-...',
+  model: 'deepseek-v4-pro',
+});
+
+// 局部修改：省略字段不变；endpoint/model 为 null 清除；params/extraHeaders 为 null 清空，传对象按键合并且 null 值删除键
+const updated = updateConnectionConfigFile('config/connection.json', {
+  model: 'deepseek-v4-flash',
+  extraHeaders: { 'X-Trace': 'v2', 'X-Old': null },
+});
+
+// 供应商预设使用 JSON Merge Patch（RFC 7396）：对象递归合并，null 删除字段，数组/标量替换
+updateProviderConfigFile('config/provider.json', {
+  homepage: 'https://acme.example',
+  description: null,
+});
+
+// 供应商目录：自动保留 source，按 id 插入/替换、修改、删除
+createProviderCatalogFile('config/providers.json', [provider], { source: 'acme/local' });
+setProviderInCatalogFile('config/providers.json', revisedProvider);
+updateProviderInCatalogFile('config/providers.json', 'acme', { homepage: 'https://acme.example' });
+removeProviderFromCatalogFile('config/providers.json', 'acme');
+
+// 紧凑输出、不自动创建目录
+writeConnectionConfigFile('out/compact.json', updated, { pretty: false, createDirectories: false });
+```
+
+- 写入 UTF-8 JSON：默认两空格缩进 + 末尾换行，`pretty: false` 为紧凑单行；`createDirectories` 默认 `true`
+- 文件 API 另有 `readProviderConfigFile` / `createProviderConfigFile` / `writeProviderConfigFile` / `readProviderCatalogFile` / `writeProviderCatalogFile`
+- 读写失败抛 `IO_ERROR`；`create*` 目标已存在抛 `FILE_EXISTS`；目录修改/删除找不到 id 抛 `PROVIDER_NOT_FOUND`
+- 完整 API 表、选项与共享夹具说明见 [docs/config-files.md](../docs/config-files.md)
+
 ### 端点与 URL 参数
 
 ```ts
@@ -197,7 +257,7 @@ try {
 }
 ```
 
-错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`。
+错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`、`IO_ERROR`、`FILE_EXISTS`。
 
 ## 调用模型
 
@@ -264,7 +324,7 @@ const decision = await callSystemOne(systemOne, { query: 'hello' });
 ```bash
 npm run build      # 生成 dist/esm 与 dist/cjs
 npm run typecheck  # 仅类型检查
-npm test           # 构建 + 类型检查测试 + node --test（含 testdata/cases.json 跨语言夹具）
+npm test           # 构建 + 类型检查测试 + node --test（含 shared testdata 跨语言夹具）
 ```
 
 要求 Node.js 18+（使用 `node:test` 与 `node:assert/strict`），TypeScript 5.7+。

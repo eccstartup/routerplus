@@ -459,6 +459,338 @@ export interface ConnectionConfig {
   readonly extraHeaders?: HeaderMap;
 }
 
+/** Input accepted by `createConnectionConfig` (TypeScript names). */
+export interface ConnectionConfigInput {
+  /** Built-in provider id, or an inline provider preset. */
+  readonly provider: string | Provider;
+  readonly apiKey: string;
+  readonly endpoint?: string | null;
+  readonly model?: string | null;
+  readonly params?: Readonly<Record<string, string>>;
+  readonly extraHeaders?: HeaderMap;
+}
+
+/**
+ * Partial update accepted by `updateConnectionConfig`.
+ *
+ * Omitted fields stay unchanged. `endpoint: null` / `model: null` clear the
+ * field; a map of `null` values removes keys; `params: null` /
+ * `extraHeaders: null` clears the whole map.
+ */
+export interface ConnectionConfigPatch {
+  readonly provider?: string | Provider;
+  readonly apiKey?: string;
+  readonly endpoint?: string | null;
+  readonly model?: string | null;
+  readonly params?: Readonly<Record<string, string | null>> | null;
+  readonly extraHeaders?: Readonly<Record<string, string | null>> | null;
+}
+
+/** Options accepted by `providerCatalogToJson`. */
+export interface ProviderCatalogJsonOptions {
+  /** Informational catalog source; omitted when `null` or `undefined`. */
+  readonly source?: string | null;
+}
+
+function localizedToJson(text: LocalizedText): Record<string, string> {
+  return {
+    zh: text.zh,
+    'zh-Hant': text['zh-Hant'],
+    en: text.en,
+    ja: text.ja,
+  };
+}
+
+function urlParamToJson(param: UrlParam): Record<string, unknown> {
+  return {
+    id: param.id,
+    label: localizedToJson(param.label),
+    placeholder: param.placeholder === null ? null : localizedToJson(param.placeholder),
+    pattern: param.pattern,
+  };
+}
+
+function endpointToJson(endpoint: ProviderEndpoint): Record<string, unknown> {
+  return {
+    id: endpoint.id,
+    label: localizedToJson(endpoint.label),
+    description: endpoint.description === null ? null : localizedToJson(endpoint.description),
+    base_url: endpoint.baseUrl,
+    messages_path: endpoint.messagesPath,
+    region: endpoint.region,
+    billing: endpoint.billing,
+    protocol: endpoint.protocol,
+    example_models: [...endpoint.exampleModels],
+    headers: { ...endpoint.headers },
+    systemone_wire: endpoint.systemoneWire,
+  };
+}
+
+function authToJson(auth: Auth): Record<string, unknown> {
+  return {
+    type: auth.type,
+    header_name: auth.headerName,
+    header_format: auth.headerFormat,
+  };
+}
+
+function modelDiscoveryToJson(discovery: ModelDiscovery): Record<string, unknown> {
+  return {
+    enabled: discovery.enabled,
+    path: discovery.path,
+    url: discovery.url,
+    cache_ttl_hours: discovery.cacheTtlHours,
+    example_models: [...discovery.exampleModels],
+    envelope: discovery.envelope,
+  };
+}
+
+function jsonBalanceToJson(spec: JsonBalanceSpec): Record<string, unknown> {
+  return {
+    remaining: spec.remaining,
+    used: spec.used,
+    available: spec.available,
+    divisor: spec.divisor,
+    unit: spec.unit,
+    low_below: spec.lowBelow,
+  };
+}
+
+function balanceDiscoveryToJson(balance: BalanceDiscovery): Record<string, unknown> {
+  return {
+    enabled: balance.enabled,
+    url: balance.url,
+    method: balance.method,
+    parser: balance.parser,
+    cache_ttl_minutes: balance.cacheTtlMinutes,
+    json: balance.json === null ? null : jsonBalanceToJson(balance.json),
+  };
+}
+
+function decodedProviderToJson(provider: Provider): Record<string, unknown> {
+  return {
+    id: provider.id,
+    display_name: localizedToJson(provider.displayName),
+    description: provider.description === null ? null : localizedToJson(provider.description),
+    homepage: provider.homepage,
+    docs_url: provider.docsUrl,
+    api_key_url: provider.apiKeyUrl,
+    compatibility: provider.compatibility,
+    compatibility_notes:
+      provider.compatibilityNotes === null ? null : localizedToJson(provider.compatibilityNotes),
+    category: provider.category,
+    url_params: provider.urlParams.map(urlParamToJson),
+    endpoints: provider.endpoints.map(endpointToJson),
+    default_endpoint: provider.defaultEndpoint,
+    auth: authToJson(provider.auth),
+    required_headers: { ...provider.requiredHeaders },
+    forward_headers: [...provider.forwardHeaders],
+    model_discovery: modelDiscoveryToJson(provider.modelDiscovery),
+    balance_discovery:
+      provider.balanceDiscovery === null ? null : balanceDiscoveryToJson(provider.balanceDiscovery),
+    expose_reasoning: provider.exposeReasoning,
+    default_reasoning_effort: provider.defaultReasoningEffort,
+    inject_missing_thinking_placeholder: provider.injectMissingThinkingPlaceholder,
+    server_tools: [...provider.serverTools],
+  };
+}
+
+function isDecodedProvider(value: unknown): value is Provider {
+  return isRecord(value) && 'displayName' in value && !('display_name' in value);
+}
+
+function coerceDecodedProvider(input: unknown): Provider {
+  if (typeof input === 'string') return parseProviderConfig(input);
+  if (isDecodedProvider(input)) {
+    try {
+      return parseProviderConfig(decodedProviderToJson(input));
+    } catch (error) {
+      if (error instanceof ModelConfigError) throw error;
+      throw new ModelConfigError(
+        'INVALID_PROVIDER',
+        `Invalid provider config: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+  return parseProviderConfig(input);
+}
+
+/**
+ * Serialize a provider preset (decoded `Provider`, raw shared-format object, or
+ * JSON string) to the canonical snake_case configuration format.
+ */
+export function providerToJson(input: unknown): Record<string, unknown> {
+  return decodedProviderToJson(coerceDecodedProvider(input));
+}
+
+/**
+ * Serialize a provider catalog document (`schema_version: 1`) from provider
+ * presets in the shared configuration format.
+ */
+export function providerCatalogToJson(
+  providers: readonly unknown[],
+  options: ProviderCatalogJsonOptions = {},
+): Record<string, unknown> {
+  if (!Array.isArray(providers)) invalid('catalog.providers', 'must be an array');
+  if (
+    options.source !== undefined &&
+    options.source !== null &&
+    typeof options.source !== 'string'
+  ) {
+    invalid('catalog.source', 'must be a string');
+  }
+  const out: Record<string, unknown> = { schema_version: 1 };
+  if (typeof options.source === 'string') out.source = options.source;
+  out.providers = providers.map((item) => providerToJson(item));
+  return out;
+}
+
+function connectionConfigObject(config: ConnectionConfig): Record<string, unknown> {
+  let provider: unknown;
+  if (typeof config.provider === 'string') provider = config.provider;
+  else if (isRecord(config.provider)) provider = providerToJson(config.provider);
+  else invalid('config.provider', 'must be a provider id string or a provider config object');
+
+  const out: Record<string, unknown> = { provider, api_key: config.apiKey };
+  if (config.endpoint !== undefined && config.endpoint !== null) out.endpoint = config.endpoint;
+  if (config.model !== undefined && config.model !== null) out.model = config.model;
+  const params = config.params ?? {};
+  if (Object.keys(params).length > 0) out.params = { ...params };
+  const extraHeaders = config.extraHeaders ?? {};
+  if (Object.keys(extraHeaders).length > 0) out.extra_headers = { ...extraHeaders };
+  return out;
+}
+
+function normalizeConnectionConfig(input: unknown): ConnectionConfig {
+  if (isConnectionConfigInput(input)) {
+    return parseConnectionConfig(connectionConfigObject(input));
+  }
+  return parseConnectionConfig(input);
+}
+
+/**
+ * Serialize a connection config (decoded `ConnectionConfig`, raw shared-format
+ * object, or JSON string) to the canonical snake_case format.
+ *
+ * `endpoint` / `model` are included only when set; `params` / `extra_headers`
+ * are included only when non-empty.
+ */
+export function connectionConfigToJson(input: unknown): Record<string, unknown> {
+  return connectionConfigObject(normalizeConnectionConfig(input));
+}
+
+/** Create a validated, frozen connection config from TypeScript-named options. */
+export function createConnectionConfig(input: ConnectionConfigInput): ConnectionConfig {
+  if (!isRecord(input)) invalid('config', 'must be an object');
+  if (typeof input.provider !== 'string' && !isRecord(input.provider)) {
+    invalid('config.provider', 'must be a provider id string or a provider config object');
+  }
+  const raw: Record<string, unknown> = {
+    provider: typeof input.provider === 'string' ? input.provider : providerToJson(input.provider),
+    api_key: input.apiKey,
+  };
+  if (input.endpoint !== undefined && input.endpoint !== null) raw.endpoint = input.endpoint;
+  if (input.model !== undefined && input.model !== null) raw.model = input.model;
+  if (input.params !== undefined) raw.params = input.params;
+  if (input.extraHeaders !== undefined) raw.extra_headers = input.extraHeaders;
+  return parseConnectionConfig(raw);
+}
+
+function applyMapPatch(
+  current: Readonly<Record<string, string>>,
+  value: unknown,
+  path: string,
+): Record<string, string> {
+  if (value === null) return {};
+  if (!isRecord(value)) invalid(path, 'must be an object or null');
+  const out: Record<string, string> = { ...current };
+  for (const [key, item] of Object.entries(value)) {
+    if (item === undefined) continue;
+    if (item === null) delete out[key];
+    else if (typeof item === 'string') out[key] = item;
+    else invalid(`${path}.${key}`, 'must be a string or null');
+  }
+  return out;
+}
+
+/**
+ * Return a new connection config with a partial patch applied. The input is
+ * not mutated; the result is validated and frozen.
+ */
+export function updateConnectionConfig(
+  input: unknown,
+  patch: ConnectionConfigPatch,
+): ConnectionConfig {
+  const current = normalizeConnectionConfig(input);
+  if (!isRecord(patch)) invalid('patch', 'must be an object');
+  const rawPatch = patch as Record<string, unknown>;
+
+  let provider: string | Provider = current.provider;
+  let apiKey = current.apiKey;
+  let endpoint: string | undefined = current.endpoint;
+  let model: string | undefined = current.model;
+  let params: Record<string, string> = { ...(current.params ?? {}) };
+  let extraHeaders: Record<string, string> = { ...(current.extraHeaders ?? {}) };
+
+  if (has(rawPatch, 'provider') && rawPatch.provider !== undefined) {
+    const value = rawPatch.provider;
+    if (typeof value === 'string') provider = value;
+    else if (isRecord(value)) provider = coerceDecodedProvider(value);
+    else invalid('patch.provider', 'must be a provider id string or a provider config object');
+  }
+  if (has(rawPatch, 'apiKey') && rawPatch.apiKey !== undefined) {
+    if (typeof rawPatch.apiKey !== 'string') invalid('patch.apiKey', 'must be a string');
+    apiKey = rawPatch.apiKey;
+  }
+  if (has(rawPatch, 'endpoint') && rawPatch.endpoint !== undefined) {
+    if (rawPatch.endpoint === null) endpoint = undefined;
+    else if (typeof rawPatch.endpoint === 'string') endpoint = rawPatch.endpoint;
+    else invalid('patch.endpoint', 'must be a string or null');
+  }
+  if (has(rawPatch, 'model') && rawPatch.model !== undefined) {
+    if (rawPatch.model === null) model = undefined;
+    else if (typeof rawPatch.model === 'string') model = rawPatch.model;
+    else invalid('patch.model', 'must be a string or null');
+  }
+  if (has(rawPatch, 'params') && rawPatch.params !== undefined) {
+    params = applyMapPatch(params, rawPatch.params, 'patch.params');
+  }
+  if (has(rawPatch, 'extraHeaders') && rawPatch.extraHeaders !== undefined) {
+    extraHeaders = applyMapPatch(extraHeaders, rawPatch.extraHeaders, 'patch.extraHeaders');
+  }
+
+  return normalizeConnectionConfig({
+    provider,
+    apiKey,
+    ...(endpoint !== undefined ? { endpoint } : {}),
+    ...(model !== undefined ? { model } : {}),
+    params,
+    extraHeaders,
+  });
+}
+
+function mergeConfigPatch(target: unknown, patch: Record<string, unknown>): unknown {
+  const result: Record<string, unknown> = isRecord(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null) delete result[key];
+    else if (isRecord(value)) result[key] = mergeConfigPatch(result[key], value);
+    else result[key] = value;
+  }
+  return result;
+}
+
+/**
+ * Apply a JSON Merge Patch (RFC 7396 style) to a provider preset and return the
+ * validated, decoded result. `null` deletes a field; objects merge recursively;
+ * arrays and scalars replace the existing value.
+ */
+export function updateProviderConfig(input: unknown, patch: Record<string, unknown>): Provider {
+  const base = decodedProviderToJson(coerceDecodedProvider(input));
+  if (!isRecord(patch)) invalid('patch', 'must be an object');
+  return parseProviderConfig(mergeConfigPatch(base, patch));
+}
+
 /** Parse a shared snake_case connection config object (or its JSON string). */
 export function parseConnectionConfig(input: unknown): ConnectionConfig {
   const raw = parseJsonInput(input, 'connection config');

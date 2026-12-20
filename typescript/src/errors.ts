@@ -9,7 +9,9 @@ export type ErrorCode =
   | 'MODEL_DISCOVERY_UNAVAILABLE'
   | 'HTTP_ERROR'
   | 'INVALID_RESPONSE'
-  | 'UNSUPPORTED_API_STYLE';
+  | 'UNSUPPORTED_API_STYLE'
+  | 'IO_ERROR'
+  | 'FILE_EXISTS';
 
 /** Every failure thrown by this library carries a stable machine-readable `code`. */
 export class ModelConfigError extends Error {

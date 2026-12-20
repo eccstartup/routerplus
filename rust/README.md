@@ -84,6 +84,68 @@ let inline = ConnectionConfig::from_provider(my_provider, "sk-...")
 - `ConnectionConfig` 实现了 `Deserialize`，字段为 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`。
 - `list_models_from_config_with(&config, fetch)` 支持自定义传输层（仅 `http` feature）。
 
+### 创建与修改配置文件
+
+以下 API 在 `--no-default-features` 下同样可用：
+
+```rust
+use std::path::Path;
+use serde_json::json;
+use routerplus::{
+    // 内存 API：规范序列化与 Patch
+    provider_to_value, provider_catalog_to_value, connection_config_to_value,
+    update_connection_config, update_provider_config, parse_connection_config_patch,
+    // 文件 API
+    ConnectionConfig, ConnectionConfigPatch,
+    read_connection_config_file, create_connection_config_file,
+    write_connection_config_file, write_connection_config_file_with,
+    update_connection_config_file,
+    read_provider_config_file, create_provider_config_file,
+    write_provider_config_file, update_provider_config_file,
+    read_provider_catalog_file, create_provider_catalog_file,
+    write_provider_catalog_file, set_provider_in_catalog_file,
+    update_provider_in_catalog_file, remove_provider_from_catalog_file,
+    CreateOptions, WriteOptions,
+};
+
+let connection_path = Path::new("config/connection.json");
+let config = ConnectionConfig::from_provider_id("deepseek", "sk-...")
+    .model("deepseek-v4-pro");
+
+// 创建配置文件（默认自动创建父目录；目标已存在返回 FILE_EXISTS，可用 CreateOptions.overwrite = true 覆盖）
+create_connection_config_file(connection_path, &config)?;
+
+// 局部修改：Patch 可由 JSON 解析或 builder 构造
+// 省略字段不变；endpoint/model 为 null 清除；params/extra_headers 为 null 清空，传对象按键合并且 null 值删除键
+let patch = parse_connection_config_patch(
+    r#"{"model":"deepseek-v4-flash","extra_headers":{"X-Trace":"v2","X-Old":null}}"#,
+)?;
+let updated = update_connection_config_file(connection_path, &patch)?;
+
+// 供应商预设使用 JSON Merge Patch（RFC 7396）：对象递归合并，null 删除字段，数组/标量替换
+update_provider_config_file(
+    Path::new("config/provider.json"),
+    &json!({"homepage": "https://acme.example", "description": null}),
+)?;
+
+// 供应商目录：自动保留 source，按 id 插入/替换、修改、删除
+let catalog_path = Path::new("config/providers.json");
+create_provider_catalog_file(catalog_path, &[provider.clone()], Some("acme/local"))?;
+set_provider_in_catalog_file(catalog_path, &revised_provider)?;
+update_provider_in_catalog_file(catalog_path, "acme", &json!({"homepage": "https://acme.example"}))?;
+remove_provider_from_catalog_file(catalog_path, "acme")?;
+
+// 紧凑输出、不自动创建目录、覆盖已有文件（带 _with 的版本接收选项）
+let options = WriteOptions { pretty: false, create_directories: false };
+write_connection_config_file_with(Path::new("out/compact.json"), &updated, &options)?;
+```
+
+- 写入 UTF-8 JSON：默认两空格缩进 + 末尾换行，`pretty: false` 为紧凑单行；`create_directories` 默认 `true`
+- 不带 `_with` 的 `create_*` / `write_*` / `update_*` / 目录操作函数使用默认选项；`_with` 版本接收 `&CreateOptions` 或 `&WriteOptions`
+- 读写失败返回 `IO_ERROR`；`create_*` 目标已存在返回 `FILE_EXISTS`；目录修改/删除找不到 id 返回 `PROVIDER_NOT_FOUND`
+- `*_to_value` 返回 `serde_json::Value`（Rust 侧对象键顺序不保证与文件一致，语义等价）；文件 API 按规范字段顺序输出
+- 完整 API 表、选项与共享夹具说明见 [docs/config-files.md](../docs/config-files.md)
+
 ## 端点与 URL 参数
 
 ```rust
@@ -216,7 +278,7 @@ match connect("cloudflare", &ResolveOptions::new("k")) {
 }
 ```
 
-错误码：`ProviderNotFound`（`PROVIDER_NOT_FOUND`）、`EndpointNotFound`、`MissingApiKey`、`MissingModel`、`MissingParam`、`InvalidParam`、`InvalidProvider`、`ModelDiscoveryUnavailable`、`HttpError`、`InvalidResponse`、`UnsupportedApiStyle`。`ModelConfigError` 实现 `Display` 与 `std::error::Error`，并兼容 `?` 与 `Box<dyn Error>`。
+错误码：`ProviderNotFound`（`PROVIDER_NOT_FOUND`）、`EndpointNotFound`、`MissingApiKey`、`MissingModel`、`MissingParam`、`InvalidParam`、`InvalidProvider`、`ModelDiscoveryUnavailable`、`HttpError`、`InvalidResponse`、`UnsupportedApiStyle`、`IoError`（`IO_ERROR`）、`FileExists`（`FILE_EXISTS`）。`ModelConfigError` 实现 `Display` 与 `std::error::Error`，并兼容 `?` 与 `Box<dyn Error>`。
 
 ## 自定义 Provider
 
@@ -286,7 +348,7 @@ cargo test --no-default-features   # 仅核心解析
 cargo doc --open                   # 生成文档
 ```
 
-测试读取 `../testdata/cases.json` 与 `../testdata/config-cases.json` 跨语言夹具，与 TypeScript / Python 版共享同一组期望结果。
+测试读取 `../testdata/cases.json`、`../testdata/config-cases.json`、`../testdata/config-file-cases.json` 与 `../testdata/call-cases.json` 跨语言夹具，与 TypeScript / Python 版共享同一组期望结果。
 
 ## 许可证
 

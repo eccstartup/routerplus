@@ -19,6 +19,8 @@ pub enum ErrorCode {
     HttpError,
     InvalidResponse,
     UnsupportedApiStyle,
+    IoError,
+    FileExists,
 }
 
 impl ErrorCode {
@@ -36,6 +38,8 @@ impl ErrorCode {
             ErrorCode::HttpError => "HTTP_ERROR",
             ErrorCode::InvalidResponse => "INVALID_RESPONSE",
             ErrorCode::UnsupportedApiStyle => "UNSUPPORTED_API_STYLE",
+            ErrorCode::IoError => "IO_ERROR",
+            ErrorCode::FileExists => "FILE_EXISTS",
         }
     }
 }
@@ -103,6 +107,14 @@ impl ModelConfigError {
 
     pub fn unsupported_api_style(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::UnsupportedApiStyle, message)
+    }
+
+    pub fn io_error(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::IoError, message)
+    }
+
+    pub fn file_exists(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::FileExists, message)
     }
 }
 

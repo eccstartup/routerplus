@@ -1,0 +1,1752 @@
+{
+  "providerSerialization": [
+    {
+      "name": "minimal_defaults",
+      "input": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "expected": {
+        "id": "minimal",
+        "display_name": {
+          "zh": "Minimal AI",
+          "zh-Hant": "Minimal AI",
+          "en": "Minimal AI",
+          "ja": "Minimal AI"
+        },
+        "description": null,
+        "homepage": null,
+        "docs_url": null,
+        "api_key_url": null,
+        "compatibility": "untested",
+        "compatibility_notes": null,
+        "category": "first_party",
+        "url_params": [],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "description": null,
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses",
+            "region": null,
+            "billing": null,
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {},
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": null,
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization",
+          "header_format": "raw"
+        },
+        "required_headers": {},
+        "forward_headers": [],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": null,
+          "cache_ttl_hours": 24,
+          "example_models": [],
+          "envelope": null
+        },
+        "balance_discovery": null,
+        "expose_reasoning": false,
+        "default_reasoning_effort": null,
+        "inject_missing_thinking_placeholder": false,
+        "server_tools": []
+      }
+    },
+    {
+      "name": "full_provider",
+      "input": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "完整",
+          "en": "Full"
+        },
+        "description": {
+          "en": "Full fixture provider",
+          "ja": "完全"
+        },
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": "测试说明",
+        "category": "aggregator",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "en": "Account"
+            },
+            "placeholder": "account id",
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "placeholder": {
+              "zh": "区域",
+              "en": "Region"
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "description": "Primary endpoint",
+            "base_url": "https://{account_id}.fixture.example",
+            "messages_path": "/v1/messages",
+            "region": "us",
+            "billing": "monthly",
+            "protocol": "systemone",
+            "example_models": [
+              "fixture-model-1",
+              "fixture-model-2"
+            ],
+            "headers": {
+              "X-Fixture": "one",
+              "X-Token": "Bearer {api_key}"
+            },
+            "systemone_wire": "cloudflare_run"
+          },
+          {
+            "id": "alt",
+            "label": "Alternate",
+            "base_url": "https://alt.fixture.example",
+            "messages_path": "/v2/messages"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Trace",
+          "X-Request-Id"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      },
+      "expected": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "完整",
+          "zh-Hant": "Full",
+          "en": "Full",
+          "ja": ""
+        },
+        "description": {
+          "zh": "Full fixture provider",
+          "zh-Hant": "Full fixture provider",
+          "en": "Full fixture provider",
+          "ja": "完全"
+        },
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": {
+          "zh": "测试说明",
+          "zh-Hant": "测试说明",
+          "en": "测试说明",
+          "ja": "测试说明"
+        },
+        "category": "aggregator",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "zh": "Account",
+              "zh-Hant": "Account",
+              "en": "Account",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "account id",
+              "zh-Hant": "account id",
+              "en": "account id",
+              "ja": "account id"
+            },
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "区域",
+              "zh-Hant": "Region",
+              "en": "Region",
+              "ja": ""
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "description": {
+              "zh": "Primary endpoint",
+              "zh-Hant": "Primary endpoint",
+              "en": "Primary endpoint",
+              "ja": "Primary endpoint"
+            },
+            "base_url": "https://{account_id}.fixture.example",
+            "messages_path": "/v1/messages",
+            "region": "us",
+            "billing": "monthly",
+            "protocol": "systemone",
+            "example_models": [
+              "fixture-model-1",
+              "fixture-model-2"
+            ],
+            "headers": {
+              "X-Fixture": "one",
+              "X-Token": "Bearer {api_key}"
+            },
+            "systemone_wire": "cloudflare_run"
+          },
+          {
+            "id": "alt",
+            "label": {
+              "zh": "Alternate",
+              "zh-Hant": "Alternate",
+              "en": "Alternate",
+              "ja": "Alternate"
+            },
+            "description": null,
+            "base_url": "https://alt.fixture.example",
+            "messages_path": "/v2/messages",
+            "region": null,
+            "billing": null,
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {},
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Trace",
+          "X-Request-Id"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      }
+    }
+  ],
+  "providerPatches": [
+    {
+      "name": "recursive_merge_and_replace",
+      "base": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "patch": {
+        "homepage": "https://minimal.example",
+        "description": {
+          "en": "Updated description",
+          "zh": "更新说明"
+        },
+        "auth": {
+          "header_format": "bearer"
+        },
+        "endpoints": [
+          {
+            "id": "v2",
+            "label": {
+              "en": "V2"
+            },
+            "base_url": "https://v2.minimal.example",
+            "messages_path": "/v2/messages",
+            "example_models": [
+              "minimal-v2"
+            ]
+          }
+        ],
+        "model_discovery": {
+          "enabled": false,
+          "example_models": [
+            "minimal-v2"
+          ]
+        },
+        "expose_reasoning": true
+      },
+      "expected": {
+        "id": "minimal",
+        "display_name": {
+          "zh": "Minimal AI",
+          "zh-Hant": "Minimal AI",
+          "en": "Minimal AI",
+          "ja": "Minimal AI"
+        },
+        "description": {
+          "zh": "更新说明",
+          "zh-Hant": "Updated description",
+          "en": "Updated description",
+          "ja": ""
+        },
+        "homepage": "https://minimal.example",
+        "docs_url": null,
+        "api_key_url": null,
+        "compatibility": "untested",
+        "compatibility_notes": null,
+        "category": "first_party",
+        "url_params": [],
+        "endpoints": [
+          {
+            "id": "v2",
+            "label": {
+              "zh": "V2",
+              "zh-Hant": "V2",
+              "en": "V2",
+              "ja": ""
+            },
+            "description": null,
+            "base_url": "https://v2.minimal.example",
+            "messages_path": "/v2/messages",
+            "region": null,
+            "billing": null,
+            "protocol": "messages",
+            "example_models": [
+              "minimal-v2"
+            ],
+            "headers": {},
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": null,
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization",
+          "header_format": "bearer"
+        },
+        "required_headers": {},
+        "forward_headers": [],
+        "model_discovery": {
+          "enabled": false,
+          "path": "/v1/models",
+          "url": null,
+          "cache_ttl_hours": 24,
+          "example_models": [
+            "minimal-v2"
+          ],
+          "envelope": null
+        },
+        "balance_discovery": null,
+        "expose_reasoning": true,
+        "default_reasoning_effort": null,
+        "inject_missing_thinking_placeholder": false,
+        "server_tools": []
+      }
+    },
+    {
+      "name": "null_deletes_fields",
+      "base": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "完整",
+          "en": "Full"
+        },
+        "description": {
+          "en": "Full fixture provider",
+          "ja": "完全"
+        },
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": "测试说明",
+        "category": "aggregator",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "en": "Account"
+            },
+            "placeholder": "account id",
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "placeholder": {
+              "zh": "区域",
+              "en": "Region"
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "description": "Primary endpoint",
+            "base_url": "https://{account_id}.fixture.example",
+            "messages_path": "/v1/messages",
+            "region": "us",
+            "billing": "monthly",
+            "protocol": "systemone",
+            "example_models": [
+              "fixture-model-1",
+              "fixture-model-2"
+            ],
+            "headers": {
+              "X-Fixture": "one",
+              "X-Token": "Bearer {api_key}"
+            },
+            "systemone_wire": "cloudflare_run"
+          },
+          {
+            "id": "alt",
+            "label": "Alternate",
+            "base_url": "https://alt.fixture.example",
+            "messages_path": "/v2/messages"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Trace",
+          "X-Request-Id"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      },
+      "patch": {
+        "description": null,
+        "compatibility": null,
+        "category": null,
+        "model_discovery": {
+          "enabled": null
+        }
+      },
+      "expected": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "完整",
+          "zh-Hant": "Full",
+          "en": "Full",
+          "ja": ""
+        },
+        "description": null,
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "untested",
+        "compatibility_notes": {
+          "zh": "测试说明",
+          "zh-Hant": "测试说明",
+          "en": "测试说明",
+          "ja": "测试说明"
+        },
+        "category": "first_party",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "zh": "Account",
+              "zh-Hant": "Account",
+              "en": "Account",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "account id",
+              "zh-Hant": "account id",
+              "en": "account id",
+              "ja": "account id"
+            },
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "区域",
+              "zh-Hant": "Region",
+              "en": "Region",
+              "ja": ""
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "description": {
+              "zh": "Primary endpoint",
+              "zh-Hant": "Primary endpoint",
+              "en": "Primary endpoint",
+              "ja": "Primary endpoint"
+            },
+            "base_url": "https://{account_id}.fixture.example",
+            "messages_path": "/v1/messages",
+            "region": "us",
+            "billing": "monthly",
+            "protocol": "systemone",
+            "example_models": [
+              "fixture-model-1",
+              "fixture-model-2"
+            ],
+            "headers": {
+              "X-Fixture": "one",
+              "X-Token": "Bearer {api_key}"
+            },
+            "systemone_wire": "cloudflare_run"
+          },
+          {
+            "id": "alt",
+            "label": {
+              "zh": "Alternate",
+              "zh-Hant": "Alternate",
+              "en": "Alternate",
+              "ja": "Alternate"
+            },
+            "description": null,
+            "base_url": "https://alt.fixture.example",
+            "messages_path": "/v2/messages",
+            "region": null,
+            "billing": null,
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {},
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Trace",
+          "X-Request-Id"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      }
+    },
+    {
+      "name": "replace_localized_and_headers",
+      "base": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "完整",
+          "en": "Full"
+        },
+        "description": {
+          "en": "Full fixture provider",
+          "ja": "完全"
+        },
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": "测试说明",
+        "category": "aggregator",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "en": "Account"
+            },
+            "placeholder": "account id",
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "placeholder": {
+              "zh": "区域",
+              "en": "Region"
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "description": "Primary endpoint",
+            "base_url": "https://{account_id}.fixture.example",
+            "messages_path": "/v1/messages",
+            "region": "us",
+            "billing": "monthly",
+            "protocol": "systemone",
+            "example_models": [
+              "fixture-model-1",
+              "fixture-model-2"
+            ],
+            "headers": {
+              "X-Fixture": "one",
+              "X-Token": "Bearer {api_key}"
+            },
+            "systemone_wire": "cloudflare_run"
+          },
+          {
+            "id": "alt",
+            "label": "Alternate",
+            "base_url": "https://alt.fixture.example",
+            "messages_path": "/v2/messages"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Trace",
+          "X-Request-Id"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      },
+      "patch": {
+        "display_name": "Renamed AI",
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://renamed.example",
+            "messages_path": "/v1/messages"
+          }
+        ],
+        "required_headers": {
+          "X-Required": null,
+          "X-New": "value"
+        },
+        "forward_headers": null
+      },
+      "expected": {
+        "id": "fixture_full",
+        "display_name": {
+          "zh": "Renamed AI",
+          "zh-Hant": "Renamed AI",
+          "en": "Renamed AI",
+          "ja": "Renamed AI"
+        },
+        "description": {
+          "zh": "Full fixture provider",
+          "zh-Hant": "Full fixture provider",
+          "en": "Full fixture provider",
+          "ja": "完全"
+        },
+        "homepage": "https://fixture.example",
+        "docs_url": "https://fixture.example/docs",
+        "api_key_url": "https://fixture.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": {
+          "zh": "测试说明",
+          "zh-Hant": "测试说明",
+          "en": "测试说明",
+          "ja": "测试说明"
+        },
+        "category": "aggregator",
+        "url_params": [
+          {
+            "id": "account_id",
+            "label": {
+              "zh": "Account",
+              "zh-Hant": "Account",
+              "en": "Account",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "account id",
+              "zh-Hant": "account id",
+              "en": "account id",
+              "ja": "account id"
+            },
+            "pattern": "^[a-z0-9]+$"
+          },
+          {
+            "id": "region",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "placeholder": {
+              "zh": "区域",
+              "zh-Hant": "Region",
+              "en": "Region",
+              "ja": ""
+            },
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": {
+              "zh": "",
+              "zh-Hant": "",
+              "en": "",
+              "ja": ""
+            },
+            "description": null,
+            "base_url": "https://renamed.example",
+            "messages_path": "/v1/messages",
+            "region": null,
+            "billing": null,
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {},
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Api-Key",
+          "header_format": "bearer"
+        },
+        "required_headers": {
+          "X-New": "value"
+        },
+        "forward_headers": [],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "url": "https://{account_id}.fixture.example/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "fixture-model-1"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://fixture.example/balance",
+          "method": "POST",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "data.remaining",
+            "used": "data.used",
+            "available": "data.available",
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "high",
+        "inject_missing_thinking_placeholder": true,
+        "server_tools": [
+          "web_search"
+        ]
+      }
+    }
+  ],
+  "providerPatchErrors": [
+    {
+      "name": "delete_required_display_name",
+      "base": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "patch": {
+        "display_name": null
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "patch_is_not_an_object",
+      "base": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "patch": [
+        "display_name"
+      ],
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "replace_endpoint_missing_required_fields",
+      "base": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "patch": {
+        "endpoints": [
+          {
+            "id": "broken"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "invalid_auth_type",
+      "base": {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      "patch": {
+        "auth": {
+          "type": "not_a_real_auth_type"
+        }
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "providerCatalogSerialization": [
+    {
+      "name": "with_source",
+      "providers": [
+        {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        }
+      ],
+      "source": "routerplus/test-fixture",
+      "expected": {
+        "schema_version": 1,
+        "source": "routerplus/test-fixture",
+        "providers": [
+          {
+            "id": "minimal",
+            "display_name": {
+              "zh": "Minimal AI",
+              "zh-Hant": "Minimal AI",
+              "en": "Minimal AI",
+              "ja": "Minimal AI"
+            },
+            "description": null,
+            "homepage": null,
+            "docs_url": null,
+            "api_key_url": null,
+            "compatibility": "untested",
+            "compatibility_notes": null,
+            "category": "first_party",
+            "url_params": [],
+            "endpoints": [
+              {
+                "id": "default",
+                "label": {
+                  "zh": "",
+                  "zh-Hant": "",
+                  "en": "",
+                  "ja": ""
+                },
+                "description": null,
+                "base_url": "https://minimal.example",
+                "messages_path": "/v1/responses",
+                "region": null,
+                "billing": null,
+                "protocol": "messages",
+                "example_models": [],
+                "headers": {},
+                "systemone_wire": "standard"
+              }
+            ],
+            "default_endpoint": null,
+            "auth": {
+              "type": "openai_responses_api_key",
+              "header_name": "Authorization",
+              "header_format": "raw"
+            },
+            "required_headers": {},
+            "forward_headers": [],
+            "model_discovery": {
+              "enabled": true,
+              "path": "/v1/models",
+              "url": null,
+              "cache_ttl_hours": 24,
+              "example_models": [],
+              "envelope": null
+            },
+            "balance_discovery": null,
+            "expose_reasoning": false,
+            "default_reasoning_effort": null,
+            "inject_missing_thinking_placeholder": false,
+            "server_tools": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "without_source",
+      "providers": [
+        {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        }
+      ],
+      "source": null,
+      "expected": {
+        "schema_version": 1,
+        "providers": [
+          {
+            "id": "minimal",
+            "display_name": {
+              "zh": "Minimal AI",
+              "zh-Hant": "Minimal AI",
+              "en": "Minimal AI",
+              "ja": "Minimal AI"
+            },
+            "description": null,
+            "homepage": null,
+            "docs_url": null,
+            "api_key_url": null,
+            "compatibility": "untested",
+            "compatibility_notes": null,
+            "category": "first_party",
+            "url_params": [],
+            "endpoints": [
+              {
+                "id": "default",
+                "label": {
+                  "zh": "",
+                  "zh-Hant": "",
+                  "en": "",
+                  "ja": ""
+                },
+                "description": null,
+                "base_url": "https://minimal.example",
+                "messages_path": "/v1/responses",
+                "region": null,
+                "billing": null,
+                "protocol": "messages",
+                "example_models": [],
+                "headers": {},
+                "systemone_wire": "standard"
+              }
+            ],
+            "default_endpoint": null,
+            "auth": {
+              "type": "openai_responses_api_key",
+              "header_name": "Authorization",
+              "header_format": "raw"
+            },
+            "required_headers": {},
+            "forward_headers": [],
+            "model_discovery": {
+              "enabled": true,
+              "path": "/v1/models",
+              "url": null,
+              "cache_ttl_hours": 24,
+              "example_models": [],
+              "envelope": null
+            },
+            "balance_discovery": null,
+            "expose_reasoning": false,
+            "default_reasoning_effort": null,
+            "inject_missing_thinking_placeholder": false,
+            "server_tools": []
+          }
+        ]
+      }
+    }
+  ],
+  "connectionSerialization": [
+    {
+      "name": "provider_id_only",
+      "input": {
+        "provider": "deepseek",
+        "api_key": "sk-test"
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-test"
+      }
+    },
+    {
+      "name": "full_connection",
+      "input": {
+        "provider": "deepseek",
+        "api_key": "sk-test",
+        "endpoint": "cn",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc"
+        },
+        "extra_headers": {
+          "X-Test": "1"
+        }
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-test",
+        "endpoint": "cn",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc"
+        },
+        "extra_headers": {
+          "X-Test": "1"
+        }
+      }
+    },
+    {
+      "name": "empty_optional_fields_omitted",
+      "input": {
+        "provider": "deepseek",
+        "api_key": "sk-test",
+        "endpoint": null,
+        "model": null,
+        "params": {},
+        "extra_headers": {}
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-test"
+      }
+    },
+    {
+      "name": "inline_provider",
+      "input": {
+        "provider": {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        },
+        "api_key": "sk-inline"
+      },
+      "expected": {
+        "provider": {
+          "id": "minimal",
+          "display_name": {
+            "zh": "Minimal AI",
+            "zh-Hant": "Minimal AI",
+            "en": "Minimal AI",
+            "ja": "Minimal AI"
+          },
+          "description": null,
+          "homepage": null,
+          "docs_url": null,
+          "api_key_url": null,
+          "compatibility": "untested",
+          "compatibility_notes": null,
+          "category": "first_party",
+          "url_params": [],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": {
+                "zh": "",
+                "zh-Hant": "",
+                "en": "",
+                "ja": ""
+              },
+              "description": null,
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses",
+              "region": null,
+              "billing": null,
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {},
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": null,
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization",
+            "header_format": "raw"
+          },
+          "required_headers": {},
+          "forward_headers": [],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "url": null,
+            "cache_ttl_hours": 24,
+            "example_models": [],
+            "envelope": null
+          },
+          "balance_discovery": null,
+          "expose_reasoning": false,
+          "default_reasoning_effort": null,
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": []
+        },
+        "api_key": "sk-inline"
+      }
+    }
+  ],
+  "connectionCreate": [
+    {
+      "name": "basic",
+      "input": {
+        "provider": "deepseek",
+        "apiKey": "sk-test",
+        "endpoint": "cn",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc"
+        },
+        "extraHeaders": {
+          "X-Test": "1"
+        }
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-test",
+        "endpoint": "cn",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc"
+        },
+        "extra_headers": {
+          "X-Test": "1"
+        }
+      }
+    },
+    {
+      "name": "inline_provider",
+      "input": {
+        "provider": {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        },
+        "apiKey": "sk-inline"
+      },
+      "expected": {
+        "provider": {
+          "id": "minimal",
+          "display_name": {
+            "zh": "Minimal AI",
+            "zh-Hant": "Minimal AI",
+            "en": "Minimal AI",
+            "ja": "Minimal AI"
+          },
+          "description": null,
+          "homepage": null,
+          "docs_url": null,
+          "api_key_url": null,
+          "compatibility": "untested",
+          "compatibility_notes": null,
+          "category": "first_party",
+          "url_params": [],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": {
+                "zh": "",
+                "zh-Hant": "",
+                "en": "",
+                "ja": ""
+              },
+              "description": null,
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses",
+              "region": null,
+              "billing": null,
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {},
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": null,
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization",
+            "header_format": "raw"
+          },
+          "required_headers": {},
+          "forward_headers": [],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "url": null,
+            "cache_ttl_hours": 24,
+            "example_models": [],
+            "envelope": null
+          },
+          "balance_discovery": null,
+          "expose_reasoning": false,
+          "default_reasoning_effort": null,
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": []
+        },
+        "api_key": "sk-inline"
+      }
+    }
+  ],
+  "connectionPatches": [
+    {
+      "name": "merge_maps_and_set_fields",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1",
+        "endpoint": "global",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc",
+          "region": "us"
+        },
+        "extra_headers": {
+          "X-A": "1",
+          "X-B": "2"
+        }
+      },
+      "patch": {
+        "endpoint": "cn",
+        "model": "deepseek-reasoner",
+        "params": {
+          "account_id": null,
+          "team": "core"
+        },
+        "extra_headers": {
+          "X-B": "updated",
+          "X-C": "3"
+        }
+      },
+      "patch_ts": {
+        "endpoint": "cn",
+        "model": "deepseek-reasoner",
+        "params": {
+          "account_id": null,
+          "team": "core"
+        },
+        "extraHeaders": {
+          "X-B": "updated",
+          "X-C": "3"
+        }
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-1",
+        "endpoint": "cn",
+        "model": "deepseek-reasoner",
+        "params": {
+          "region": "us",
+          "team": "core"
+        },
+        "extra_headers": {
+          "X-A": "1",
+          "X-B": "updated",
+          "X-C": "3"
+        }
+      }
+    },
+    {
+      "name": "clear_optional_fields",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1",
+        "endpoint": "global",
+        "model": "deepseek-chat",
+        "params": {
+          "account_id": "acc",
+          "region": "us"
+        },
+        "extra_headers": {
+          "X-A": "1",
+          "X-B": "2"
+        }
+      },
+      "patch": {
+        "api_key": "sk-2",
+        "endpoint": null,
+        "model": null,
+        "params": null,
+        "extra_headers": null
+      },
+      "patch_ts": {
+        "apiKey": "sk-2",
+        "endpoint": null,
+        "model": null,
+        "params": null,
+        "extraHeaders": null
+      },
+      "expected": {
+        "provider": "deepseek",
+        "api_key": "sk-2"
+      }
+    },
+    {
+      "name": "replace_with_inline_provider",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": {
+        "provider": {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        }
+      },
+      "patch_ts": {
+        "provider": {
+          "id": "minimal",
+          "display_name": "Minimal AI",
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "provider": {
+          "id": "minimal",
+          "display_name": {
+            "zh": "Minimal AI",
+            "zh-Hant": "Minimal AI",
+            "en": "Minimal AI",
+            "ja": "Minimal AI"
+          },
+          "description": null,
+          "homepage": null,
+          "docs_url": null,
+          "api_key_url": null,
+          "compatibility": "untested",
+          "compatibility_notes": null,
+          "category": "first_party",
+          "url_params": [],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": {
+                "zh": "",
+                "zh-Hant": "",
+                "en": "",
+                "ja": ""
+              },
+              "description": null,
+              "base_url": "https://minimal.example",
+              "messages_path": "/v1/responses",
+              "region": null,
+              "billing": null,
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {},
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": null,
+          "auth": {
+            "type": "openai_responses_api_key",
+            "header_name": "Authorization",
+            "header_format": "raw"
+          },
+          "required_headers": {},
+          "forward_headers": [],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "url": null,
+            "cache_ttl_hours": 24,
+            "example_models": [],
+            "envelope": null
+          },
+          "balance_discovery": null,
+          "expose_reasoning": false,
+          "default_reasoning_effort": null,
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": []
+        },
+        "api_key": "sk-1"
+      }
+    }
+  ],
+  "connectionPatchErrors": [
+    {
+      "name": "endpoint_wrong_type",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": {
+        "endpoint": 42
+      },
+      "patch_ts": {
+        "endpoint": 42
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "api_key_null",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": {
+        "api_key": null
+      },
+      "patch_ts": {
+        "apiKey": null
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "params_invalid_value",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": {
+        "params": {
+          "account_id": 7
+        }
+      },
+      "patch_ts": {
+        "params": {
+          "account_id": 7
+        }
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "provider_null",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": {
+        "provider": null
+      },
+      "patch_ts": {
+        "provider": null
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "patch_not_object",
+      "base": {
+        "provider": "deepseek",
+        "api_key": "sk-1"
+      },
+      "patch": [
+        "endpoint"
+      ],
+      "patch_ts": [
+        "endpoint"
+      ],
+      "code": "INVALID_PROVIDER"
+    }
+  ]
+}
