@@ -1,0 +1,238 @@
+# routerplus (Rust)
+
+LLM 供应商接入配置库（Rust 版）。内置 28 个供应商、60 个端点的连接配置，与 TypeScript / Python 版共享同一份 snake_case 配置格式、JSON Schema 与测试夹具。
+
+- 核心依赖：`serde`、`serde_json`、`regex`
+- 默认启用 `http` feature（依赖 `ureq`），提供 `list_models` / `fetch_models`；设置 `default-features = false` 可得到纯解析核心
+
+## 安装
+
+```toml
+[dependencies]
+routerplus = { path = "../routerplus/rust" }
+
+# 仅核心解析，不带 HTTP 依赖：
+# routerplus = { path = "../routerplus/rust", default-features = false }
+```
+
+## 快速开始
+
+```rust
+use routerplus::{connect, ResolveOptions};
+
+fn main() -> Result<(), routerplus::ModelConfigError> {
+    let conn = connect("deepseek", &ResolveOptions::new("sk-..."))?;
+    println!("{}", conn.url);          // https://api.deepseek.com/anthropic/v1/messages
+    println!("{:?}", conn.headers);    // { "Authorization": "Bearer sk-...", "anthropic-version": "2023-06-01", "content-type": "application/json" }
+    println!("{:?}", conn.api_style);  // AnthropicMessages
+    println!("{:?}", conn.example_models);
+    Ok(())
+}
+```
+
+## 共享配置格式
+
+Rust 版接受的 JSON 文档与 TypeScript / Python 完全一致（`schema_version: 1`），详见仓库根目录 [docs/config-format.md](../docs/config-format.md) 与 [schema/](../schema/)。
+
+```rust
+use routerplus::{
+    parse_provider_config, parse_provider_catalog, parse_connection_config,
+    resolve_connection_from_config,
+};
+
+// 1. 单个 provider preset（snake_case JSON）
+let provider = parse_provider_config(r#"{
+    "id": "acme",
+    "display_name": "Acme Cloud",
+    "endpoints": [
+        { "id": "main", "base_url": "https://api.acme.example", "messages_path": "/v1/messages" }
+    ],
+    "auth": { "type": "api_key", "header_name": "Authorization", "header_format": "bearer" }
+}"#)?;
+
+// 2. 目录文档 { "schema_version": 1, "providers": [...] } 或裸数组
+let catalog = parse_provider_catalog(catalog_json)?;
+
+// 3. 共享连接配置：provider 可以是内置 id，也可以是内联预设对象
+let config = parse_connection_config(r#"{
+    "provider": "cloudflare",
+    "api_key": "cf-key",
+    "endpoint": "gateway",
+    "params": { "account_id": "abc123", "gateway_id": "my-gw" }
+}"#)?;
+let conn = resolve_connection_from_config(&config)?;
+
+// 4. 拉取模型列表（http feature）
+let models = routerplus::list_models_from_config(&config)?;
+```
+
+也可以不用 JSON，直接用 builder 构造同一份 `ConnectionConfig`：
+
+```rust
+use routerplus::{resolve_connection_from_config, ConnectionConfig};
+
+let config = ConnectionConfig::from_provider_id("deepseek", "sk-...")
+    .model("deepseek-v4-pro");
+let conn = resolve_connection_from_config(&config)?;
+
+let inline = ConnectionConfig::from_provider(my_provider, "sk-...")
+    .param("region", "us")
+    .extra_header("X-Trace", "{api_key}");
+```
+
+- `parse_provider_config` / `parse_provider_catalog` / `parse_connection_config` 遇到非法 JSON、缺字段、类型或枚举错误、不支持的 `schema_version` 都返回 `ModelConfigError`（`ErrorCode::InvalidProvider`）。
+- `ConnectionConfig` 实现了 `Deserialize`，字段为 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`。
+- `list_models_from_config_with(&config, fetch)` 支持自定义传输层（仅 `http` feature）。
+
+## 端点与 URL 参数
+
+```rust
+use routerplus::{connect, ResolveOptions};
+
+let cf = connect(
+    "cloudflare",
+    &ResolveOptions::new("cf-key")
+        .endpoint("gateway") // 默认 "direct"
+        .param("account_id", "...")
+        .param("gateway_id", "my-gw"),
+)?;
+assert_eq!(cf.headers["cf-aig-gateway-id"], "my-gw");
+
+let clef = connect(
+    "cloudflare_clef",
+    &ResolveOptions::new("cf-key")
+        .model("clef-flash") // 路径含 {model}，必须提供
+        .param("account_id", "..."),
+)?;
+assert_eq!(clef.api_style, routerplus::ApiStyle::Systemone);
+```
+
+- `provider` id 查找大小写不敏感，`-` 会规范成 `_`（`connect("google-ai-studio", ...)` 等价于 `google_ai_studio`）。
+- 也可以直接对自定义 `Provider` 调用 `resolve_connection(&provider, &options)`。
+- 也可以直接传入 `BTreeMap`：`ResolveOptions { api_key, endpoint, model, params, extra_headers }`，或用 `ResolveOptions::new(key)` 的链式 builder。
+
+## 额外请求头
+
+```rust
+let conn = connect(
+    "anthropic",
+    &ResolveOptions::new("sk-ant-...")
+        .extra_header("X-Custom", "{api_key}-suffix")
+        .extra_header("x-api-key", "ignored"),
+)?;
+assert_eq!(conn.headers["X-Custom"], "sk-ant-...-suffix");
+assert_eq!(conn.headers["x-api-key"], "sk-ant-..."); // 认证头永远最高优先级
+```
+
+合并优先级：`provider.required_headers` < `endpoint.headers` < `extra_headers` < 认证头；大小写不敏感覆盖。`model_discovery.headers` 不含 `content-type`。
+
+## 拉取与解析模型列表（`http` feature，默认开启）
+
+```rust
+use routerplus::{connect, list_models, list_models_with, parse_models_response, ResolveOptions};
+
+// 使用 ureq 发起请求
+let models = list_models("openai", &ResolveOptions::new("sk-..."))?;
+println!("{models:?}");
+
+// 自定义传输层（便于测试或复用现有 HTTP 客户端）：
+//   FnOnce(&str, &HeaderMap) -> Result<String, ModelConfigError>
+let models = list_models_with("deepseek", &ResolveOptions::new("sk-..."), |url, headers| {
+    // 返回响应体字符串；失败返回 ModelConfigError
+    my_http_get(url, headers)
+})?;
+
+// 已有连接（不经过网络，只做解析）
+let conn = connect("openai", &ResolveOptions::new("sk-..."))?;
+let body = r#"{"data":[{"id":"m1","display_name":"Model One"}]}"#;
+let models = parse_models_response(body, routerplus::ModelsEnvelopeKind::Openai)?;
+```
+
+- OAuth 供应商（`openai_codex`、`kiro`）以及禁用模型发现的供应商（`baidu`、`cloudflare_clef`、`minimax`、`ollama`、`tencent`、`typesafe`、`volcengine`）返回的 `model_discovery` 为 `None`，此时 `list_models` 返回 `ModelDiscoveryUnavailable`，不会发起网络请求。
+- `list_models` 不要求设置 `model`，即使端点 `messages_path` 含 `{model}`（例如 `google_ai_studio`）。
+- 响应解析失败返回 `InvalidResponse`；HTTP 非 2xx 或传输错误返回 `HttpError`。
+
+## 搜索示例模型
+
+```rust
+use routerplus::find_models;
+
+let hits = find_models("gemini-2.5-flash");
+assert!(hits.iter().any(|h| h.provider_id == "google_ai_studio"));
+```
+
+## 目录与校验
+
+```rust
+use routerplus::{
+    providers, provider_ids, get_provider, require_provider, normalize_provider_id,
+    localized_text, validate_provider, validate_json_path,
+};
+
+assert_eq!(providers().len(), 28);
+assert_eq!(provider_ids()[0], "aiberm");
+assert!(get_provider("GOOGLE-AI-STUDIO").is_some());
+assert!(require_provider("nope").is_err());
+assert_eq!(normalize_provider_id(" Foo-Bar "), "foo_bar");
+let openai = require_provider("openai").unwrap();
+assert_eq!(localized_text(&openai.display_name, "zh"), "OpenAI 官方 API");
+
+let problems: Vec<String> = validate_provider(&custom_provider); // 空 Vec 表示合法
+assert!(validate_json_path("$.data.list[0].n").is_none());
+```
+
+## 模板工具
+
+```rust
+use routerplus::{placeholders, resolve_template, fill_model, fill_api_key, join_base_path, Params};
+
+assert_eq!(placeholders("/accounts/{account_id}/ai/run/{model}"), vec!["account_id", "model"]);
+let mut params = Params::new();
+params.insert("account_id".into(), "abc".into());
+assert_eq!(resolve_template("/accounts/{account_id}/run/{model}", &params), "/accounts/abc/run/{model}");
+assert_eq!(join_base_path("https://api.example.com/", "v1/messages"), "https://api.example.com/v1/messages");
+```
+
+## 其他辅助函数
+
+- `auth_header_value(auth, api_key)`：按 `auth.header_format` 格式化认证头
+- `api_style_for(auth_type, protocol)`：推导 `ApiStyle`
+- `default_models_path(auth_type)`：`/v1beta/models`（Gemini）或 `/v1/models`
+- `resolve_models_envelope(auth_type, explicit)`：显式优先，否则 Gemini → `Gemini`，其余 → `Openai`
+- `params_used(provider, endpoint)`：端点实际引用的 URL 参数（按声明顺序）
+- `AuthType::ALL`：7 种认证类型；枚举（`AuthType`、`ApiStyle`、`ModelsEnvelopeKind`、`EndpointProtocol`、`SystemoneWire`、`AuthHeaderFormat`、`ErrorCode`）均实现 `as_str()` 并支持 serde 序列化/反序列化
+
+## 错误处理
+
+```rust
+use routerplus::{connect, ErrorCode, ResolveOptions};
+
+match connect("cloudflare", &ResolveOptions::new("k")) {
+    Ok(conn) => { /* ... */ }
+    Err(err) => {
+        assert_eq!(err.code, ErrorCode::MissingParam);
+        eprintln!("{}", err); // "MISSING_PARAM: Missing required URL parameter ..."
+    }
+}
+```
+
+错误码：`ProviderNotFound`（`PROVIDER_NOT_FOUND`）、`EndpointNotFound`、`MissingApiKey`、`MissingModel`、`MissingParam`、`InvalidParam`、`InvalidProvider`、`ModelDiscoveryUnavailable`、`HttpError`、`InvalidResponse`。`ModelConfigError` 实现 `Display` 与 `std::error::Error`，并兼容 `?` 与 `Box<dyn Error>`。
+
+## 自定义 Provider
+
+所有数据结构（`Provider`、`ProviderEndpoint`、`Auth`、`ModelDiscovery` 等）都实现 `Serialize` / `Deserialize`，`LocalizedText` 支持字符串（自动展开到四种语言）或四语言对象。因此可以直接用共享格式的 JSON 反序列化自定义供应商（推荐 `parse_provider_config` 以获得统一的 `INVALID_PROVIDER` 错误），也可以直接构造结构体后交给 `validate_provider` 与 `resolve_connection` 使用。
+
+## 开发
+
+```bash
+cd rust
+cargo test                         # 默认启用 http feature
+cargo test --no-default-features   # 仅核心解析
+cargo doc --open                   # 生成文档
+```
+
+测试读取 `../testdata/cases.json` 与 `../testdata/config-cases.json` 跨语言夹具，与 TypeScript / Python 版共享同一组期望结果。
+
+## 许可证
+
+MIT，详见仓库根目录 `LICENSE`。

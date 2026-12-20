@@ -1,0 +1,18 @@
+# TypeScript
+typescript/node_modules/
+typescript/dist/
+typescript/dist-test/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+python/build/
+python/dist/
+.venv/
+
+# Rust
+rust/target/
+
+# Editor / OS
+.DS_Store

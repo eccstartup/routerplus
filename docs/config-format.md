@@ -1,0 +1,468 @@
+# routerplus 共享配置格式与自定义配置页面指南
+
+routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case JSON 配置格式**（`schema_version: 1`）。无论配置页面用什么技术栈实现，只要最终输出这份 JSON，就可以直接交给任意一个语言的库解析、校验和解析连接信息。
+
+本文档包括：
+
+1. 三类配置文档：供应商预设、供应商目录、连接配置
+2. JSON Schema 与解析 API
+3. 如何利用配置中的元数据快速实现自己的配置页面
+
+仓库内的 JSON Schema 是机器可读的规范：
+
+- [`schema/provider-preset.schema.json`](../schema/provider-preset.schema.json)
+- [`schema/provider-catalog.schema.json`](../schema/provider-catalog.schema.json)
+- [`schema/connection-config.schema.json`](../schema/connection-config.schema.json)
+
+内置目录见 [`catalog/providers.json`](../catalog/providers.json)，三语言实现共用同一批测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json)。
+
+---
+
+## 1. 三种配置文档
+
+### 1.1 供应商预设（Provider Preset）
+
+一个供应商预设就是一个完整的供应商接入定义，字段与 [`catalog/providers.json`](../catalog/providers.json) 中的每个元素完全一致。所有字段都是 snake_case。
+
+```json
+{
+  "id": "acme",
+  "display_name": {
+    "zh": "Acme 云",
+    "zh-Hant": "Acme 雲",
+    "en": "Acme Cloud",
+    "ja": "Acme クラウド"
+  },
+  "description": {
+    "zh": "示例供应商",
+    "zh-Hant": "範例供應商",
+    "en": "Example provider",
+    "ja": "サンプルプロバイダー"
+  },
+  "homepage": "https://acme.example",
+  "docs_url": "https://acme.example/docs",
+  "api_key_url": "https://acme.example/keys",
+  "compatibility": "verified",
+  "compatibility_notes": null,
+  "category": "second_party",
+  "url_params": [
+    {
+      "id": "tenant",
+      "label": { "en": "Tenant ID", "zh": "租户 ID" },
+      "placeholder": { "en": "acme-tenant", "zh": "例如 acme-tenant" },
+      "pattern": "^[a-z0-9-]+$"
+    }
+  ],
+  "endpoints": [
+    {
+      "id": "paygo",
+      "label": { "en": "Pay as you go", "zh": "按量付费" },
+      "description": { "en": "Global endpoint", "zh": "全球端点" },
+      "base_url": "https://{tenant}.acme.example",
+      "messages_path": "/v1/messages",
+      "region": "global",
+      "billing": "pay_as_you_go",
+      "protocol": "messages",
+      "example_models": ["acme-large", "acme-small"],
+      "headers": {},
+      "systemone_wire": "standard"
+    }
+  ],
+  "default_endpoint": "paygo",
+  "auth": {
+    "type": "api_key",
+    "header_name": "Authorization",
+    "header_format": "bearer"
+  },
+  "required_headers": { "anthropic-version": "2023-06-01" },
+  "forward_headers": [],
+  "model_discovery": {
+    "enabled": true,
+    "path": "/v1/models",
+    "url": null,
+    "cache_ttl_hours": 24,
+    "example_models": ["acme-large", "acme-small"],
+    "envelope": null
+  },
+  "balance_discovery": null,
+  "expose_reasoning": false,
+  "default_reasoning_effort": null,
+  "inject_missing_thinking_placeholder": false,
+  "server_tools": []
+}
+```
+
+#### 顶层字段
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `id` | 是 | – | 供应商唯一标识，建议小写字母、数字、下划线 |
+| `display_name` | 是 | – | 本地化名称（见 1.4） |
+| `description` | 否 | `null` | 本地化简介 |
+| `homepage` | 否 | `null` | 官网地址 |
+| `docs_url` | 否 | `null` | 文档地址 |
+| `api_key_url` | 否 | `null` | 获取 API Key 的页面，配置页面可直接作为"获取密钥"链接 |
+| `compatibility` | 否 | `"untested"` | `verified` / `partial` / `untested` |
+| `compatibility_notes` | 否 | `null` | 兼容性说明（本地化文本） |
+| `category` | 否 | `"first_party"` | `first_party` / `second_party` / `aggregator` |
+| `url_params` | 否 | `[]` | URL 参数声明，见下表 |
+| `endpoints` | 是（解析后至少一个端点才能建立连接） | `[]` | 端点列表 |
+| `default_endpoint` | 否 | `null` | 未指定端点时使用；为空则用第一个端点 |
+| `auth` | 是 | – | 认证定义，见下表 |
+| `required_headers` | 否 | `{}` | 所有请求都带的头，支持 `{api_key}` 与 `{url_param}` 占位符 |
+| `forward_headers` | 否 | `[]` | 需要透传给上游的请求头名称列表 |
+| `model_discovery` | 否 | 见下表 | 模型列表发现配置 |
+| `balance_discovery` | 否 | `null` | 余额查询元数据 |
+| `expose_reasoning` | 否 | `false` | 是否暴露推理内容 |
+| `default_reasoning_effort` | 否 | `null` | `minimal` / `low` / `medium` / `high` / `xhigh` / `max` |
+| `inject_missing_thinking_placeholder` | 否 | `false` | 是否注入缺失的 thinking 占位 |
+| `server_tools` | 否 | `[]` | 目前只支持 `"web_search"` |
+
+#### `url_params[]`
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `id` | 是 | 参数名，用于 `{id}` 占位符与 `params` 键名 |
+| `label` | 否 | 本地化标签，配置页面应展示它（缺省为空本地化文本） |
+| `placeholder` | 否 | 本地化输入提示，可为 `null` |
+| `pattern` | 是 | 用户输入 `trim()` 后必须匹配的正则表达式 |
+
+#### `endpoints[]`
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `id` | 是 | – | 端点标识 |
+| `label` | 否 | 空本地化文本 | 本地化显示名，配置页面用于端点选择 |
+| `description` | 否 | `null` | 本地化端点说明 |
+| `base_url` | 是 | – | 基础地址，可包含 `{url_param}` 占位符 |
+| `messages_path` | 是 | – | 消息路径，可包含 `{url_param}` / `{model}` 占位符 |
+| `region` | 否 | `null` | 区域标识 |
+| `billing` | 否 | `null` | 计费方式标识 |
+| `protocol` | 否 | `"messages"` | `messages` / `systemone` |
+| `example_models` | 否 | `[]` | 推荐模型名，配置页面可用于模型下拉提示 |
+| `headers` | 否 | `{}` | 端点级请求头 |
+| `systemone_wire` | 否 | `"standard"` | `standard` / `cloudflare_run` |
+
+#### `auth`
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `type` | 是 | – | `api_key` / `chatgpt_oauth` / `kiro_oauth` / `gemini_api_key` / `openai_responses_api_key` / `openai_chat_completions_api_key` / `gemini_interactions_api_key` |
+| `header_name` | 是 | – | 认证头名称 |
+| `header_format` | 否 | `"raw"` | `raw`（直接填密钥）或 `bearer`（`Bearer <key>`） |
+
+#### `model_discovery`
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enabled` | 否 | `true` | 是否启用通用模型发现 |
+| `path` | 否 | `"/v1/models"` | 相对 `base_url` 的模型列表路径 |
+| `url` | 否 | `null` | 绝对模型列表地址，优先于 `path` |
+| `cache_ttl_hours` | 否 | `24` | 缓存时长（无符号 32 位整数） |
+| `example_models` | 否 | `[]` | 推荐模型名 |
+| `envelope` | 否 | `null` | `openai` / `gemini` / `cloudflare`，`null` 时自动推导 |
+
+#### `balance_discovery`
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `url` | 是 | – | 余额查询地址 |
+| `enabled` | 否 | `true` | 是否启用 |
+| `method` | 否 | `"GET"` | `GET` / `POST` |
+| `parser` | 否 | `"deepseek"` | `deepseek` / `openrouter` / `json` |
+| `cache_ttl_minutes` | 否 | `10` | 缓存时长（无符号 32 位整数） |
+| `json` | 否 | `null` | 当 `parser` 为 `json` 时的字段映射，要求 `remaining`、`unit`，可选 `used`、`available`、`divisor`、`low_below` |
+
+> 解析器会忽略未知字段；但已知字段类型或枚举值错误会抛出 `INVALID_PROVIDER`。缺省或空的 `endpoints` 可以被解析，但建立连接时会以 `INVALID_PROVIDER` 拒绝，因此配置页面应至少选择一个端点（JSON Schema 也要求 `minItems: 1`）。
+
+### 1.2 供应商目录（Provider Catalog）
+
+目录文档是一个对象（解析器也接受裸数组）：
+
+```json
+{
+  "schema_version": 1,
+  "source": "routerplus/provider-presets",
+  "providers": [ /* Provider Preset 数组 */ ]
+}
+```
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `schema_version` | 否 | 出现时必须为 `1`（布尔值 `true` 会被拒绝） |
+| `source` | 否 | 来源说明，内置目录为 `routerplus/provider-presets` |
+| `providers` | 是 | 供应商预设数组 |
+
+自己的配置页面可以直接加载内置 `catalog/providers.json`，或者加载一个用相同格式编写的自有目录（例如来自后端接口），两者使用同一个解析函数。
+
+### 1.3 连接配置（Connection Config）
+
+连接配置是配置页面最终要保存/提交的文档，三个库都接受同一份 JSON：
+
+```json
+{
+  "provider": "cloudflare",
+  "api_key": "cf-key",
+  "endpoint": "gateway",
+  "model": "some-model",
+  "params": {
+    "account_id": "abc123",
+    "gateway_id": "my-gw"
+  },
+  "extra_headers": {
+    "X-Custom": "value"
+  }
+}
+```
+
+| 字段 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `provider` | 是 | – | 内置供应商 id 字符串，或一个完整的 Provider Preset 对象 |
+| `api_key` | 是 | – | API Key（OAuth 供应商为访问令牌）。允许为空字符串通过解析，但解析连接时返回 `MISSING_API_KEY` |
+| `endpoint` | 否 | `null` | 端点 id；缺省时使用 `default_endpoint`，再回退到第一个端点 |
+| `model` | 否 | `null` | 模型 id；所选端点的 `messages_path` 包含 `{model}` 时必填 |
+| `params` | 否 | `{}` | `url_params` 的值，键值均为字符串 |
+| `extra_headers` | 否 | `{}` | 额外请求头，支持 `{api_key}` 与 `{url_param}` 占位符，键值均为字符串 |
+
+`provider` 也可以内联完整的自定义预设，这样一个配置文件就能自带供应商定义，无需先注册到目录：
+
+```json
+{
+  "provider": {
+    "id": "partial",
+    "display_name": { "en": "Partial", "zh-Hant": "部分" },
+    "url_params": [
+      { "id": "region", "label": { "en": "Region" }, "placeholder": "region code", "pattern": "^[a-z]+$" }
+    ],
+    "endpoints": [
+      {
+        "id": "main",
+        "base_url": "https://{region}.partial.example",
+        "messages_path": "/v1/messages",
+        "headers": { "X-Partial": "1" }
+      }
+    ],
+    "auth": { "type": "api_key", "header_name": "Authorization", "header_format": "bearer" }
+  },
+  "api_key": "sk-test",
+  "params": { "region": "us" }
+}
+```
+
+#### 解析连接时的规则
+
+- 只会校验**所选端点实际引用**的 `url_params`：扫描 `endpoint.base_url`、`messages_path`、端点 `headers`、`required_headers` 与 `model_discovery.url`。未被引用的声明参数会被忽略。
+- URL 参数会先 `trim()`，再按 `pattern` 校验；缺少参数报 `MISSING_PARAM`，不匹配报 `INVALID_PARAM`。
+- 请求头合并优先级（从低到高，大小写不敏感）：`required_headers` → `endpoint.headers` → `extra_headers` → `auth.header_name`。认证头永远最高优先级；消息请求最后附加 `content-type: application/json`。
+
+### 1.4 本地化文本（LocalizedText）
+
+`display_name`、`description`、`label`、`placeholder` 等字段既可以是一个字符串，也可以是对象：
+
+- 字符串：同时用于 `zh`、`zh-Hant`、`en`、`ja` 四种语言。
+- 对象：接受 `zh`、`zh-Hant`（或别名 `zh_hant`）、`en`、`ja`，其余键忽略。
+- 缺失 `zh` 或 `zh-Hant` 时回退到 `en`；缺失 `en` 时视为空字符串；缺失 `ja` 时视为空字符串。
+- 已提供字段的值必须是字符串，否则报 `INVALID_PROVIDER`。
+
+---
+
+## 2. 解析 API（三语言一致）
+
+| 能力 | TypeScript | Python | Rust |
+| --- | --- | --- | --- |
+| 解析单个预设 | `parseProviderConfig(input)` | `parse_provider_config(input)` | `parse_provider_config(&str)` |
+| 解析目录（对象或数组） | `parseProviderCatalog(input)` | `parse_provider_catalog(input)` | `parse_provider_catalog(&str)` |
+| 解析连接配置 | `parseConnectionConfig(input)` | `parse_connection_config(input)` | `parse_connection_config(&str)` |
+| 解析连接 | `resolveConnectionFromConfig(input)` | `resolve_connection_from_config(input)` | `resolve_connection_from_config(&config)` |
+| 拉取模型列表 | `listModelsFromConfig(input, fetch?)` | `list_models_from_config(input, fetch_impl=None)` | `list_models_from_config(&config)`（`http` feature） |
+
+说明：
+
+- **TypeScript**：`parseProviderConfig` / `parseProviderCatalog` / `parseConnectionConfig` 接受已解析对象或 JSON 字符串。`ConnectionConfig` 是解码后的 camelCase 接口（`apiKey`、`extraHeaders`），而序列化到磁盘或接口的规范格式始终是 snake_case。`resolveConnectionFromConfig` 与 `listModelsFromConfig` 接受原始 snake_case 对象、`ConnectionConfig` 或 JSON 字符串。
+- **Python**：前三个解析函数接受 dict/list 或 JSON 字符串；`ConnectionConfig` 是 snake_case 的冻结 dataclass，`resolve_connection_from_config` / `list_models_from_config` 接受 `ConnectionConfig`、dict 或 JSON 字符串。
+- **Rust**：`parse_*` 接受 `&str`；`ConnectionConfig` 实现了 `Deserialize`，也可以直接用 builder（`ConnectionConfig::from_provider_id(...)`）构造。
+- 所有格式错误（非法 JSON、缺少必填字段、类型错误、未知枚举值、不支持的 `schema_version`）统一报 `INVALID_PROVIDER`。
+
+### 示例
+
+#### TypeScript
+
+```ts
+import {
+  parseProviderCatalog,
+  parseConnectionConfig,
+  resolveConnectionFromConfig,
+  listModelsFromConfig,
+} from 'routerplus';
+
+const providers = parseProviderCatalog(catalogJson); // 目录对象、裸数组或 JSON 字符串均可
+const config = parseConnectionConfig(connectionJsonString);
+
+const conn = resolveConnectionFromConfig(config);
+console.log(conn.url, conn.headers);
+
+const models = await listModelsFromConfig(config);
+```
+
+#### Python
+
+```python
+from routerplus import (
+    parse_provider_catalog,
+    parse_connection_config,
+    resolve_connection_from_config,
+    list_models_from_config,
+)
+
+providers = parse_provider_catalog(catalog_json)
+config = parse_connection_config(connection_json_string)
+
+conn = resolve_connection_from_config(config)
+print(conn.url, dict(conn.headers))
+
+models = list_models_from_config(config)
+```
+
+#### Rust
+
+```rust
+use routerplus::{
+    list_models_from_config, parse_connection_config, parse_provider_catalog,
+    resolve_connection_from_config,
+};
+
+let providers = parse_provider_catalog(catalog_json)?;
+let config = parse_connection_config(connection_json)?;
+
+let conn = resolve_connection_from_config(&config)?;
+println!("{}", conn.url);
+
+let models = list_models_from_config(&config)?;
+```
+
+---
+
+## 3. 快速实现自己的配置页面
+
+库本身不附带 UI，但共享格式里的每个字段都带有配置页面需要的展示信息。一个最小可用的配置页面只需要下面几步：
+
+### 步骤 1：展示供应商列表
+
+加载 `catalog/providers.json`（或你自己的目录），用 `parseProviderCatalog` 校验后渲染下拉框/卡片：
+
+- 名称：`display_name`（按当前界面语言选择 `zh` / `zh-Hant` / `en` / `ja`）
+- 简介：`description`
+- 兼容性标签：`compatibility`（以及 `compatibility_notes`）
+- 分类：`category`
+- 官网/文档/密钥链接：`homepage`、`docs_url`、`api_key_url`（放在"获取 API Key"按钮上）
+- 搜索：内置库的 `findModels` 可以按示例模型反查供应商
+
+### 步骤 2：根据所选供应商渲染表单
+
+表单字段完全由预设元数据驱动，不需要为每个供应商写特例：
+
+1. **API Key**：始终必填（`type="password"`），旁边展示 `auth.type` 与 `auth.header_name`/`header_format` 提示，以及 `api_key_url` 链接。
+2. **端点**：如果 `endpoints.length > 1`，渲染单选/下拉框：
+   - 选项值：`endpoint.id`
+   - 选项标题：`endpoint.label`（为空时回退到 `endpoint.id`）
+   - 选项说明：`endpoint.description`、`region`、`billing`
+   - 默认选中：`default_endpoint`，为空时第一个端点
+   - 模型提示：合并 `endpoint.example_models` 与 `model_discovery.example_models`，作为 `model` 输入框的 `datalist`/建议项
+3. **模型**：如果所选端点的 `messages_path` 包含 `{model}`，则模型必填；否则可选。
+4. **URL 参数**：遍历供应商的 `url_params`，只渲染**所选端点实际引用**的参数（可以用库的 `paramsUsed(provider, endpoint)` / `params_used` 辅助函数判断）：
+   - 输入框标签：`label`，占位符：`placeholder`
+   - 前端可用 `pattern` 做即时校验，再在提交前调用库的解析函数做最终校验
+   - 输出到 `params[param.id]`，值先 `trim()`
+5. **高级选项**：可选的额外请求头（键值对，输出到 `extra_headers`）。
+
+所有文本都可以按当前语言从 `LocalizedText` 取值，并能安全地处理缺失翻译。
+
+### 步骤 3：输出并校验共享连接配置
+
+把表单状态组装成 1.3 节的 snake_case 对象：
+
+```js
+// 浏览器/任意 JS 环境中的纯数据组装，不依赖任何 UI 框架
+function buildConnectionConfig(state, provider, endpoint) {
+  const params = {};
+  for (const param of provider.url_params) {
+    const value = (state.params?.[param.id] ?? '').trim();
+    if (value) params[param.id] = value;
+  }
+  const config = {
+    provider: provider.id,          // 或直接放入自定义预设对象 provider
+    api_key: state.apiKey ?? '',
+    endpoint: endpoint.id,
+    model: state.model?.trim() || null,
+    params,
+    extra_headers: state.extraHeaders ?? {},
+  };
+  // 去掉空值，保持文件干净（可选）
+  if (!config.model) delete config.model;
+  return config;
+}
+```
+
+然后在保存前用库校验：
+
+```ts
+import { resolveConnectionFromConfig } from 'routerplus';
+
+try {
+  const connection = resolveConnectionFromConfig(buildConnectionConfig(state, provider, endpoint));
+  // 校验通过，可以把 config 保存为 JSON 或发送给后端
+  await saveConfig(JSON.stringify(config, null, 2));
+} catch (err) {
+  // err.code 为 MISSING_API_KEY / MISSING_PARAM / INVALID_PARAM / MISSING_MODEL 等
+  showError(err.code, err.message);
+}
+```
+
+如果配置页面是 Python 后端渲染，同样可以：
+
+```python
+from routerplus import ModelConfigError, resolve_connection_from_config
+
+try:
+    connection = resolve_connection_from_config(config_dict)
+except ModelConfigError as exc:
+    # exc.code / exc.message 可直接映射到表单错误提示
+    ...
+```
+
+这样得到的配置 JSON 可以在 TypeScript、Python、Rust 三个库中直接使用，无需任何字段名转换。
+
+### 最小字段映射表（配置页面 → 共享 JSON）
+
+| 页面控件 | 共享 JSON 字段 |
+| --- | --- |
+| 供应商选择 | `provider`（内置 id 或完整预设对象） |
+| 密钥输入 | `api_key` |
+| 端点选择（默认 `default_endpoint`） | `endpoint` |
+| 模型输入/建议 | `model` |
+| 动态 URL 参数输入 | `params[id]`（来自 `url_params[].id`） |
+| 额外请求头条目 | `extra_headers[name]` |
+| 所有标签/占位符/说明 | 来自 `display_name`、`description`、`url_params[].label/placeholder`、`endpoints[].label/description` |
+
+### 校验与错误码
+
+| 错误码 | 典型触发场景 |
+| --- | --- |
+| `INVALID_PROVIDER` | 配置文档 JSON 非法、缺字段、类型/枚举错误、`schema_version` 非 1、没有端点 |
+| `PROVIDER_NOT_FOUND` | `provider` 字符串不是内置供应商 id |
+| `ENDPOINT_NOT_FOUND` | `endpoint` 不存在 |
+| `MISSING_API_KEY` | `api_key` 为空或仅空白 |
+| `MISSING_MODEL` | 端点路径需要 `{model}` 但未提供 |
+| `MISSING_PARAM` | 缺少必需的 URL 参数或为空白 |
+| `INVALID_PARAM` | URL 参数不匹配 `pattern` |
+| `MODEL_DISCOVERY_UNAVAILABLE` | 该供应商标记禁用模型发现 |
+| `HTTP_ERROR` | 拉取模型列表时网络失败或非 2xx |
+| `INVALID_RESPONSE` | 模型列表响应无法解析 |
+
+---
+
+## 4. 与内置目录的关系
+
+- 三语言包内置的目录由同一份 [`catalog/providers.json`](../catalog/providers.json) 生成，运行时都通过同一套共享格式解析器加载（TypeScript 的 `catalog.ts` 调用 `parseProviderCatalog`，Python 与 Rust 反序列化同一份 JSON）。
+- 重新生成目录后，`parseProviderCatalog` 的解析结果就是库中 `providers()` / `providers` / `get_provider` 使用的数据，不存在第二套字段命名。
+- 测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 同时被三语言测试读取，覆盖默认值、本地化回退、错误码、内联预设和模型列表拉取，保证跨语言行为一致。

@@ -1,0 +1,658 @@
+{
+  "connections": [
+    {
+      "name": "anthropic default endpoint",
+      "options": { "provider": "anthropic", "apiKey": "sk-ant-test", "model": "claude-sonnet-4-6" },
+      "expect": {
+        "providerId": "anthropic",
+        "endpointId": "api_paygo",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.anthropic.com",
+        "messagesPath": "/v1/messages",
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "x-api-key": "sk-ant-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.anthropic.com/v1/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "x-api-key": "sk-ant-test"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"]
+        },
+        "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": ["web_search"]
+      }
+    },
+    {
+      "name": "anthropic extra headers are overridden by auth header",
+      "options": {
+        "provider": "anthropic",
+        "apiKey": "sk-ant-test",
+        "extraHeaders": { "x-api-key": "wrong-key", "X-Custom": "{api_key}-suffix" }
+      },
+      "expect": {
+        "providerId": "anthropic",
+        "endpointId": "api_paygo",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.anthropic.com",
+        "messagesPath": "/v1/messages",
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "X-Custom": "sk-ant-test-suffix",
+          "x-api-key": "sk-ant-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.anthropic.com/v1/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "X-Custom": "sk-ant-test-suffix",
+            "x-api-key": "sk-ant-test"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"]
+        },
+        "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": ["web_search"]
+      }
+    },
+    {
+      "name": "deepseek explicit model discovery url",
+      "options": { "provider": "deepseek", "apiKey": "sk-ds-test", "model": "deepseek-v4-pro" },
+      "expect": {
+        "providerId": "deepseek",
+        "endpointId": "anthropic_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.deepseek.com/anthropic",
+        "messagesPath": "/v1/messages",
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "Authorization": "Bearer sk-ds-test",
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.deepseek.com/models",
+          "headers": {
+            "Authorization": "Bearer sk-ds-test",
+            "anthropic-version": "2023-06-01"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["deepseek-v4-pro", "deepseek-v4-flash"]
+        },
+        "exampleModels": ["deepseek-v4-pro", "deepseek-v4-flash"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": true,
+        "serverTools": ["web_search"]
+      }
+    },
+    {
+      "name": "cloudflare direct with account_id param",
+      "options": {
+        "provider": "cloudflare",
+        "apiKey": "cf-token",
+        "model": "@cf/openai/gpt-oss-120b",
+        "params": { "account_id": "0123456789abcdef0123456789abcdef" }
+      },
+      "expect": {
+        "providerId": "cloudflare",
+        "endpointId": "direct",
+        "authType": "openai_chat_completions_api_key",
+        "apiStyle": "openai_chat_completions",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai",
+        "messagesPath": "/v1/chat/completions",
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/models/search?task=Text%20Generation&per_page=100",
+          "headers": { "Authorization": "Bearer cf-token" },
+          "envelope": "cloudflare",
+          "cacheTtlHours": 24,
+          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+        },
+        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "cloudflare gateway fills endpoint headers from params and api_key",
+      "options": {
+        "provider": "cloudflare",
+        "endpoint": "gateway",
+        "apiKey": "cf-token",
+        "model": "@cf/openai/gpt-oss-120b",
+        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "my-gw" }
+      },
+      "expect": {
+        "providerId": "cloudflare",
+        "endpointId": "gateway",
+        "authType": "openai_chat_completions_api_key",
+        "apiStyle": "openai_chat_completions",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai",
+        "messagesPath": "/v1/chat/completions",
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "cf-aig-gateway-id": "my-gw",
+          "cf-aig-authorization": "Bearer cf-token",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/models/search?task=Text%20Generation&per_page=100",
+          "headers": {
+            "Authorization": "Bearer cf-token",
+            "cf-aig-gateway-id": "my-gw",
+            "cf-aig-authorization": "Bearer cf-token"
+          },
+          "envelope": "cloudflare",
+          "cacheTtlHours": 24,
+          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+        },
+        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "cloudflare gateway extra headers override endpoint headers case-insensitively",
+      "options": {
+        "provider": "cloudflare",
+        "endpoint": "gateway",
+        "apiKey": "cf-token",
+        "model": "@cf/openai/gpt-oss-120b",
+        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "my-gw" },
+        "extraHeaders": { "CF-AIG-GATEWAY-ID": "override-gw", "cf-aig-authorization": "Bearer other" }
+      },
+      "expect": {
+        "providerId": "cloudflare",
+        "endpointId": "gateway",
+        "authType": "openai_chat_completions_api_key",
+        "apiStyle": "openai_chat_completions",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai",
+        "messagesPath": "/v1/chat/completions",
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "CF-AIG-GATEWAY-ID": "override-gw",
+          "cf-aig-authorization": "Bearer other",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/models/search?task=Text%20Generation&per_page=100",
+          "headers": {
+            "Authorization": "Bearer cf-token",
+            "CF-AIG-GATEWAY-ID": "override-gw",
+            "cf-aig-authorization": "Bearer other"
+          },
+          "envelope": "cloudflare",
+          "cacheTtlHours": 24,
+          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+        },
+        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "cloudflare_clef systemone endpoint fills model into path",
+      "options": {
+        "provider": "cloudflare_clef",
+        "endpoint": "gateway",
+        "apiKey": "cf-token",
+        "model": "clef-flash",
+        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "decide-gw" }
+      },
+      "expect": {
+        "providerId": "cloudflare_clef",
+        "endpointId": "gateway",
+        "authType": "api_key",
+        "apiStyle": "systemone",
+        "protocol": "systemone",
+        "systemoneWire": "cloudflare_run",
+        "baseUrl": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai",
+        "messagesPath": "/run/@cf/cloudflare/clef-flash",
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/cloudflare/clef-flash",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "cf-aig-gateway-id": "decide-gw",
+          "cf-aig-authorization": "Bearer cf-token",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": null,
+        "exampleModels": ["clef-flash", "clef"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "google_ai_studio via hyphenated provider id",
+      "options": { "provider": "google-ai-studio", "apiKey": "AIza-test", "model": "gemini-2.5-flash" },
+      "expect": {
+        "providerId": "google_ai_studio",
+        "endpointId": "ai_studio",
+        "authType": "gemini_api_key",
+        "apiStyle": "gemini_generate_content",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://generativelanguage.googleapis.com",
+        "messagesPath": "/v1beta/models/gemini-2.5-flash:streamGenerateContent",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent",
+        "headers": {
+          "x-goog-api-key": "AIza-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models",
+          "headers": { "x-goog-api-key": "AIza-test" },
+          "envelope": "gemini",
+          "cacheTtlHours": 168,
+          "exampleModels": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+        },
+        "exampleModels": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+        "exposeReasoning": true,
+        "defaultReasoningEffort": "medium",
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "google_gemini_interactions fixed path",
+      "options": { "provider": "google_gemini_interactions", "apiKey": "AIza-test", "model": "gemini-3.5-flash" },
+      "expect": {
+        "providerId": "google_gemini_interactions",
+        "endpointId": "ai_studio",
+        "authType": "gemini_interactions_api_key",
+        "apiStyle": "gemini_interactions",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://generativelanguage.googleapis.com",
+        "messagesPath": "/v1beta/interactions",
+        "url": "https://generativelanguage.googleapis.com/v1beta/interactions",
+        "headers": {
+          "x-goog-api-key": "AIza-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://generativelanguage.googleapis.com/v1beta/models",
+          "headers": { "x-goog-api-key": "AIza-test" },
+          "envelope": "gemini",
+          "cacheTtlHours": 168,
+          "exampleModels": ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"]
+        },
+        "exampleModels": ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"],
+        "exposeReasoning": true,
+        "defaultReasoningEffort": "medium",
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "openai responses api",
+      "options": { "provider": "openai", "apiKey": "sk-openai-test", "model": "gpt-5" },
+      "expect": {
+        "providerId": "openai",
+        "endpointId": "paid",
+        "authType": "openai_responses_api_key",
+        "apiStyle": "openai_responses",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.openai.com",
+        "messagesPath": "/v1/responses",
+        "url": "https://api.openai.com/v1/responses",
+        "headers": {
+          "Authorization": "Bearer sk-openai-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.openai.com/v1/models",
+          "headers": { "Authorization": "Bearer sk-openai-test" },
+          "envelope": "openai",
+          "cacheTtlHours": 168,
+          "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o", "o3", "o3-mini"]
+        },
+        "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o", "o3", "o3-mini"],
+        "exposeReasoning": true,
+        "defaultReasoningEffort": "medium",
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "openai_codex oauth has no generic model discovery",
+      "options": { "provider": "openai_codex", "apiKey": "oauth-access-token", "model": "gpt-5.6-sol" },
+      "expect": {
+        "providerId": "openai_codex",
+        "endpointId": "chatgpt_subscription",
+        "authType": "chatgpt_oauth",
+        "apiStyle": "openai_responses",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://chatgpt.com",
+        "messagesPath": "/backend-api/codex/responses",
+        "url": "https://chatgpt.com/backend-api/codex/responses",
+        "headers": {
+          "User-Agent": "codex_cli_rs routerplus",
+          "OpenAI-Beta": "responses=experimental",
+          "originator": "codex_cli_rs",
+          "Authorization": "Bearer oauth-access-token",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": null,
+        "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"],
+        "exposeReasoning": true,
+        "defaultReasoningEffort": "medium",
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "kiro oauth non-default endpoint",
+      "options": { "provider": "kiro", "endpoint": "runtime_eu_central_1", "apiKey": "kiro-token", "model": "claude-opus-4.7" },
+      "expect": {
+        "providerId": "kiro",
+        "endpointId": "runtime_eu_central_1",
+        "authType": "kiro_oauth",
+        "apiStyle": "kiro_codewhisperer",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://runtime.eu-central-1.kiro.dev",
+        "messagesPath": "/generateAssistantResponse",
+        "url": "https://runtime.eu-central-1.kiro.dev/generateAssistantResponse",
+        "headers": {
+          "x-amzn-codewhisperer-optout": "true",
+          "x-amzn-kiro-agent-mode": "vibe",
+          "x-amz-user-agent": "aws-sdk-js/1.0.34 KiroIDE",
+          "User-Agent": "aws-sdk-js/1.0.34 ua/2.1 KiroIDE",
+          "Authorization": "Bearer kiro-token",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": null,
+        "exampleModels": ["claude-opus-4.7", "claude-opus-4.6", "claude-opus-4.5", "claude-sonnet-4.6", "claude-sonnet-4.5", "claude-sonnet-4.0", "claude-haiku-4.5", "deepseek-3.2", "minimax-m2.5", "minimax-m2.1", "glm-5", "qwen3-coder-next"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "openrouter systemone endpoint keeps provider model discovery",
+      "options": { "provider": "openrouter", "endpoint": "systemone", "apiKey": "sk-or-test", "model": "typesafe/jev-1.13" },
+      "expect": {
+        "providerId": "openrouter",
+        "endpointId": "systemone",
+        "authType": "api_key",
+        "apiStyle": "systemone",
+        "protocol": "systemone",
+        "systemoneWire": "standard",
+        "baseUrl": "https://openrouter.ai/api",
+        "messagesPath": "/v1/systemone",
+        "url": "https://openrouter.ai/api/v1/systemone",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "HTTP-Referer": "https://routerplus.app",
+          "X-OpenRouter-Title": "routerplus",
+          "X-OpenRouter-Categories": "cli-agent,programming-app",
+          "Authorization": "Bearer sk-or-test",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://openrouter.ai/api/v1/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "HTTP-Referer": "https://routerplus.app",
+            "X-OpenRouter-Title": "routerplus",
+            "X-OpenRouter-Categories": "cli-agent,programming-app",
+            "Authorization": "Bearer sk-or-test"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["typesafe/jev-1.13", "cloudflare/clef-flash"]
+        },
+        "exampleModels": ["typesafe/jev-1.13", "cloudflare/clef-flash"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "ollama systemone endpoint uses endpoint example models",
+      "options": { "provider": "ollama", "endpoint": "localhost_systemone", "apiKey": "ollama", "model": "clef-flash" },
+      "expect": {
+        "providerId": "ollama",
+        "endpointId": "localhost_systemone",
+        "authType": "api_key",
+        "apiStyle": "systemone",
+        "protocol": "systemone",
+        "systemoneWire": "standard",
+        "baseUrl": "http://localhost:11434",
+        "messagesPath": "/v1/systemone",
+        "url": "http://localhost:11434/v1/systemone",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "x-api-key": "ollama",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": null,
+        "exampleModels": ["clef-flash"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "zhipu base url with path and model discovery path",
+      "options": { "provider": "zhipu", "apiKey": "zhipu-key", "model": "glm-4.6" },
+      "expect": {
+        "providerId": "zhipu",
+        "endpointId": "cn_endpoint_coding_plan",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://open.bigmodel.cn/api",
+        "messagesPath": "/anthropic/v1/messages",
+        "url": "https://open.bigmodel.cn/api/anthropic/v1/messages",
+        "headers": {
+          "Authorization": "Bearer zhipu-key",
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://open.bigmodel.cn/api/paas/v4/models",
+          "headers": {
+            "Authorization": "Bearer zhipu-key",
+            "anthropic-version": "2023-06-01"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["glm-4.6", "glm-4-plus"]
+        },
+        "exampleModels": ["glm-4.6", "glm-4-plus"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    },
+    {
+      "name": "moonshot global endpoint keeps explicit cn model discovery url",
+      "options": { "provider": "moonshot", "endpoint": "global_endpoint", "apiKey": "ms-key", "model": "kimi-k2-turbo-preview" },
+      "expect": {
+        "providerId": "moonshot",
+        "endpointId": "global_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "baseUrl": "https://api.moonshot.ai/anthropic",
+        "messagesPath": "/v1/messages",
+        "url": "https://api.moonshot.ai/anthropic/v1/messages",
+        "headers": {
+          "Authorization": "Bearer ms-key",
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json"
+        },
+        "modelDiscovery": {
+          "url": "https://api.moonshot.cn/v1/models",
+          "headers": {
+            "Authorization": "Bearer ms-key",
+            "anthropic-version": "2023-06-01"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": ["kimi-k2-turbo-preview", "kimi-latest", "moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"]
+        },
+        "exampleModels": ["kimi-k2-turbo-preview", "kimi-latest", "moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"],
+        "exposeReasoning": false,
+        "defaultReasoningEffort": null,
+        "injectMissingThinkingPlaceholder": false,
+        "serverTools": []
+      }
+    }
+  ],
+  "errors": [
+    {
+      "name": "unknown provider",
+      "options": { "provider": "does_not_exist", "apiKey": "k" },
+      "code": "PROVIDER_NOT_FOUND"
+    },
+    {
+      "name": "unknown endpoint",
+      "options": { "provider": "anthropic", "endpoint": "nope", "apiKey": "k" },
+      "code": "ENDPOINT_NOT_FOUND"
+    },
+    {
+      "name": "empty api key",
+      "options": { "provider": "anthropic", "apiKey": "   " },
+      "code": "MISSING_API_KEY"
+    },
+    {
+      "name": "missing required url param",
+      "options": { "provider": "cloudflare", "apiKey": "k", "model": "m" },
+      "code": "MISSING_PARAM"
+    },
+    {
+      "name": "invalid url param",
+      "options": { "provider": "cloudflare", "apiKey": "k", "model": "m", "params": { "account_id": "not-hex" } },
+      "code": "INVALID_PARAM"
+    },
+    {
+      "name": "missing gateway param on gateway endpoint",
+      "options": {
+        "provider": "cloudflare",
+        "endpoint": "gateway",
+        "apiKey": "k",
+        "model": "m",
+        "params": { "account_id": "0123456789abcdef0123456789abcdef" }
+      },
+      "code": "MISSING_PARAM"
+    },
+    {
+      "name": "model placeholder left unfilled",
+      "options": { "provider": "google_ai_studio", "apiKey": "k" },
+      "code": "MISSING_MODEL"
+    }
+  ],
+  "modelResponses": [
+    {
+      "name": "openai envelope with display_name and model fallback",
+      "envelope": "openai",
+      "body": "{\"data\":[{\"id\":\"m1\",\"display_name\":\"Model One\"},{\"model\":\"m2\"},{\"foo\":\"bar\"}]}",
+      "expect": [
+        { "id": "m1", "displayName": "Model One" },
+        { "id": "m2", "displayName": null }
+      ]
+    },
+    {
+      "name": "openai envelope with empty data fails",
+      "envelope": "openai",
+      "body": "{\"data\":[]}",
+      "errorCode": "INVALID_RESPONSE"
+    },
+    {
+      "name": "gemini envelope filters to generateContent models",
+      "envelope": "gemini",
+      "body": "{\"models\":[{\"name\":\"models/gemini-2.5-flash\",\"displayName\":\"Gemini 2.5 Flash\",\"supportedGenerationMethods\":[\"generateContent\",\"countTokens\"]},{\"name\":\"models/embedding-001\",\"displayName\":\"Embedding 001\",\"supportedGenerationMethods\":[\"embedContent\"]},{\"name\":\"gemini-2.5-pro\",\"supportedGenerationMethods\":[\"generateContent\"]}]}",
+      "expect": [
+        { "id": "gemini-2.5-flash", "displayName": "Gemini 2.5 Flash" },
+        { "id": "gemini-2.5-pro", "displayName": null }
+      ]
+    },
+    {
+      "name": "gemini envelope without generateContent models fails",
+      "envelope": "gemini",
+      "body": "{\"models\":[{\"name\":\"models/embedding-001\",\"supportedGenerationMethods\":[\"embedContent\"]}]}",
+      "errorCode": "INVALID_RESPONSE"
+    },
+    {
+      "name": "cloudflare envelope keeps chat models only",
+      "envelope": "cloudflare",
+      "body": "{\"result\":[{\"name\":\"@cf/openai/gpt-oss-120b\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/cloudflare/clef\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/cloudflare/clef-flash\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/google/gemma-2b-it-lora\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/baai/bge-m3\",\"task\":{\"name\":\"Text Embeddings\"}},{\"name\":\"@cf/zai-org/glm-5.3\",\"task\":{\"name\":\"Text Generation\"}}],\"success\":true}",
+      "expect": [
+        { "id": "@cf/openai/gpt-oss-120b", "displayName": null },
+        { "id": "@cf/zai-org/glm-5.3", "displayName": null }
+      ]
+    },
+    {
+      "name": "cloudflare envelope with no chat models fails",
+      "envelope": "cloudflare",
+      "body": "{\"result\":[],\"success\":true}",
+      "errorCode": "INVALID_RESPONSE"
+    },
+    {
+      "name": "non-json body fails",
+      "envelope": "openai",
+      "body": "<html>not json</html>",
+      "errorCode": "INVALID_RESPONSE"
+    }
+  ],
+  "modelDiscoveryUnavailable": [
+    { "provider": "baidu", "endpoint": null, "apiKey": "k" },
+    { "provider": "kiro", "endpoint": null, "apiKey": "k" }
+  ]
+}

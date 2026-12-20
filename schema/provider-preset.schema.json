@@ -1,0 +1,231 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://routerplus.app/schema/provider-preset.schema.json",
+  "title": "routerplus provider preset",
+  "description": "One provider preset in the shared routerplus configuration format (schema_version 1). Parsers ignore unknown fields. Localized text accepts a plain string (used for all four languages) or an object; missing zh/zh-Hant fall back to en, missing ja falls back to an empty string.",
+  "type": "object",
+  "required": ["id", "display_name", "auth", "endpoints"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable provider identifier. Use lowercase letters, digits and underscores."
+    },
+    "display_name": { "$ref": "#/$defs/localizedText" },
+    "description": { "$ref": "#/$defs/localizedText" },
+    "homepage": { "type": ["string", "null"] },
+    "docs_url": { "type": ["string", "null"] },
+    "api_key_url": {
+      "type": ["string", "null"],
+      "description": "Where users obtain an API key; useful as a link in a configuration page."
+    },
+    "compatibility": {
+      "type": "string",
+      "enum": ["verified", "partial", "untested"],
+      "default": "untested"
+    },
+    "compatibility_notes": { "$ref": "#/$defs/localizedText" },
+    "category": {
+      "type": "string",
+      "enum": ["first_party", "second_party", "aggregator"],
+      "default": "first_party"
+    },
+    "url_params": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/urlParam" },
+      "default": []
+    },
+    "endpoints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/endpoint" }
+    },
+    "default_endpoint": {
+      "type": ["string", "null"],
+      "description": "Endpoint id used when a connection config does not specify endpoint; falls back to the first endpoint."
+    },
+    "auth": { "$ref": "#/$defs/auth" },
+    "required_headers": { "$ref": "#/$defs/stringMap" },
+    "forward_headers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "model_discovery": { "$ref": "#/$defs/modelDiscovery" },
+    "balance_discovery": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/balanceDiscovery" }]
+    },
+    "expose_reasoning": { "type": "boolean", "default": false },
+    "default_reasoning_effort": {
+      "type": ["string", "null"],
+      "enum": ["minimal", "low", "medium", "high", "xhigh", "max", null]
+    },
+    "inject_missing_thinking_placeholder": { "type": "boolean", "default": false },
+    "server_tools": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["web_search"] },
+      "default": []
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "localizedText": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "properties": {
+            "zh": { "type": "string" },
+            "zh-Hant": { "type": "string" },
+            "zh_hant": { "type": "string" },
+            "en": { "type": "string" },
+            "ja": { "type": "string" }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "stringMap": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "auth": {
+      "type": "object",
+      "required": ["type", "header_name"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "api_key",
+            "chatgpt_oauth",
+            "kiro_oauth",
+            "gemini_api_key",
+            "openai_responses_api_key",
+            "openai_chat_completions_api_key",
+            "gemini_interactions_api_key"
+          ]
+        },
+        "header_name": { "type": "string" },
+        "header_format": {
+          "type": "string",
+          "enum": ["raw", "bearer"],
+          "default": "raw"
+        }
+      },
+      "additionalProperties": true
+    },
+    "urlParam": {
+      "type": "object",
+      "required": ["id", "pattern"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/$defs/localizedText" },
+        "placeholder": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/localizedText" }]
+        },
+        "pattern": {
+          "type": "string",
+          "description": "Regular expression the trimmed value must match."
+        }
+      },
+      "additionalProperties": true
+    },
+    "endpoint": {
+      "type": "object",
+      "required": ["id", "base_url", "messages_path"],
+      "properties": {
+        "id": { "type": "string" },
+        "label": { "$ref": "#/$defs/localizedText" },
+        "description": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/localizedText" }]
+        },
+        "base_url": { "type": "string" },
+        "messages_path": { "type": "string" },
+        "region": { "type": ["string", "null"] },
+        "billing": { "type": ["string", "null"] },
+        "protocol": {
+          "type": "string",
+          "enum": ["messages", "systemone"],
+          "default": "messages"
+        },
+        "example_models": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "headers": { "$ref": "#/$defs/stringMap" },
+        "systemone_wire": {
+          "type": "string",
+          "enum": ["standard", "cloudflare_run"],
+          "default": "standard"
+        }
+      },
+      "additionalProperties": true
+    },
+    "modelDiscovery": {
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "path": { "type": "string", "default": "/v1/models" },
+        "url": { "type": ["string", "null"] },
+        "cache_ttl_hours": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "default": 24
+        },
+        "example_models": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "envelope": {
+          "type": ["string", "null"],
+          "enum": ["openai", "gemini", "cloudflare", null]
+        }
+      },
+      "additionalProperties": true
+    },
+    "jsonBalance": {
+      "type": "object",
+      "required": ["remaining", "unit"],
+      "properties": {
+        "remaining": { "type": "string" },
+        "used": { "type": ["string", "null"] },
+        "available": { "type": ["string", "null"] },
+        "divisor": { "type": ["number", "null"] },
+        "unit": { "type": "string" },
+        "low_below": { "type": ["number", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "balanceDiscovery": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "enabled": { "type": "boolean", "default": true },
+        "url": { "type": "string" },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST"],
+          "default": "GET"
+        },
+        "parser": {
+          "type": "string",
+          "enum": ["deepseek", "openrouter", "json"],
+          "default": "deepseek"
+        },
+        "cache_ttl_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "default": 10
+        },
+        "json": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/jsonBalance" }]
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

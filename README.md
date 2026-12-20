@@ -1,0 +1,395 @@
+# routerplus
+
+**模型接入配置库**，提供 **TypeScript / Python / Rust** 三个语言版本。三语言语义一致、共享同一份 snake_case 配置格式、JSON Schema 与测试夹具。
+
+开发者只需要传 `provider` + `apiKey`（个别供应商再加 `account_id` 等参数），就能直接拿到：
+
+- 对话/消息请求的完整 URL（已填好 `base_url`、`messages_path`、`url_params` 和 `{model}`）
+- 需要发送的全部请求头（按固定优先级合并，`{api_key}` 等占位符已填好）
+- 模型列表接口的 URL、请求头、响应格式（`openai` / `gemini` / `cloudflare`）
+- 推荐模型名（`example_models`）、模型列表缓存 TTL
+- 协议提示：`apiStyle`、`protocol`、`systemoneWire`、`exposeReasoning`、`defaultReasoningEffort`、`injectMissingThinkingPlaceholder`、`serverTools`、`forwardHeaders`
+- 余额查询接口的元数据（`balance_discovery`，如 DeepSeek / OpenRouter）
+- 甚至可以直接调用 `listModels` 拉取并解析模型列表
+- 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
+
+不用再逐个供应商查文档、拼 URL、记认证头格式。
+
+## 共享配置格式
+
+三个库接受**完全相同**的 snake_case JSON 配置（`schema_version: 1`）：
+
+- **Provider Preset**：单个供应商预设，字段与 [`catalog/providers.json`](catalog/providers.json) 中元素一致
+- **Provider Catalog**：`{ "schema_version": 1, "source": "...", "providers": [...] }`（也接受裸数组）
+- **Connection Config**：`{ "provider": "<id>" | <provider preset>, "api_key": "...", "endpoint"?: "...", "model"?: "...", "params"?: {...}, "extra_headers"?: {...} }`
+
+同一份连接配置 JSON 可以直接交给 TypeScript、Python、Rust 任意一个库解析并建立连接：
+
+```json
+{
+  "provider": "cloudflare",
+  "api_key": "cf-key",
+  "endpoint": "gateway",
+  "model": "some-model",
+  "params": { "account_id": "abc123", "gateway_id": "my-gw" },
+  "extra_headers": { "X-Custom": "value" }
+}
+```
+
+三语言 API 对照：
+
+| 能力 | TypeScript | Python | Rust |
+| --- | --- | --- | --- |
+| 解析供应商预设 | `parseProviderConfig` | `parse_provider_config` | `parse_provider_config` |
+| 解析供应商目录 | `parseProviderCatalog` | `parse_provider_catalog` | `parse_provider_catalog` |
+| 解析连接配置 | `parseConnectionConfig` | `parse_connection_config` | `parse_connection_config` |
+| 解析连接 | `resolveConnectionFromConfig` | `resolve_connection_from_config` | `resolve_connection_from_config` |
+| 拉取模型列表 | `listModelsFromConfig` | `list_models_from_config` | `list_models_from_config` |
+
+机器可读 JSON Schema：
+
+- [`schema/provider-preset.schema.json`](schema/provider-preset.schema.json)
+- [`schema/provider-catalog.schema.json`](schema/provider-catalog.schema.json)
+- [`schema/connection-config.schema.json`](schema/connection-config.schema.json)
+
+完整的字段表、默认值、本地化回退规则、校验规则，以及**如何快速搭建自己的配置页面**，见 [docs/config-format.md](docs/config-format.md)。
+
+### 自带元数据，轻松做自己的配置页面
+
+库本身不附带 UI；配置页面可以直接由共享格式驱动：
+
+1. 加载 `catalog/providers.json`（或自有目录）展示供应商：`display_name`、`description`、`compatibility`、`api_key_url`
+2. 按所选预设渲染表单：
+   - `api_key` 输入框 + 获取密钥链接
+   - 端点选择：`endpoints[].label` / `description` / `example_models`，默认 `default_endpoint`
+   - 动态 URL 参数：只渲染所选端点实际引用的 `url_params`，使用 `label`、`placeholder`、`pattern`
+   - `model` 输入框（路径含 `{model}` 时必填）
+   - 可选 `extra_headers`
+3. 输出上面的 snake_case 连接配置，调用 `resolveConnectionFromConfig` / `resolve_connection_from_config` 校验并保存
+
+示例代码与字段映射表见 [docs/config-format.md](docs/config-format.md#3-快速实现自己的配置页面)。
+
+## 内置目录
+
+内置 **28 个供应商、60 个端点**（`source: routerplus/provider-presets`）：
+
+| 供应商 id | 名称 | 认证类型 | 端点数 | 默认端点 | URL 参数 | 兼容性 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `aiberm` | Aiberm | `api_key` | 2 | `paygo_china` | – | untested |
+| `alibaba` | 阿里云百炼 | `api_key` | 4 | `token_plan_team_beijing` | – | verified |
+| `anthropic` | Anthropic | `api_key` | 1 | `api_paygo` | – | untested |
+| `baidu` | 百度千帆 | `api_key` | 2 | `coding_plan` | – | untested |
+| `cheaperinference` | Cheaper Inference | `api_key` | 1 | `paygo` | – | untested |
+| `cloudflare` | Cloudflare Workers AI | `openai_chat_completions_api_key` | 2 | `direct` | `account_id`、`gateway_id` | partial |
+| `cloudflare_clef` | Cloudflare Clef | `api_key` | 2 | `direct` | `account_id`、`gateway_id` | verified |
+| `deepseek` | DeepSeek | `api_key` | 1 | `anthropic_endpoint` | – | verified |
+| `fireworks` | Fireworks AI | `api_key` | 2 | `paygo` | – | verified |
+| `google_ai_studio` | Google AI Studio (Gemini) | `gemini_api_key` | 1 | `ai_studio` | – | verified |
+| `google_gemini_interactions` | Google Gemini (Interactions API) | `gemini_interactions_api_key` | 1 | `ai_studio` | – | partial |
+| `kiro` | Kiro (Amazon AWS) | `kiro_oauth` | 3 | `runtime_us_east_1` | – | verified |
+| `minimax` | MiniMax | `api_key` | 4 | `china_coding_plan` | – | untested |
+| `modelscope` | 魔搭 ModelScope | `api_key` | 1 | `api_endpoint` | – | partial |
+| `moonshot` | Moonshot Kimi | `api_key` | 3 | `cn_endpoint` | – | untested |
+| `ollama` | Ollama | `api_key` | 2 | `localhost` | – | untested |
+| `openai` | OpenAI 官方 API | `openai_responses_api_key` | 1 | `paid` | – | untested |
+| `openai_codex` | OpenAI Codex (ChatGPT 订阅) | `chatgpt_oauth` | 1 | `chatgpt_subscription` | – | verified |
+| `openrouter` | OpenRouter | `api_key` | 2 | `paygo` | – | verified |
+| `requesty` | Requesty | `api_key` | 2 | `paygo` | – | verified |
+| `stepfun` | 阶跃星辰 Stepfun | `api_key` | 3 | `step_plan` | – | untested |
+| `tencent` | 腾讯云大模型 | `api_key` | 3 | `token_plan` | – | untested |
+| `typesafe` | TypeSafe | `api_key` | 1 | `default` | – | verified |
+| `ucloud` | 优云智算 UCloud | `api_key` | 3 | `coding_plan` | – | untested |
+| `volcengine` | 火山方舟 | `api_key` | 3 | `coding_plan` | – | untested |
+| `xai` | xAI Grok | `api_key` | 1 | `anthropic_endpoint` | – | untested |
+| `xiaomi` | 小米 MiMo | `api_key` | 4 | `token_plan_cn` | – | verified |
+| `zhipu` | 智谱 GLM | `api_key` | 4 | `cn_endpoint_coding_plan` | – | untested |
+
+供应商 id 查找大小写不敏感，`-` 会自动规范成 `_`（例如 `google-ai-studio` → `google_ai_studio`）。每个端点的完整信息（`base_url`、`messages_path`、`region`、`billing`、端点级请求头/示例模型、`protocol`、`systemone_wire`）都在 `catalog/providers.json` 与各语言包内。
+
+## 目录结构
+
+```text
+routerplus/
+├── catalog/providers.json              # 规范目录数据（snake_case，唯一事实来源产物）
+├── schema/                             # 三份 JSON Schema（预设 / 目录 / 连接配置）
+├── docs/config-format.md               # 共享配置格式与配置页面实现指南
+├── scripts/generate.rb                 # 从 provider YAML 生成所有语言目录数据的 Ruby 脚本
+├── testdata/cases.json                 # 三语言共享的连接/发现/解析一致性测试夹具
+├── testdata/config-cases.json          # 三语言共享的配置格式测试夹具
+├── typescript/                         # npm 包 routerplus（零运行时依赖，ESM + CJS）
+├── python/                             # Python 包 routerplus（仅标准库，Python ≥ 3.9）
+└── rust/                               # crate routerplus（serde + regex，可选 ureq HTTP）
+```
+
+三份目录数据内容一致：
+
+- `typescript/src/generated/catalog.ts`（`CATALOG_CONFIG`，共享 snake_case 格式，运行时由 `parseProviderCatalog` 解析）
+- `python/src/routerplus/catalog.json`
+- `rust/data/catalog.json`（`include_str!` 编译进二进制）
+
+## 快速开始
+
+### TypeScript
+
+```ts
+import {
+  resolveConnection, listModels, findModels,
+  resolveConnectionFromConfig,
+} from 'routerplus';
+
+const conn = resolveConnection({ provider: 'deepseek', apiKey: process.env.DEEPSEEK_API_KEY! });
+
+console.log(conn.url);            // https://api.deepseek.com/anthropic/v1/messages
+console.log(conn.headers);        // { 'anthropic-version': '2023-06-01', Authorization: 'Bearer ...', 'content-type': 'application/json' }
+console.log(conn.apiStyle);       // 'anthropic_messages'
+console.log(conn.exampleModels);  // ['deepseek-v4-pro', 'deepseek-v4-flash']
+
+// 直接使用共享 snake_case 连接配置
+const shared = resolveConnectionFromConfig(JSON.stringify({
+  provider: 'cloudflare',
+  api_key: process.env.CLOUDFLARE_API_KEY!,
+  endpoint: 'gateway',
+  params: { account_id: '...', gateway_id: 'my-gw' },
+}));
+
+// 拉取模型列表（默认用全局 fetch，也可以传入自定义实现）
+const models = await listModels({ provider: 'openai', apiKey: 'sk-...' });
+console.log(models); // 取决于上游返回，例如 [{ id: 'gpt-5.6-sol', displayName: null }, ...]
+
+// 搜索内置示例模型
+console.log(findModels('deepseek'));
+```
+
+在本仓库内本地使用：
+
+```bash
+cd typescript
+npm install
+npm run build
+npm test
+```
+
+详见 [typescript/README.md](typescript/README.md)。
+
+### Python
+
+```python
+from routerplus import (
+    ResolveOptions, resolve_connection, resolve_connection_from_config,
+    list_models, find_models,
+)
+
+conn = resolve_connection(ResolveOptions(provider="deepseek", api_key="sk-..."))
+print(conn.url)             # https://api.deepseek.com/anthropic/v1/messages
+print(dict(conn.headers))   # {'Authorization': 'Bearer sk-...', 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}
+print(conn.api_style)       # anthropic_messages
+print(conn.example_models)  # ('deepseek-v4-pro', 'deepseek-v4-flash')
+
+shared = resolve_connection_from_config({
+    "provider": "cloudflare",
+    "api_key": "cf-key",
+    "endpoint": "gateway",
+    "params": {"account_id": "...", "gateway_id": "my-gw"},
+})
+
+models = list_models(ResolveOptions(provider="openai", api_key="sk-..."))
+print(models)               # 取决于上游返回，例如 [ModelInfo(id='gpt-5.6-sol', display_name=None), ...]
+
+print(find_models("deepseek"))
+```
+
+本地安装与测试：
+
+```bash
+cd python
+pip install -e .
+PYTHONPATH=src python3 -m unittest discover -s tests
+```
+
+详见 [python/README.md](python/README.md)。
+
+### Rust
+
+```rust
+use routerplus::{
+    connect, list_models, parse_connection_config, resolve_connection_from_config, ResolveOptions,
+};
+
+fn main() -> Result<(), routerplus::ModelConfigError> {
+    let conn = connect("deepseek", &ResolveOptions::new("sk-..."))?;
+    assert_eq!(conn.url, "https://api.deepseek.com/anthropic/v1/messages");
+    assert_eq!(conn.headers["Authorization"], "Bearer sk-...");
+
+    let cf = connect(
+        "cloudflare",
+        &ResolveOptions::new("cf-key")
+            .endpoint("gateway")
+            .param("account_id", "...")
+            .param("gateway_id", "my-gw"),
+    )?;
+    println!("{}", cf.url);
+
+    // 解析共享 snake_case 连接配置 JSON
+    let shared = parse_connection_config(r#"{
+        "provider": "deepseek",
+        "api_key": "sk-...",
+        "model": "deepseek-v4-pro"
+    }"#)?;
+    let resolved = resolve_connection_from_config(&shared)?;
+    println!("{}", resolved.url);
+
+    let models = list_models("openai", &ResolveOptions::new("sk-..."))?;
+    println!("{models:?}");
+    Ok(())
+}
+```
+
+在 `Cargo.toml` 中引用本仓库：
+
+```toml
+[dependencies]
+routerplus = { path = "../routerplus/rust" }
+# 或只要核心解析、不要 HTTP 依赖：
+# routerplus = { path = "../routerplus/rust", default-features = false }
+```
+
+测试：
+
+```bash
+cd rust
+cargo test
+cargo test --no-default-features
+```
+
+详见 [rust/README.md](rust/README.md)。
+
+## 核心概念
+
+### 1. Provider / Endpoint
+
+一个 `Provider` 代表一个供应商，包含若干 `Endpoint`（不同区域、计费方式或协议，例如阿里云百炼有 4 个端点，OpenRouter 有 `paygo` 和 `systemone` 两个端点）。`default_endpoint` 指定默认端点；未指定 `endpoint` 时使用它，若 `default_endpoint` 为空则用第一个端点。
+
+### 2. URL 参数（`url_params`）与占位符
+
+模板占位符格式为 `{name}`（`name` 仅含小写字母和下划线）：
+
+- 供应商 `url_params` 声明的参数（如 Cloudflare 的 `account_id`、`gateway_id`）：创建连接时由调用方通过 `params` 传入，会先 `trim`，再按声明的 `pattern` 正则校验。
+- 保留占位符 `{model}`：只允许出现在 `messages_path`（以及 System One / Gemini 认证类型的路径）中；当路径包含 `{model}` 且未提供 `model` 时抛 `MISSING_MODEL`。
+- 保留占位符 `{api_key}`：只允许出现在请求头值中，创建连接时用 `apiKey` 填充。
+
+只会校验**所选端点实际引用**的参数（扫描 `endpoint.base_url`、`messages_path`、端点 headers、provider `required_headers`、`model_discovery.url`），其余声明的参数会被忽略，也不会出现在 `Connection.params` 里。
+
+### 3. 请求头合并优先级
+
+从低到高（大小写不敏感覆盖）：
+
+1. `provider.required_headers`（支持 `{api_key}` 和 `url_params`）
+2. `endpoint.headers`
+3. 调用方 `extra_headers`（支持 `{api_key}`，不支持 `url_params`）
+4. 认证头 `provider.auth.header_name`（**永远最高优先级**）
+5. 仅消息请求头额外追加 `content-type: application/json`
+
+`Connection.modelDiscovery.headers` 是前 4 步的结果（**不含** `content-type`）。
+
+### 4. apiStyle（协议族）
+
+根据端点 `protocol` 与 `auth.type` 推导：
+
+| 条件 | `apiStyle` |
+| --- | --- |
+| `protocol == "systemone"` | `systemone` |
+| `auth.type == "api_key"`（messages） | `anthropic_messages` |
+| `openai_responses_api_key` / `chatgpt_oauth` | `openai_responses` |
+| `openai_chat_completions_api_key` | `openai_chat_completions` |
+| `gemini_api_key` | `gemini_generate_content` |
+| `gemini_interactions_api_key` | `gemini_interactions` |
+| `kiro_oauth` | `kiro_codewhisperer` |
+
+### 5. 模型发现（`model_discovery`）
+
+- OAuth 认证类型（`chatgpt_oauth` 对应 `openai_codex`，`kiro_oauth` 对应 `kiro`）走各自的 OAuth 模型接口，**通用模型发现返回 `null`**（`example_models` 仍然可用）。
+- `model_discovery.enabled == false`（`baidu`、`cloudflare_clef`、`kiro`、`minimax`、`ollama`、`tencent`、`typesafe`、`volcengine`）时返回 `null`。
+- 配置了 `model_discovery.url`（如 `deepseek`、`cloudflare`、`moonshot`、`stepfun`、`xiaomi`）时优先使用它，并填充 `url_params`。
+- 否则用 `joinBasePath(base_url, path)`；`path` 为空时回退：Gemini 认证类型用 `/v1beta/models`，其余用 `/v1/models`。
+- 响应格式 `envelope`：显式配置优先；否则 Gemini 认证类型为 `gemini`，其余为 `openai`。Cloudflare 显式配置为 `cloudflare`。
+
+`parseModelsResponse` 实现三种响应解析：
+
+- `openai`：`{ data: [{ id | model, display_name? }] }`，空数组或无有效 id 报 `INVALID_RESPONSE`
+- `gemini`：`{ models: [{ name, displayName?, supportedGenerationMethods }] }`，仅保留支持 `generateContent` 的模型，去掉 `models/` 前缀
+- `cloudflare`：`{ result: [{ name, task: { name } }] }`，仅保留 `task.name == "Text Generation"`，排除 `@cf/cloudflare/clef*` 与 `*-lora`
+
+### 6. 校验
+
+`validateProvider(provider)` 执行语义校验（JSON Schema 无法表达的跨字段约束），返回问题列表，空列表代表合法：
+
+- `url_params` id 仅小写字母/下划线，不能是 `model` / `api_key`，不可重复，`pattern` 必须是合法正则
+- 占位符必须已声明，或为允许位置上的保留名
+- `systemone` 协议仅允许 `auth.type == "api_key"`；`systemone_wire != standard` 仅允许用于 `systemone` 端点
+- `balance_discovery` 的 parser / unit / JSON 路径子集 / divisor 规则
+- `server_tools` 仅允许 `auth.type == "api_key"`，仅支持 `web_search` 且不可重复
+- 每个声明的 `url_params` 至少被一个端点使用
+- `default_endpoint` 必须存在于 `endpoints`
+
+内置 28 个供应商全部通过校验（三语言测试均有断言）。
+
+### 7. 错误码（三语言一致）
+
+| 错误码 | 含义 |
+| --- | --- |
+| `PROVIDER_NOT_FOUND` | 未知供应商 id |
+| `ENDPOINT_NOT_FOUND` | 未知端点 id，或 `default_endpoint` 不在端点列表中 |
+| `MISSING_API_KEY` | `apiKey` 为空或仅空白 |
+| `MISSING_MODEL` | 端点路径含 `{model}` 但未提供 `model` |
+| `MISSING_PARAM` | 缺少必需的 URL 参数（或为空白） |
+| `INVALID_PARAM` | URL 参数不匹配 `pattern` |
+| `INVALID_PROVIDER` | 配置文档格式不合法、供应商无端点、pattern 非法等 |
+| `MODEL_DISCOVERY_UNAVAILABLE` | 该供应商/端点无通用模型发现 |
+| `HTTP_ERROR` | 模型列表请求失败（非 2xx 或网络错误） |
+| `INVALID_RESPONSE` | 模型列表响应无法解析 |
+
+TypeScript / Python 抛 `ModelConfigError`（带 `code`、`message`），Rust 返回 `Result<_, ModelConfigError>`。
+
+## 协议与安全注意事项
+
+- `Connection.url` 只做 `base_url + messages_path` 拼接与占位符替换，**不会**自动追加 Gemini 的 `?alt=sse`；需要流式调用时请根据 `apiStyle` 自行按上游协议添加。
+- `api_key` 认证的普通端点通常就是 Anthropic Messages 透传；非 `api_key` 认证类型需要调用方按 `apiStyle` 做协议转换。
+- `Connection` 中包含 `apiKey`（用于认证头与占位符）。打印/日志时请注意脱敏。
+- 自定义供应商预设可以直接内联在连接配置的 `provider` 字段中，配合 JSON Schema 在配置页面或后端做校验。
+
+## 重新生成目录
+
+准备好 provider 预设 YAML（每个供应商一个文件，格式与共享 provider preset 一致）后，在仓库根目录执行（需要 Ruby，无需额外 gem）：
+
+```bash
+ruby scripts/generate.rb /path/to/providers_dir
+# 也可以使用环境变量：
+ROUTERPLUS_PROVIDERS_DIR=/path/to/providers_dir ruby scripts/generate.rb
+```
+
+脚本会读取该目录下的 `*.yaml`，归一化默认值、校验本地化文案（zh / zh-Hant / en / ja 齐全）、统一品牌为 `routerplus` 并移除图标数据，排序后写出：
+
+1. `catalog/providers.json`
+2. `typescript/src/generated/catalog.ts`（共享 snake_case 格式的 `CATALOG_CONFIG`）
+3. `python/src/routerplus/catalog.json`
+4. `rust/data/catalog.json`
+
+## 运行全部测试
+
+```bash
+# TypeScript（构建 ESM + CJS 并运行 node --test）
+cd typescript && npm install && npm test
+
+# Python（仅标准库，unittest）
+cd python && PYTHONPATH=src python3 -m unittest discover -s tests
+
+# Rust（默认启用 http feature）
+cd rust && cargo test
+cd rust && cargo test --no-default-features
+```
+
+三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）与 `testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表），保证跨语言行为一致。
+
+## 许可证
+
+MIT，详见 [LICENSE](LICENSE)。

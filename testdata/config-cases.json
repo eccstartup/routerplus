@@ -1,0 +1,1483 @@
+{
+  "providerConfigs": {
+    "minimal": {
+      "id": "minimal",
+      "display_name": "Minimal AI",
+      "auth": {
+        "type": "openai_responses_api_key",
+        "header_name": "Authorization"
+      },
+      "endpoints": [
+        {
+          "id": "default",
+          "base_url": "https://minimal.example",
+          "messages_path": "/v1/responses"
+        }
+      ]
+    },
+    "partial": {
+      "id": "partial",
+      "display_name": {
+        "en": "Partial",
+        "zh-Hant": "部分"
+      },
+      "description": {
+        "en": "English only",
+        "zh_hant": "繁體說明"
+      },
+      "compatibility": "partial",
+      "category": "second_party",
+      "api_key_url": "https://partial.example/keys",
+      "url_params": [
+        {
+          "id": "region",
+          "label": {
+            "en": "Region"
+          },
+          "placeholder": "region code",
+          "pattern": "^[a-z]+$"
+        }
+      ],
+      "endpoints": [
+        {
+          "id": "main",
+          "base_url": "https://{region}.partial.example",
+          "messages_path": "/v1/messages",
+          "headers": {
+            "X-Partial": "1"
+          }
+        }
+      ],
+      "auth": {
+        "type": "api_key",
+        "header_name": "Authorization",
+        "header_format": "bearer"
+      },
+      "model_discovery": {
+        "enabled": false,
+        "cache_ttl_hours": 6
+      }
+    },
+    "acme": {
+      "id": "acme",
+      "display_name": {
+        "en": "Acme AI",
+        "zh": "Acme 智能"
+      },
+      "description": "Custom provider for tests",
+      "homepage": "https://acme.example",
+      "docs_url": "https://acme.example/docs",
+      "api_key_url": "https://acme.example/keys",
+      "compatibility": "verified",
+      "compatibility_notes": {
+        "en": "Test provider"
+      },
+      "category": "first_party",
+      "url_params": [
+        {
+          "id": "tenant",
+          "label": {
+            "en": "Tenant",
+            "zh": "租户"
+          },
+          "placeholder": "tenant-id",
+          "pattern": "^[a-z0-9]+$"
+        }
+      ],
+      "endpoints": [
+        {
+          "id": "default",
+          "label": "Default endpoint",
+          "description": "Custom messages endpoint",
+          "base_url": "https://{tenant}.acme.example",
+          "messages_path": "/v1/{model}/messages",
+          "protocol": "messages",
+          "example_models": [],
+          "headers": {
+            "X-Acme-Version": "2026-01-01"
+          },
+          "systemone_wire": "standard"
+        }
+      ],
+      "default_endpoint": "default",
+      "auth": {
+        "type": "api_key",
+        "header_name": "X-Acme-Key",
+        "header_format": "raw"
+      },
+      "required_headers": {
+        "X-Required": "yes"
+      },
+      "forward_headers": [
+        "X-Forward"
+      ],
+      "model_discovery": {
+        "enabled": true,
+        "path": "/v1/models",
+        "cache_ttl_hours": 12,
+        "example_models": [
+          "acme-large",
+          "acme-small"
+        ],
+        "envelope": "openai"
+      },
+      "balance_discovery": {
+        "enabled": true,
+        "url": "https://acme.example/balance",
+        "method": "GET",
+        "parser": "json",
+        "cache_ttl_minutes": 5,
+        "json": {
+          "remaining": "$.remaining",
+          "used": "$.used",
+          "available": null,
+          "divisor": 100.0,
+          "unit": "USD",
+          "low_below": 5.0
+        }
+      },
+      "expose_reasoning": true,
+      "default_reasoning_effort": "medium",
+      "inject_missing_thinking_placeholder": false,
+      "server_tools": [
+        "web_search"
+      ]
+    }
+  },
+  "providerExpectations": {
+    "minimal": {
+      "displayName": {
+        "zh": "Minimal AI",
+        "zh-Hant": "Minimal AI",
+        "en": "Minimal AI",
+        "ja": "Minimal AI"
+      },
+      "description": null,
+      "compatibility": "untested",
+      "category": "first_party",
+      "auth": {
+        "type": "openai_responses_api_key",
+        "headerName": "Authorization",
+        "headerFormat": "raw"
+      },
+      "modelDiscovery": {
+        "enabled": true,
+        "path": "/v1/models",
+        "url": null,
+        "cacheTtlHours": 24,
+        "exampleModels": [],
+        "envelope": null
+      },
+      "balanceDiscovery": null,
+      "endpointDefaults": {
+        "label": {
+          "zh": "",
+          "zh-Hant": "",
+          "en": "",
+          "ja": ""
+        },
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "description": null,
+        "exampleModels": [],
+        "headers": {}
+      },
+      "urlParams": []
+    },
+    "partial": {
+      "displayName": {
+        "zh": "Partial",
+        "zh-Hant": "部分",
+        "en": "Partial",
+        "ja": ""
+      },
+      "description": {
+        "zh": "English only",
+        "zh-Hant": "繁體說明",
+        "en": "English only",
+        "ja": ""
+      },
+      "compatibility": "partial",
+      "category": "second_party",
+      "apiKeyUrl": "https://partial.example/keys",
+      "auth": {
+        "type": "api_key",
+        "headerName": "Authorization",
+        "headerFormat": "bearer"
+      },
+      "modelDiscovery": {
+        "enabled": false,
+        "path": "/v1/models",
+        "url": null,
+        "cacheTtlHours": 6,
+        "exampleModels": [],
+        "envelope": null
+      },
+      "urlParams": [
+        {
+          "id": "region",
+          "label": {
+            "zh": "Region",
+            "zh-Hant": "Region",
+            "en": "Region",
+            "ja": ""
+          },
+          "placeholder": {
+            "zh": "region code",
+            "zh-Hant": "region code",
+            "en": "region code",
+            "ja": "region code"
+          },
+          "pattern": "^[a-z]+$"
+        }
+      ],
+      "endpointDefaults": {
+        "label": {
+          "zh": "",
+          "zh-Hant": "",
+          "en": "",
+          "ja": ""
+        },
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "description": null,
+        "exampleModels": [],
+        "headers": {
+          "X-Partial": "1"
+        }
+      },
+      "balanceDiscovery": null
+    },
+    "acme": {
+      "displayName": {
+        "zh": "Acme 智能",
+        "zh-Hant": "Acme AI",
+        "en": "Acme AI",
+        "ja": ""
+      },
+      "description": {
+        "zh": "Custom provider for tests",
+        "zh-Hant": "Custom provider for tests",
+        "en": "Custom provider for tests",
+        "ja": "Custom provider for tests"
+      },
+      "compatibility": "verified",
+      "category": "first_party",
+      "compatibilityNotes": {
+        "zh": "Test provider",
+        "zh-Hant": "Test provider",
+        "en": "Test provider",
+        "ja": ""
+      },
+      "auth": {
+        "type": "api_key",
+        "headerName": "X-Acme-Key",
+        "headerFormat": "raw"
+      },
+      "balanceDiscovery": {
+        "enabled": true,
+        "url": "https://acme.example/balance",
+        "method": "GET",
+        "parser": "json",
+        "cacheTtlMinutes": 5,
+        "json": {
+          "remaining": "$.remaining",
+          "used": "$.used",
+          "available": null,
+          "divisor": 100.0,
+          "unit": "USD",
+          "lowBelow": 5.0
+        }
+      },
+      "modelDiscovery": {
+        "enabled": true,
+        "path": "/v1/models",
+        "url": null,
+        "cacheTtlHours": 12,
+        "exampleModels": [
+          "acme-large",
+          "acme-small"
+        ],
+        "envelope": "openai"
+      },
+      "exposeReasoning": true,
+      "defaultReasoningEffort": "medium",
+      "injectMissingThinkingPlaceholder": false,
+      "serverTools": [
+        "web_search"
+      ],
+      "forwardHeaders": [
+        "X-Forward"
+      ]
+    }
+  },
+  "providerCatalog": {
+    "schema_version": 1,
+    "source": "routerplus/test-fixtures",
+    "providers": [
+      {
+        "id": "minimal",
+        "display_name": "Minimal AI",
+        "auth": {
+          "type": "openai_responses_api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://minimal.example",
+            "messages_path": "/v1/responses"
+          }
+        ]
+      },
+      {
+        "id": "partial",
+        "display_name": {
+          "en": "Partial",
+          "zh-Hant": "部分"
+        },
+        "description": {
+          "en": "English only",
+          "zh_hant": "繁體說明"
+        },
+        "compatibility": "partial",
+        "category": "second_party",
+        "api_key_url": "https://partial.example/keys",
+        "url_params": [
+          {
+            "id": "region",
+            "label": {
+              "en": "Region"
+            },
+            "placeholder": "region code",
+            "pattern": "^[a-z]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "main",
+            "base_url": "https://{region}.partial.example",
+            "messages_path": "/v1/messages",
+            "headers": {
+              "X-Partial": "1"
+            }
+          }
+        ],
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization",
+          "header_format": "bearer"
+        },
+        "model_discovery": {
+          "enabled": false,
+          "cache_ttl_hours": 6
+        }
+      }
+    ]
+  },
+  "connectionConfigs": [
+    {
+      "name": "built-in provider id (deepseek)",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "sk-ds-test",
+        "model": "deepseek-v4-pro"
+      },
+      "expect": {
+        "providerId": "deepseek",
+        "endpointId": "anthropic_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "Authorization": "Bearer sk-ds-test",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "deepseek-v4-pro",
+          "deepseek-v4-flash"
+        ],
+        "modelDiscovery": {
+          "url": "https://api.deepseek.com/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "Authorization": "Bearer sk-ds-test"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": [
+            "deepseek-v4-pro",
+            "deepseek-v4-flash"
+          ]
+        }
+      }
+    },
+    {
+      "name": "inline partial provider with bearer auth and url param",
+      "config": {
+        "provider": {
+          "id": "partial",
+          "display_name": {
+            "en": "Partial",
+            "zh-Hant": "部分"
+          },
+          "description": {
+            "en": "English only",
+            "zh_hant": "繁體說明"
+          },
+          "compatibility": "partial",
+          "category": "second_party",
+          "api_key_url": "https://partial.example/keys",
+          "url_params": [
+            {
+              "id": "region",
+              "label": {
+                "en": "Region"
+              },
+              "placeholder": "region code",
+              "pattern": "^[a-z]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "main",
+              "base_url": "https://{region}.partial.example",
+              "messages_path": "/v1/messages",
+              "headers": {
+                "X-Partial": "1"
+              }
+            }
+          ],
+          "auth": {
+            "type": "api_key",
+            "header_name": "Authorization",
+            "header_format": "bearer"
+          },
+          "model_discovery": {
+            "enabled": false,
+            "cache_ttl_hours": 6
+          }
+        },
+        "api_key": "sk-partial",
+        "params": {
+          "region": "us"
+        }
+      },
+      "expect": {
+        "providerId": "partial",
+        "endpointId": "main",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://us.partial.example/v1/messages",
+        "headers": {
+          "X-Partial": "1",
+          "Authorization": "Bearer sk-partial",
+          "content-type": "application/json"
+        },
+        "exampleModels": [],
+        "modelDiscovery": null
+      }
+    },
+    {
+      "name": "inline acme provider fills model, params, headers and discovery",
+      "config": {
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "model": "acme-large",
+        "params": {
+          "tenant": "tenant1"
+        },
+        "extra_headers": {
+          "X-Trace": "{api_key}/trace"
+        }
+      },
+      "expect": {
+        "providerId": "acme",
+        "endpointId": "default",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://tenant1.acme.example/v1/acme-large/messages",
+        "headers": {
+          "X-Required": "yes",
+          "X-Acme-Version": "2026-01-01",
+          "X-Trace": "sk-acme/trace",
+          "X-Acme-Key": "sk-acme",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "acme-large",
+          "acme-small"
+        ],
+        "modelDiscovery": {
+          "url": "https://tenant1.acme.example/v1/models",
+          "headers": {
+            "X-Required": "yes",
+            "X-Acme-Version": "2026-01-01",
+            "X-Trace": "sk-acme/trace",
+            "X-Acme-Key": "sk-acme"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 12,
+          "exampleModels": [
+            "acme-large",
+            "acme-small"
+          ]
+        }
+      }
+    }
+  ],
+  "connectionErrors": [
+    {
+      "name": "built-in provider not found",
+      "config": {
+        "provider": "does_not_exist",
+        "api_key": "k"
+      },
+      "code": "PROVIDER_NOT_FOUND"
+    },
+    {
+      "name": "inline provider missing required url param",
+      "config": {
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "model": "acme-large"
+      },
+      "code": "MISSING_PARAM"
+    },
+    {
+      "name": "inline provider invalid url param",
+      "config": {
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "model": "acme-large",
+        "params": {
+          "tenant": "Bad Tenant"
+        }
+      },
+      "code": "INVALID_PARAM"
+    },
+    {
+      "name": "empty api key",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "",
+        "model": "deepseek-v4-pro"
+      },
+      "code": "MISSING_API_KEY"
+    },
+    {
+      "name": "inline provider unknown endpoint",
+      "config": {
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "model": "acme-large",
+        "params": {
+          "tenant": "tenant1"
+        },
+        "endpoint": "nope"
+      },
+      "code": "ENDPOINT_NOT_FOUND"
+    },
+    {
+      "name": "inline provider missing model",
+      "config": {
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "params": {
+          "tenant": "tenant1"
+        }
+      },
+      "code": "MISSING_MODEL"
+    },
+    {
+      "name": "inline provider without endpoints",
+      "config": {
+        "provider": {
+          "id": "empty",
+          "display_name": "Empty",
+          "auth": {
+            "type": "api_key",
+            "header_name": "Authorization"
+          }
+        },
+        "api_key": "k"
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "invalidProviderConfigs": [
+    {
+      "name": "missing id",
+      "config": {
+        "display_name": "No Id",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "missing auth",
+      "config": {
+        "id": "no_auth",
+        "display_name": "No Auth",
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "display_name wrong type",
+      "config": {
+        "id": "bad_name",
+        "display_name": 7,
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "endpoint missing base_url",
+      "config": {
+        "id": "bad_endpoint",
+        "display_name": "Bad Endpoint",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "unknown auth type",
+      "config": {
+        "id": "bad_auth",
+        "display_name": "Bad Auth",
+        "auth": {
+          "type": "nope",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "url param missing pattern",
+      "config": {
+        "id": "bad_param",
+        "display_name": "Bad Param",
+        "url_params": [
+          {
+            "id": "region",
+            "label": "Region"
+          }
+        ],
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example",
+            "messages_path": "/v1/messages"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "invalidCatalogConfigs": [
+    {
+      "name": "unsupported schema version",
+      "config": {
+        "schema_version": 2,
+        "providers": []
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "providers is not an array",
+      "config": {
+        "schema_version": 1,
+        "providers": {}
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "catalog entry is not an object",
+      "config": {
+        "providers": [
+          42
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "invalidConnectionConfigs": [
+    {
+      "name": "missing api_key",
+      "config": {
+        "provider": "deepseek"
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "provider wrong type",
+      "config": {
+        "provider": 42,
+        "api_key": "k"
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "inline provider missing id",
+      "config": {
+        "provider": {
+          "display_name": "No Id",
+          "auth": {
+            "type": "api_key",
+            "header_name": "Authorization"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://x.example",
+              "messages_path": "/v1/messages"
+            }
+          ]
+        },
+        "api_key": "k"
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "inline provider invalid auth type",
+      "config": {
+        "provider": {
+          "id": "bad",
+          "display_name": "Bad",
+          "auth": {
+            "type": "nope",
+            "header_name": "X"
+          },
+          "endpoints": [
+            {
+              "id": "default",
+              "base_url": "https://x.example",
+              "messages_path": "/v1/messages"
+            }
+          ]
+        },
+        "api_key": "k"
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "params value is not a string",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "k",
+        "params": {
+          "tenant": 123
+        }
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "extra_headers value is not a string",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "k",
+        "extra_headers": {
+          "X-Test": false
+        }
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "invalidProviderJson": [
+    "{not json"
+  ],
+  "invalidCatalogJson": [
+    "{not json"
+  ],
+  "invalidConnectionJson": [
+    "{not json",
+    "[]"
+  ],
+  "modelList": {
+    "config": {
+      "provider": {
+        "id": "acme",
+        "display_name": {
+          "en": "Acme AI",
+          "zh": "Acme 智能"
+        },
+        "description": "Custom provider for tests",
+        "homepage": "https://acme.example",
+        "docs_url": "https://acme.example/docs",
+        "api_key_url": "https://acme.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": {
+          "en": "Test provider"
+        },
+        "category": "first_party",
+        "url_params": [
+          {
+            "id": "tenant",
+            "label": {
+              "en": "Tenant",
+              "zh": "租户"
+            },
+            "placeholder": "tenant-id",
+            "pattern": "^[a-z0-9]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": "Default endpoint",
+            "description": "Custom messages endpoint",
+            "base_url": "https://{tenant}.acme.example",
+            "messages_path": "/v1/{model}/messages",
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {
+              "X-Acme-Version": "2026-01-01"
+            },
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Acme-Key",
+          "header_format": "raw"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Forward"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "acme-large",
+            "acme-small"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://acme.example/balance",
+          "method": "GET",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "$.remaining",
+            "used": "$.used",
+            "available": null,
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "medium",
+        "inject_missing_thinking_placeholder": false,
+        "server_tools": [
+          "web_search"
+        ]
+      },
+      "api_key": "sk-acme",
+      "model": "acme-large",
+      "params": {
+        "tenant": "tenant1"
+      },
+      "extra_headers": {
+        "X-Trace": "{api_key}/trace"
+      }
+    },
+    "configWithoutModel": {
+      "provider": {
+        "id": "acme",
+        "display_name": {
+          "en": "Acme AI",
+          "zh": "Acme 智能"
+        },
+        "description": "Custom provider for tests",
+        "homepage": "https://acme.example",
+        "docs_url": "https://acme.example/docs",
+        "api_key_url": "https://acme.example/keys",
+        "compatibility": "verified",
+        "compatibility_notes": {
+          "en": "Test provider"
+        },
+        "category": "first_party",
+        "url_params": [
+          {
+            "id": "tenant",
+            "label": {
+              "en": "Tenant",
+              "zh": "租户"
+            },
+            "placeholder": "tenant-id",
+            "pattern": "^[a-z0-9]+$"
+          }
+        ],
+        "endpoints": [
+          {
+            "id": "default",
+            "label": "Default endpoint",
+            "description": "Custom messages endpoint",
+            "base_url": "https://{tenant}.acme.example",
+            "messages_path": "/v1/{model}/messages",
+            "protocol": "messages",
+            "example_models": [],
+            "headers": {
+              "X-Acme-Version": "2026-01-01"
+            },
+            "systemone_wire": "standard"
+          }
+        ],
+        "default_endpoint": "default",
+        "auth": {
+          "type": "api_key",
+          "header_name": "X-Acme-Key",
+          "header_format": "raw"
+        },
+        "required_headers": {
+          "X-Required": "yes"
+        },
+        "forward_headers": [
+          "X-Forward"
+        ],
+        "model_discovery": {
+          "enabled": true,
+          "path": "/v1/models",
+          "cache_ttl_hours": 12,
+          "example_models": [
+            "acme-large",
+            "acme-small"
+          ],
+          "envelope": "openai"
+        },
+        "balance_discovery": {
+          "enabled": true,
+          "url": "https://acme.example/balance",
+          "method": "GET",
+          "parser": "json",
+          "cache_ttl_minutes": 5,
+          "json": {
+            "remaining": "$.remaining",
+            "used": "$.used",
+            "available": null,
+            "divisor": 100.0,
+            "unit": "USD",
+            "low_below": 5.0
+          }
+        },
+        "expose_reasoning": true,
+        "default_reasoning_effort": "medium",
+        "inject_missing_thinking_placeholder": false,
+        "server_tools": [
+          "web_search"
+        ]
+      },
+      "api_key": "sk-acme",
+      "params": {
+        "tenant": "tenant1"
+      },
+      "extra_headers": {
+        "X-Trace": "{api_key}/trace"
+      }
+    },
+    "response": {
+      "object": "list",
+      "data": [
+        {
+          "id": "acme-large"
+        },
+        {
+          "id": "acme-small"
+        }
+      ]
+    },
+    "expectedUrl": "https://tenant1.acme.example/v1/models",
+    "expectedHeaders": {
+      "X-Required": "yes",
+      "X-Acme-Version": "2026-01-01",
+      "X-Trace": "sk-acme/trace",
+      "X-Acme-Key": "sk-acme"
+    },
+    "expectedIds": [
+      "acme-large",
+      "acme-small"
+    ]
+  }
+}

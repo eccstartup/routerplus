@@ -1,0 +1,25 @@
+[package]
+name = "routerplus"
+version = "0.1.0"
+edition = "2021"
+description = "LLM provider presets and connection resolution for routerplus: configure once to reach 28 providers without looking up endpoints, auth headers, model-list URLs or model names."
+license = "MIT"
+readme = "README.md"
+keywords = ["llm", "ai", "provider", "anthropic", "openai", "gemini", "deepseek"]
+categories = ["api-bindings", "web-programming::http-client"]
+
+[lib]
+name = "routerplus"
+path = "src/lib.rs"
+
+[features]
+default = ["http"]
+# `list_models` / `list_models_from_connection` backed by ureq. Disable with
+# `default-features = false` to keep only the zero-network core.
+http = ["dep:ureq"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+ureq = { version = "2.12", optional = true, default-features = false, features = ["tls", "json"] }

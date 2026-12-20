@@ -1,0 +1,225 @@
+# routerplus (Python)
+
+LLM 供应商接入配置库（Python 版）。内置 28 个供应商、60 个端点的连接配置。**仅依赖 Python 标准库**，兼容 Python 3.9+。
+
+## 安装
+
+```bash
+cd python
+pip install -e .
+
+# 或者不安装，直接设置 PYTHONPATH
+PYTHONPATH=src python3 your_script.py
+```
+
+包名与导入名均为 `routerplus`。
+
+## 快速开始
+
+```python
+from routerplus import ResolveOptions, resolve_connection, list_models, find_models
+
+conn = resolve_connection(ResolveOptions(provider="deepseek", api_key="sk-..."))
+
+conn.url              # 'https://api.deepseek.com/anthropic/v1/messages'
+dict(conn.headers)    # {'Authorization': 'Bearer sk-...', 'anthropic-version': '2023-06-01', 'content-type': 'application/json'}
+conn.headers["Authorization"]  # 'Bearer sk-...'
+conn.api_style        # 'anthropic_messages'
+conn.example_models   # ('deepseek-v4-pro', 'deepseek-v4-flash')
+conn.model_discovery  # ModelDiscoveryTarget(url='https://api.deepseek.com/models', ...)
+```
+
+## 共享配置格式
+
+TypeScript / Python / Rust 三个库共享同一份 snake_case JSON 配置格式（`schema_version: 1`）：provider preset、provider catalog 与 connection config。JSON Schema 位于仓库 [`schema/`](../schema/)，字段说明与配置页面实现指南见 [`docs/config-format.md`](../docs/config-format.md)。
+
+```python
+from routerplus import (
+    parse_provider_config, parse_provider_catalog, parse_connection_config,
+    resolve_connection_from_config, list_models_from_config,
+)
+
+raw_preset = {
+    "id": "acme",
+    "display_name": "Acme Cloud",
+    "endpoints": [
+        {"id": "main", "base_url": "https://api.acme.example", "messages_path": "/v1/messages"}
+    ],
+    "auth": {"type": "api_key", "header_name": "Authorization", "header_format": "bearer"},
+}
+custom = parse_provider_config(raw_preset)
+catalog = parse_provider_catalog({"schema_version": 1, "providers": [raw_preset]})
+
+# 解析并校验自己的配置页面输出的 connection config（dict 或 JSON 字符串均可）
+config = parse_connection_config({
+    "provider": "cloudflare",
+    "api_key": "cf-key",
+    "endpoint": "gateway",
+    "params": {"account_id": "abc123", "gateway_id": "my-gw"},
+})
+conn = resolve_connection_from_config(config)
+models = list_models_from_config(config)
+
+# 也可以直接把 dict 或 JSON 字符串传给 resolve_connection_from_config
+resolve_connection_from_config('{"provider": "deepseek", "api_key": "sk-..."}')
+```
+
+`ConnectionConfig` 是 snake_case 冻结 dataclass（字段 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
+
+### 端点与 URL 参数
+
+```python
+conn = resolve_connection(
+    ResolveOptions(
+        provider="cloudflare",
+        api_key="cf-key",
+        endpoint="gateway",          # 默认 'direct'
+        params={"account_id": "...", "gateway_id": "my-gw"},
+    )
+)
+conn.url                             # https://api.cloudflare.com/client/v4/accounts/.../ai/v1/chat/completions
+conn.headers["cf-aig-gateway-id"]    # 'my-gw'
+conn.headers["cf-aig-authorization"] # 'Bearer cf-key'
+
+conn = resolve_connection(
+    ResolveOptions(
+        provider="cloudflare_clef",
+        api_key="cf-key",
+        model="clef-flash",          # 路径含 {model}，必须提供
+        params={"account_id": "..."},
+    )
+)
+conn.api_style                       # 'systemone'
+```
+
+`provider` 可以是 id 字符串（大小写不敏感，`google-ai-studio`、`Google_AI_Studio` 均可），也可以直接传 `Provider` 实例：
+
+```python
+from routerplus import resolve_connection, ResolveOptions
+
+conn = resolve_connection(ResolveOptions(provider=my_provider, api_key="sk-..."))
+```
+
+### 额外请求头
+
+```python
+conn = resolve_connection(
+    ResolveOptions(
+        provider="anthropic",
+        api_key="sk-ant-...",
+        extra_headers={"X-Custom": "{api_key}-suffix", "x-api-key": "ignored"},
+    )
+)
+conn.headers["X-Custom"]     # 'sk-ant-...-suffix'
+conn.headers["x-api-key"]    # 'sk-ant-...'（认证头永远最高优先级）
+```
+
+合并优先级：`provider.required_headers` < `endpoint.headers` < `extra_headers` < 认证头；大小写不敏感覆盖。`model_discovery.headers` 不含 `content-type`。
+
+### 拉取与解析模型列表
+
+```python
+from routerplus import (
+    FetchResponse, ResolveOptions, list_models, list_models_from_connection, parse_models_response,
+)
+
+# 默认使用 urllib.request；也可以传入自定义 fetch 函数：
+#   fetch(url, {"method": "GET", "headers": {...}}) -> 具有 ok / status / text() 的对象
+def fake_fetch(url, init):
+    return FetchResponse(status=200, body='{"data":[{"id":"m1"}]}')
+
+models = list_models(ResolveOptions(provider="openai", api_key="sk-..."), fetch_impl=fake_fetch)
+# [ModelInfo(id='m1', display_name=None)]
+
+conn = resolve_connection(ResolveOptions(provider="deepseek", api_key="sk-..."))
+models = list_models_from_connection(conn, fetch_impl=fake_fetch)
+
+# 也可以只解析响应体（str 或已解析的 dict）
+parse_models_response('{"data":[{"id":"m1","display_name":"Model One"}]}', "openai")
+```
+
+- OAuth 供应商（`openai_codex`、`kiro`）以及禁用模型发现的供应商（`baidu`、`cloudflare_clef`、`minimax`、`ollama`、`tencent`、`typesafe`、`volcengine`）`model_discovery` 为 `None`，此时 `list_models` 抛 `ModelConfigError`（code 为 `MODEL_DISCOVERY_UNAVAILABLE`），不会发起网络请求。
+- `list_models` 不要求提供 `model`，即使端点 `messages_path` 含 `{model}`（例如 `google_ai_studio`）。
+- 解析失败抛 `INVALID_RESPONSE`；HTTP 非 2xx 或网络错误抛 `HTTP_ERROR`。
+
+### 搜索示例模型
+
+```python
+from routerplus import find_models
+
+find_models("gemini-2.5-flash")
+# [ModelMatch(provider_id='google_ai_studio', provider_name='Google AI Studio (Gemini)', model='gemini-2.5-flash'), ...]
+```
+
+### 目录与校验
+
+```python
+from routerplus import (
+    providers, provider_ids, get_provider, require_provider, normalize_provider_id,
+    localized_text, validate_provider, validate_json_path,
+)
+
+len(providers())                         # 28
+provider_ids()                           # ['aiberm', 'alibaba', ...]
+get_provider("GOOGLE-AI-STUDIO")         # Provider | None
+require_provider("nope")                 # 抛 ModelConfigError('PROVIDER_NOT_FOUND')
+normalize_provider_id(" Foo-Bar ")       # 'foo_bar'
+localized_text(require_provider("openai").display_name, "zh")  # 'OpenAI 官方 API'
+
+problems = validate_provider(custom_provider)   # list[str]，空列表表示合法
+validate_json_path("$.data.list[0].n")          # None 表示合法
+```
+
+### 模板工具
+
+```python
+from routerplus import (
+    placeholders, resolve_template, fill_model, fill_api_key, join_base_path,
+    RESERVED_MODEL, RESERVED_API_KEY,
+)
+
+placeholders("/accounts/{account_id}/ai/run/{model}")   # ['account_id', 'model']
+resolve_template("/accounts/{account_id}/run/{model}", {"account_id": "abc"})
+# '/accounts/abc/run/{model}'
+join_base_path("https://api.example.com/", "v1/messages")
+# 'https://api.example.com/v1/messages'
+```
+
+### 其他辅助函数
+
+- `auth_header_value(auth, api_key)`：按 `auth.header_format`（`raw` / `bearer`）格式化认证头
+- `api_style_for(auth_type, protocol="messages")`：推导协议族
+- `default_models_path(auth_type)`：`/v1beta/models`（Gemini）或 `/v1/models`
+- `resolve_models_envelope(auth_type, explicit)`：显式优先，否则 Gemini → `gemini`，其余 → `openai`
+- `params_used(provider, endpoint)`：端点实际引用的 URL 参数（按声明顺序）
+- `AUTH_TYPES`：7 种认证类型
+
+### 错误处理
+
+```python
+from routerplus import ModelConfigError, ResolveOptions, resolve_connection
+
+try:
+    resolve_connection(ResolveOptions(provider="cloudflare", api_key="k"))
+except ModelConfigError as exc:
+    print(exc.code, exc.message)   # MISSING_PARAM ...
+```
+
+错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`。
+
+### 命名约定
+
+Python API 与共享配置格式使用 snake_case：`api_key`、`base_url`、`messages_path`、`extra_headers`、`model_discovery`、`display_name` 等；共享 JSON 在三语言中字段名完全相同，TypeScript 解码后的 `ConnectionConfig` 接口使用 camelCase 字段名，但三个库读写的配置 JSON 均为 snake_case。
+
+## 开发
+
+```bash
+cd python
+PYTHONPATH=src python3 -m unittest discover -s tests
+```
+
+测试仅依赖标准库 `unittest`，并读取 `../testdata/cases.json` 验证与其他语言实现的一致性。
+
+## 许可证
+
+MIT，详见仓库根目录 `LICENSE`。
