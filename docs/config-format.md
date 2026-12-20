@@ -458,6 +458,7 @@ except ModelConfigError as exc:
 | `MODEL_DISCOVERY_UNAVAILABLE` | 该供应商标记禁用模型发现 |
 | `HTTP_ERROR` | 拉取模型列表时网络失败或非 2xx |
 | `INVALID_RESPONSE` | 模型列表响应无法解析 |
+| `UNSUPPORTED_API_STYLE` | 使用了与端点 API 风格不匹配的调用接口（如对 System One 端点发起聊天调用） |
 
 ---
 

@@ -164,6 +164,10 @@ pub struct Connection {
     pub params: Params,
     pub base_url: String,
     pub messages_path: String,
+    /// Raw endpoint base URL template (before url params are substituted).
+    pub base_url_template: String,
+    /// Raw endpoint messages path template (may still contain `{model}`).
+    pub messages_path_template: String,
     /// Full URL for the messages call (base_url + messages_path, params and `{model}` filled).
     pub url: String,
     /// Outbound headers for a messages call, including `content-type: application/json`.
@@ -371,6 +375,8 @@ fn resolve_connection_impl(
         params: resolved_params,
         base_url,
         messages_path,
+        base_url_template: endpoint.base_url.clone(),
+        messages_path_template: endpoint.messages_path.clone(),
         url,
         headers,
         model_discovery,

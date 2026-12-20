@@ -1,0 +1,3746 @@
+{
+  "schema_version": 1,
+  "requests": {
+    "basic": {
+      "system": "You are a concise assistant.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "What is the weather in Paris?"
+        }
+      ],
+      "max_tokens": 512,
+      "temperature": 0.2,
+      "top_p": 0.9,
+      "stop": [
+        "END"
+      ],
+      "reasoning_effort": "low",
+      "tools": [
+        {
+          "name": "get_weather",
+          "description": "Get the current weather for a city",
+          "input_schema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string",
+                "description": "City name"
+              }
+            },
+            "required": [
+              "city"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ],
+      "tool_choice": {
+        "type": "tool",
+        "name": "get_weather"
+      }
+    },
+    "roundtrip": {
+      "system": "System prompt",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Weather in Paris?"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "thinking",
+              "thinking": "Let me check the weather.",
+              "signature": "sig_think_1"
+            },
+            {
+              "type": "text",
+              "text": "Let me check."
+            },
+            {
+              "type": "tool_use",
+              "id": "call_abc",
+              "name": "get_weather",
+              "input": {
+                "city": "Paris"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "call_abc",
+              "content": "Sunny, 22C"
+            },
+            {
+              "type": "text",
+              "text": "And in Tokyo?"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 256,
+      "reasoning_effort": "medium",
+      "tools": [
+        {
+          "name": "get_weather",
+          "description": "Get the current weather for a city",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "city": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "city"
+            ]
+          }
+        }
+      ]
+    },
+    "image": {
+      "messages": [
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "What is in this image?"
+            },
+            {
+              "type": "image",
+              "media_type": "image/png",
+              "data": "aW1hZ2U="
+            }
+          ]
+        }
+      ],
+      "max_tokens": 64
+    },
+    "placeholder": {
+      "messages": [
+        {
+          "role": "user",
+          "content": "First"
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "type": "text",
+              "text": "Calling tool."
+            },
+            {
+              "type": "tool_use",
+              "id": "call_p1",
+              "name": "get_weather",
+              "input": {
+                "city": "Tokyo"
+              }
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "call_p1",
+              "content": "Rainy"
+            }
+          ]
+        }
+      ],
+      "max_tokens": 100
+    }
+  },
+  "prepare": [
+    {
+      "name": "anthropic_basic",
+      "config": {
+        "provider": "anthropic",
+        "api_key": "sk-ant-test",
+        "model": "claude-sonnet-4-5"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "x-api-key": "sk-ant-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "claude-sonnet-4-5",
+          "max_tokens": 512,
+          "system": "You are a concise assistant.",
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is the weather in Paris?"
+            }
+          ],
+          "stream": false,
+          "temperature": 0.2,
+          "top_p": 0.9,
+          "stop_sequences": [
+            "END"
+          ],
+          "output_config": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "input_schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "description": "City name"
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "tool",
+            "name": "get_weather"
+          }
+        },
+        "upstream_stream": false,
+        "api_style": "anthropic_messages",
+        "model": "claude-sonnet-4-5"
+      }
+    },
+    {
+      "name": "anthropic_stream",
+      "config": {
+        "provider": "anthropic",
+        "api_key": "sk-ant-test",
+        "model": "claude-sonnet-4-5"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": true,
+      "expected": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "x-api-key": "sk-ant-test",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "claude-sonnet-4-5",
+          "max_tokens": 512,
+          "system": "You are a concise assistant.",
+          "messages": [
+            {
+              "role": "user",
+              "content": "What is the weather in Paris?"
+            }
+          ],
+          "stream": true,
+          "temperature": 0.2,
+          "top_p": 0.9,
+          "stop_sequences": [
+            "END"
+          ],
+          "output_config": {
+            "effort": "low"
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "input_schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "description": "City name"
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "tool",
+            "name": "get_weather"
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "anthropic_messages",
+        "model": "claude-sonnet-4-5"
+      }
+    },
+    {
+      "name": "anthropic_image",
+      "config": {
+        "provider": "anthropic",
+        "api_key": "sk-ant-test",
+        "model": "claude-sonnet-4-5"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "x-api-key": "sk-ant-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "claude-sonnet-4-5",
+          "max_tokens": 64,
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What is in this image?"
+                },
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/png",
+                    "data": "aW1hZ2U="
+                  }
+                }
+              ]
+            }
+          ],
+          "stream": false
+        },
+        "upstream_stream": false,
+        "api_style": "anthropic_messages",
+        "model": "claude-sonnet-4-5"
+      }
+    },
+    {
+      "name": "deepseek_roundtrip",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "sk-ds-test",
+        "model": "deepseek-chat"
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "Authorization": "Bearer sk-ds-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "deepseek-chat",
+          "max_tokens": 256,
+          "system": "System prompt",
+          "messages": [
+            {
+              "role": "user",
+              "content": "Weather in Paris?"
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "thinking",
+                  "thinking": "Let me check the weather.",
+                  "signature": "sig_think_1"
+                },
+                {
+                  "type": "text",
+                  "text": "Let me check."
+                },
+                {
+                  "type": "tool_use",
+                  "id": "call_abc",
+                  "name": "get_weather",
+                  "input": {
+                    "city": "Paris"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "tool_result",
+                  "tool_use_id": "call_abc",
+                  "content": "Sunny, 22C"
+                },
+                {
+                  "type": "text",
+                  "text": "And in Tokyo?"
+                }
+              ]
+            }
+          ],
+          "stream": false,
+          "output_config": {
+            "effort": "medium"
+          },
+          "tools": [
+            {
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "input_schema": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          ]
+        },
+        "upstream_stream": false,
+        "api_style": "anthropic_messages",
+        "model": "deepseek-chat"
+      }
+    },
+    {
+      "name": "deepseek_placeholder",
+      "config": {
+        "provider": "deepseek",
+        "api_key": "sk-ds-test",
+        "model": "deepseek-chat"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": "First"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "text",
+                "text": "Calling tool."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_p1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Tokyo"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_p1",
+                "content": "Rainy"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 100
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "Authorization": "Bearer sk-ds-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "deepseek-chat",
+          "max_tokens": 100,
+          "messages": [
+            {
+              "role": "user",
+              "content": "First"
+            },
+            {
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "thinking",
+                  "thinking": "",
+                  "signature": ""
+                },
+                {
+                  "type": "text",
+                  "text": "Calling tool."
+                },
+                {
+                  "type": "tool_use",
+                  "id": "call_p1",
+                  "name": "get_weather",
+                  "input": {
+                    "city": "Tokyo"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "tool_result",
+                  "tool_use_id": "call_p1",
+                  "content": "Rainy"
+                }
+              ]
+            }
+          ],
+          "stream": false
+        },
+        "upstream_stream": false,
+        "api_style": "anthropic_messages",
+        "model": "deepseek-chat"
+      }
+    },
+    {
+      "name": "openai_responses_basic",
+      "config": {
+        "provider": "openai",
+        "api_key": "sk-oai-test",
+        "model": "gpt-5.1"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.openai.com/v1/responses",
+        "headers": {
+          "Authorization": "Bearer sk-oai-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "gpt-5.1",
+          "stream": false,
+          "store": false,
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "instructions": "You are a concise assistant.",
+          "input": [
+            {
+              "type": "message",
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "What is the weather in Paris?"
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "parameters": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "description": "City name"
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "name": "get_weather"
+          },
+          "temperature": 0.2,
+          "top_p": 0.9,
+          "max_output_tokens": 512,
+          "reasoning": {
+            "effort": "low"
+          }
+        },
+        "upstream_stream": false,
+        "api_style": "openai_responses",
+        "model": "gpt-5.1"
+      }
+    },
+    {
+      "name": "openai_responses_roundtrip",
+      "config": {
+        "provider": "openai",
+        "api_key": "sk-oai-test",
+        "model": "gpt-5.1"
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.openai.com/v1/responses",
+        "headers": {
+          "Authorization": "Bearer sk-oai-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "gpt-5.1",
+          "stream": false,
+          "store": false,
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "instructions": "System prompt",
+          "input": [
+            {
+              "type": "message",
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "Weather in Paris?"
+                }
+              ]
+            },
+            {
+              "type": "reasoning",
+              "encrypted_content": "sig_think_1",
+              "summary": [
+                {
+                  "type": "summary_text",
+                  "text": "Let me check the weather."
+                }
+              ]
+            },
+            {
+              "type": "message",
+              "role": "assistant",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "Let me check."
+                }
+              ]
+            },
+            {
+              "type": "function_call",
+              "call_id": "call_abc",
+              "name": "get_weather",
+              "arguments": "{\"city\":\"Paris\"}"
+            },
+            {
+              "type": "function_call_output",
+              "call_id": "call_abc",
+              "output": "Sunny, 22C"
+            },
+            {
+              "type": "message",
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "And in Tokyo?"
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 256,
+          "reasoning": {
+            "effort": "medium"
+          },
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          ]
+        },
+        "upstream_stream": false,
+        "api_style": "openai_responses",
+        "model": "gpt-5.1"
+      }
+    },
+    {
+      "name": "openai_responses_image",
+      "config": {
+        "provider": "openai",
+        "api_key": "sk-oai-test",
+        "model": "gpt-5.1"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.openai.com/v1/responses",
+        "headers": {
+          "Authorization": "Bearer sk-oai-test",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "gpt-5.1",
+          "stream": false,
+          "store": false,
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "input": [
+            {
+              "type": "message",
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "What is in this image?"
+                },
+                {
+                  "type": "input_image",
+                  "image_url": "data:image/png;base64,aW1hZ2U="
+                }
+              ]
+            }
+          ],
+          "max_output_tokens": 64,
+          "reasoning": {
+            "effort": "medium"
+          }
+        },
+        "upstream_stream": false,
+        "api_style": "openai_responses",
+        "model": "gpt-5.1"
+      }
+    },
+    {
+      "name": "openai_codex_basic",
+      "config": {
+        "provider": "openai_codex",
+        "api_key": "codex-token",
+        "model": "gpt-5.1-codex"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://chatgpt.com/backend-api/codex/responses",
+        "headers": {
+          "User-Agent": "codex_cli_rs routerplus",
+          "OpenAI-Beta": "responses=experimental",
+          "originator": "codex_cli_rs",
+          "Authorization": "Bearer codex-token",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "gpt-5.1-codex",
+          "stream": true,
+          "store": false,
+          "include": [
+            "reasoning.encrypted_content"
+          ],
+          "instructions": "You are a concise assistant.",
+          "input": [
+            {
+              "type": "message",
+              "role": "user",
+              "content": [
+                {
+                  "type": "input_text",
+                  "text": "What is the weather in Paris?"
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "parameters": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "description": "City name"
+                  }
+                },
+                "required": [
+                  "city"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "name": "get_weather"
+          },
+          "top_p": 0.9,
+          "reasoning": {
+            "effort": "low"
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "openai_responses",
+        "model": "gpt-5.1-codex"
+      }
+    },
+    {
+      "name": "openai_chat_cloudflare_basic",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "@cf/meta/llama-3.1-8b-instruct",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a concise assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is the weather in Paris?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city",
+                "parameters": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "description": "City name"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "get_weather"
+            }
+          },
+          "max_tokens": 512,
+          "temperature": 0.2,
+          "top_p": 0.9,
+          "stop": [
+            "END"
+          ],
+          "reasoning_effort": "low",
+          "stream": false
+        },
+        "upstream_stream": false,
+        "api_style": "openai_chat_completions",
+        "model": "@cf/meta/llama-3.1-8b-instruct"
+      }
+    },
+    {
+      "name": "openai_chat_cloudflare_stream",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": true,
+      "expected": {
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "@cf/meta/llama-3.1-8b-instruct",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are a concise assistant."
+            },
+            {
+              "role": "user",
+              "content": "What is the weather in Paris?"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city",
+                "parameters": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string",
+                      "description": "City name"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          ],
+          "tool_choice": {
+            "type": "function",
+            "function": {
+              "name": "get_weather"
+            }
+          },
+          "max_tokens": 512,
+          "temperature": 0.2,
+          "top_p": 0.9,
+          "stop": [
+            "END"
+          ],
+          "reasoning_effort": "low",
+          "stream": true,
+          "stream_options": {
+            "include_usage": true
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "openai_chat_completions",
+        "model": "@cf/meta/llama-3.1-8b-instruct"
+      }
+    },
+    {
+      "name": "openai_chat_cloudflare_roundtrip",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "@cf/meta/llama-3.1-8b-instruct",
+          "messages": [
+            {
+              "role": "system",
+              "content": "System prompt"
+            },
+            {
+              "role": "user",
+              "content": "Weather in Paris?"
+            },
+            {
+              "role": "assistant",
+              "content": "Let me check.",
+              "tool_calls": [
+                {
+                  "id": "call_abc",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Paris\"}"
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "content": "And in Tokyo?"
+            },
+            {
+              "role": "tool",
+              "tool_call_id": "call_abc",
+              "content": "Sunny, 22C"
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "function": {
+                "name": "get_weather",
+                "description": "Get the current weather for a city",
+                "parameters": {
+                  "type": "object",
+                  "properties": {
+                    "city": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "city"
+                  ]
+                }
+              }
+            }
+          ],
+          "max_tokens": 256,
+          "reasoning_effort": "medium",
+          "stream": false
+        },
+        "upstream_stream": false,
+        "api_style": "openai_chat_completions",
+        "model": "@cf/meta/llama-3.1-8b-instruct"
+      }
+    },
+    {
+      "name": "openai_chat_cloudflare_image",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1/chat/completions",
+        "headers": {
+          "Authorization": "Bearer cf-token",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "@cf/meta/llama-3.1-8b-instruct",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What is in this image?"
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/png;base64,aW1hZ2U="
+                  }
+                }
+              ]
+            }
+          ],
+          "max_tokens": 64,
+          "stream": false
+        },
+        "upstream_stream": false,
+        "api_style": "openai_chat_completions",
+        "model": "@cf/meta/llama-3.1-8b-instruct"
+      }
+    },
+    {
+      "name": "google_ai_studio_basic",
+      "config": {
+        "provider": "google_ai_studio",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "systemInstruction": {
+            "parts": [
+              {
+                "text": "You are a concise assistant."
+              }
+            ]
+          },
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "What is the weather in Paris?"
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "temperature": 0.2,
+            "topP": 0.9,
+            "maxOutputTokens": 512,
+            "stopSequences": [
+              "END"
+            ],
+            "thinkingConfig": {
+              "thinkingBudget": 4096,
+              "includeThoughts": true
+            }
+          },
+          "tools": [
+            {
+              "functionDeclarations": [
+                {
+                  "name": "get_weather",
+                  "description": "Get the current weather for a city",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string",
+                        "description": "City name"
+                      }
+                    },
+                    "required": [
+                      "city"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "toolConfig": {
+            "functionCallingConfig": {
+              "mode": "ANY",
+              "allowedFunctionNames": [
+                "get_weather"
+              ]
+            }
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_generate_content",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "google_ai_studio_roundtrip",
+      "config": {
+        "provider": "google_ai_studio",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "systemInstruction": {
+            "parts": [
+              {
+                "text": "System prompt"
+              }
+            ]
+          },
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "Weather in Paris?"
+                }
+              ]
+            },
+            {
+              "role": "model",
+              "parts": [
+                {
+                  "thoughtSignature": "sig_think_1"
+                },
+                {
+                  "text": "Let me check."
+                },
+                {
+                  "functionCall": {
+                    "name": "get_weather",
+                    "args": {
+                      "city": "Paris"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "functionResponse": {
+                    "name": "get_weather",
+                    "response": {
+                      "result": "Sunny, 22C"
+                    }
+                  }
+                },
+                {
+                  "text": "And in Tokyo?"
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "maxOutputTokens": 256,
+            "thinkingConfig": {
+              "thinkingBudget": 16384,
+              "includeThoughts": true
+            }
+          },
+          "tools": [
+            {
+              "functionDeclarations": [
+                {
+                  "name": "get_weather",
+                  "description": "Get the current weather for a city",
+                  "parameters": {
+                    "type": "object",
+                    "properties": {
+                      "city": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "city"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_generate_content",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "google_ai_studio_image",
+      "config": {
+        "provider": "google_ai_studio",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "text": "What is in this image?"
+                },
+                {
+                  "inlineData": {
+                    "mimeType": "image/png",
+                    "data": "aW1hZ2U="
+                  }
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "maxOutputTokens": 64,
+            "thinkingConfig": {
+              "thinkingBudget": 16384,
+              "includeThoughts": true
+            }
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_generate_content",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "google_gemini_interactions_basic",
+      "config": {
+        "provider": "google_gemini_interactions",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "gemini-2.5-flash",
+          "stream": true,
+          "store": false,
+          "system_instruction": "You are a concise assistant.",
+          "input": [
+            {
+              "type": "user_input",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What is the weather in Paris?"
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string",
+                    "description": "City name"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          ],
+          "generation_config": {
+            "temperature": 0.2,
+            "top_p": 0.9,
+            "max_output_tokens": 512,
+            "thinking_level": "low"
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_interactions",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "google_gemini_interactions_roundtrip",
+      "config": {
+        "provider": "google_gemini_interactions",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "gemini-2.5-flash",
+          "stream": true,
+          "store": false,
+          "system_instruction": "System prompt",
+          "input": [
+            {
+              "type": "user_input",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Weather in Paris?"
+                }
+              ]
+            },
+            {
+              "type": "thought",
+              "signature": "sig_think_1"
+            },
+            {
+              "type": "model_output",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Let me check."
+                }
+              ]
+            },
+            {
+              "type": "function_call",
+              "name": "get_weather",
+              "arguments": {
+                "city": "Paris"
+              },
+              "id": "call_abc"
+            },
+            {
+              "type": "function_result",
+              "name": "get_weather",
+              "result": [
+                {
+                  "type": "text",
+                  "text": "Sunny, 22C"
+                }
+              ],
+              "call_id": "call_abc"
+            },
+            {
+              "type": "user_input",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "And in Tokyo?"
+                }
+              ]
+            }
+          ],
+          "tools": [
+            {
+              "type": "function",
+              "name": "get_weather",
+              "description": "Get the current weather for a city",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "city"
+                ]
+              }
+            }
+          ],
+          "generation_config": {
+            "max_output_tokens": 256,
+            "thinking_level": "medium"
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_interactions",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "google_gemini_interactions_image",
+      "config": {
+        "provider": "google_gemini_interactions",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/interactions?alt=sse",
+        "headers": {
+          "x-goog-api-key": "gem-key",
+          "content-type": "application/json",
+          "accept": "text/event-stream"
+        },
+        "body": {
+          "model": "gemini-2.5-flash",
+          "stream": true,
+          "store": false,
+          "input": [
+            {
+              "type": "user_input",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "What is in this image?"
+                }
+              ]
+            }
+          ],
+          "generation_config": {
+            "max_output_tokens": 64,
+            "thinking_level": "medium"
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "gemini_interactions",
+        "model": "gemini-2.5-flash"
+      }
+    },
+    {
+      "name": "kiro_basic",
+      "config": {
+        "provider": "kiro",
+        "api_key": "kiro-token",
+        "model": "claude-sonnet-4-5-20250929"
+      },
+      "request": {
+        "system": "You are a concise assistant.",
+        "messages": [
+          {
+            "role": "user",
+            "content": "What is the weather in Paris?"
+          }
+        ],
+        "max_tokens": 512,
+        "temperature": 0.2,
+        "top_p": 0.9,
+        "stop": [
+          "END"
+        ],
+        "reasoning_effort": "low",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string",
+                  "description": "City name"
+                }
+              },
+              "required": [
+                "city"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "tool_choice": {
+          "type": "tool",
+          "name": "get_weather"
+        }
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://runtime.us-east-1.kiro.dev/generateAssistantResponse",
+        "headers": {
+          "x-amzn-codewhisperer-optout": "true",
+          "x-amzn-kiro-agent-mode": "vibe",
+          "x-amz-user-agent": "aws-sdk-js/1.0.34 KiroIDE",
+          "User-Agent": "aws-sdk-js/1.0.34 ua/2.1 KiroIDE",
+          "Authorization": "Bearer kiro-token",
+          "content-type": "application/json",
+          "accept": "application/vnd.amazon.eventstream",
+          "amz-sdk-invocation-id": "8cfe3373-224e-1488-4a45-4ccd89bea83d"
+        },
+        "body": {
+          "conversationState": {
+            "chatTriggerType": "MANUAL",
+            "conversationId": "d8191a14-754c-d6a6-e748-e9c99216de95",
+            "currentMessage": {
+              "userInputMessage": {
+                "content": "You are a concise assistant.\n\nWhat is the weather in Paris?",
+                "modelId": "claude-sonnet-4.5",
+                "origin": "AI_EDITOR",
+                "userInputMessageContext": {
+                  "tools": [
+                    {
+                      "toolSpecification": {
+                        "name": "get_weather",
+                        "description": "Get the current weather for a city",
+                        "inputSchema": {
+                          "json": {
+                            "$schema": "https://json-schema.org/draft/2020-12/schema",
+                            "type": "object",
+                            "properties": {
+                              "city": {
+                                "type": "string",
+                                "description": "City name"
+                              }
+                            },
+                            "required": [
+                              "city"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "history": []
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "kiro_codewhisperer",
+        "model": "claude-sonnet-4-5-20250929"
+      }
+    },
+    {
+      "name": "kiro_roundtrip",
+      "config": {
+        "provider": "kiro",
+        "api_key": "kiro-token",
+        "model": "claude-sonnet-4-5-20250929"
+      },
+      "request": {
+        "system": "System prompt",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Weather in Paris?"
+          },
+          {
+            "role": "assistant",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me check the weather.",
+                "signature": "sig_think_1"
+              },
+              {
+                "type": "text",
+                "text": "Let me check."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_abc",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "tool_result",
+                "tool_use_id": "call_abc",
+                "content": "Sunny, 22C"
+              },
+              {
+                "type": "text",
+                "text": "And in Tokyo?"
+              }
+            ]
+          }
+        ],
+        "max_tokens": 256,
+        "reasoning_effort": "medium",
+        "tools": [
+          {
+            "name": "get_weather",
+            "description": "Get the current weather for a city",
+            "input_schema": {
+              "type": "object",
+              "properties": {
+                "city": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "city"
+              ]
+            }
+          }
+        ]
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://runtime.us-east-1.kiro.dev/generateAssistantResponse",
+        "headers": {
+          "x-amzn-codewhisperer-optout": "true",
+          "x-amzn-kiro-agent-mode": "vibe",
+          "x-amz-user-agent": "aws-sdk-js/1.0.34 KiroIDE",
+          "User-Agent": "aws-sdk-js/1.0.34 ua/2.1 KiroIDE",
+          "Authorization": "Bearer kiro-token",
+          "content-type": "application/json",
+          "accept": "application/vnd.amazon.eventstream",
+          "amz-sdk-invocation-id": "f026653f-20ff-62c8-1b48-bf4a7c549fbd"
+        },
+        "body": {
+          "conversationState": {
+            "chatTriggerType": "MANUAL",
+            "conversationId": "b08ac0be-ee4e-2e82-d1dd-ec5ac6f275d3",
+            "currentMessage": {
+              "userInputMessage": {
+                "content": "System prompt\n\nAnd in Tokyo?",
+                "modelId": "claude-sonnet-4.5",
+                "origin": "AI_EDITOR",
+                "userInputMessageContext": {
+                  "tools": [
+                    {
+                      "toolSpecification": {
+                        "name": "get_weather",
+                        "description": "Get the current weather for a city",
+                        "inputSchema": {
+                          "json": {
+                            "type": "object",
+                            "properties": {
+                              "city": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "city"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "toolResults": [
+                    {
+                      "toolUseId": "call_abc",
+                      "content": [
+                        {
+                          "text": "Sunny, 22C"
+                        }
+                      ],
+                      "status": "success"
+                    }
+                  ]
+                }
+              }
+            },
+            "history": [
+              {
+                "userInputMessage": {
+                  "content": "Weather in Paris?"
+                }
+              },
+              {
+                "assistantResponseMessage": {
+                  "content": "Let me check.",
+                  "toolUses": [
+                    {
+                      "toolUseId": "call_abc",
+                      "name": "get_weather",
+                      "input": {
+                        "city": "Paris"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "kiro_codewhisperer",
+        "model": "claude-sonnet-4-5-20250929"
+      }
+    },
+    {
+      "name": "kiro_image",
+      "config": {
+        "provider": "kiro",
+        "api_key": "kiro-token",
+        "model": "claude-sonnet-4-5-20250929"
+      },
+      "request": {
+        "messages": [
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "What is in this image?"
+              },
+              {
+                "type": "image",
+                "media_type": "image/png",
+                "data": "aW1hZ2U="
+              }
+            ]
+          }
+        ],
+        "max_tokens": 64
+      },
+      "stream": false,
+      "expected": {
+        "url": "https://runtime.us-east-1.kiro.dev/generateAssistantResponse",
+        "headers": {
+          "x-amzn-codewhisperer-optout": "true",
+          "x-amzn-kiro-agent-mode": "vibe",
+          "x-amz-user-agent": "aws-sdk-js/1.0.34 KiroIDE",
+          "User-Agent": "aws-sdk-js/1.0.34 ua/2.1 KiroIDE",
+          "Authorization": "Bearer kiro-token",
+          "content-type": "application/json",
+          "accept": "application/vnd.amazon.eventstream",
+          "amz-sdk-invocation-id": "807834a6-e490-3124-0049-4bbe4f6ed8c9"
+        },
+        "body": {
+          "conversationState": {
+            "chatTriggerType": "MANUAL",
+            "conversationId": "fcf2a743-41bb-9d41-c1e2-182ad8605760",
+            "currentMessage": {
+              "userInputMessage": {
+                "content": "What is in this image?\n[image: image/png]",
+                "modelId": "claude-sonnet-4.5",
+                "origin": "AI_EDITOR"
+              }
+            },
+            "history": []
+          }
+        },
+        "upstream_stream": true,
+        "api_style": "kiro_codewhisperer",
+        "model": "claude-sonnet-4-5-20250929"
+      }
+    }
+  ],
+  "responses": [
+    {
+      "name": "anthropic_json",
+      "config": {
+        "provider": "anthropic",
+        "api_key": "sk-ant-test",
+        "model": "claude-sonnet-4-5"
+      },
+      "body": {
+        "id": "msg_anthropic_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "claude-sonnet-4-5",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Let me think.",
+            "signature": "sig_ant_1"
+          },
+          {
+            "type": "text",
+            "text": "Hello there."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_1",
+            "name": "get_weather",
+            "input": {
+              "city": "Paris"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5,
+          "cache_read_input_tokens": 3
+        }
+      },
+      "expected": {
+        "id": "msg_anthropic_1",
+        "model": "claude-sonnet-4-5",
+        "provider": "anthropic",
+        "endpoint": "api_paygo",
+        "api_style": "anthropic_messages",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Let me think.",
+            "signature": "sig_ant_1"
+          },
+          {
+            "type": "text",
+            "text": "Hello there."
+          },
+          {
+            "type": "tool_use",
+            "id": "toolu_1",
+            "name": "get_weather",
+            "input": {
+              "city": "Paris"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 10,
+          "output_tokens": 5,
+          "total_tokens": 15,
+          "cache_read_input_tokens": 3,
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "name": "openai_responses_json",
+      "config": {
+        "provider": "openai",
+        "api_key": "sk-oai-test",
+        "model": "gpt-5.1"
+      },
+      "body": {
+        "id": "resp_1",
+        "object": "response",
+        "status": "completed",
+        "model": "gpt-5.1",
+        "output": [
+          {
+            "type": "reasoning",
+            "id": "rs_1",
+            "summary": [
+              {
+                "type": "summary_text",
+                "text": "Checked weather."
+              }
+            ],
+            "encrypted_content": "enc_resp_1"
+          },
+          {
+            "type": "message",
+            "role": "assistant",
+            "content": [
+              {
+                "type": "output_text",
+                "text": "It is sunny."
+              }
+            ]
+          },
+          {
+            "type": "function_call",
+            "id": "fc_1",
+            "call_id": "call_w1",
+            "name": "get_weather",
+            "arguments": "{\"city\":\"Paris\"}"
+          }
+        ],
+        "usage": {
+          "input_tokens": 20,
+          "output_tokens": 8,
+          "total_tokens": 28,
+          "input_tokens_details": {
+            "cached_tokens": 4
+          },
+          "output_tokens_details": {
+            "reasoning_tokens": 2
+          }
+        }
+      },
+      "expected": {
+        "id": "resp_1",
+        "model": "gpt-5.1",
+        "provider": "openai",
+        "endpoint": "paid",
+        "api_style": "openai_responses",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Checked weather.",
+            "signature": "enc_resp_1"
+          },
+          {
+            "type": "text",
+            "text": "It is sunny."
+          },
+          {
+            "type": "tool_use",
+            "id": "call_w1",
+            "name": "get_weather",
+            "input": {
+              "city": "Paris"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 20,
+          "output_tokens": 8,
+          "total_tokens": 28,
+          "cache_read_input_tokens": 4,
+          "reasoning_tokens": 2
+        }
+      }
+    },
+    {
+      "name": "openai_chat_json",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "body": {
+        "id": "chatcmpl-1",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Sunny in Paris.",
+              "tool_calls": [
+                {
+                  "id": "call_c1",
+                  "type": "function",
+                  "function": {
+                    "name": "get_weather",
+                    "arguments": "{\"city\":\"Paris\"}"
+                  }
+                }
+              ]
+            },
+            "finish_reason": "tool_calls"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 12,
+          "completion_tokens": 7,
+          "total_tokens": 19,
+          "prompt_tokens_details": {
+            "cached_tokens": 2
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1
+          }
+        }
+      },
+      "expected": {
+        "id": "chatcmpl-1",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "provider": "cloudflare",
+        "endpoint": "direct",
+        "api_style": "openai_chat_completions",
+        "content": [
+          {
+            "type": "text",
+            "text": "Sunny in Paris."
+          },
+          {
+            "type": "tool_use",
+            "id": "call_c1",
+            "name": "get_weather",
+            "input": {
+              "city": "Paris"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 12,
+          "output_tokens": 7,
+          "total_tokens": 19,
+          "cache_read_input_tokens": 2,
+          "reasoning_tokens": 1
+        }
+      }
+    },
+    {
+      "name": "gemini_generate_content_json",
+      "config": {
+        "provider": "google_ai_studio",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "body": {
+        "responseId": "resp_gem_1",
+        "modelVersion": "gemini-2.5-flash",
+        "candidates": [
+          {
+            "content": {
+              "role": "model",
+              "parts": [
+                {
+                  "text": "Thinking about weather.",
+                  "thought": true,
+                  "thoughtSignature": "sig_gem_1"
+                },
+                {
+                  "text": "Sunny in Paris."
+                },
+                {
+                  "functionCall": {
+                    "name": "get_weather",
+                    "args": {
+                      "city": "Paris"
+                    }
+                  }
+                }
+              ]
+            },
+            "finishReason": "STOP"
+          }
+        ],
+        "usageMetadata": {
+          "promptTokenCount": 9,
+          "candidatesTokenCount": 4,
+          "totalTokenCount": 13,
+          "cachedContentTokenCount": 2,
+          "thoughtsTokenCount": 3
+        }
+      },
+      "expected": {
+        "id": "resp_gem_1",
+        "model": "gemini-2.5-flash",
+        "provider": "google_ai_studio",
+        "endpoint": "ai_studio",
+        "api_style": "gemini_generate_content",
+        "content": [
+          {
+            "type": "thinking",
+            "thinking": "Thinking about weather.",
+            "signature": "sig_gem_1"
+          },
+          {
+            "type": "text",
+            "text": "Sunny in Paris."
+          },
+          {
+            "type": "tool_use",
+            "id": "call_0",
+            "name": "get_weather",
+            "input": {
+              "city": "Paris"
+            }
+          }
+        ],
+        "stop_reason": "tool_use",
+        "usage": {
+          "input_tokens": 9,
+          "output_tokens": 4,
+          "total_tokens": 13,
+          "cache_read_input_tokens": 2,
+          "reasoning_tokens": 3
+        }
+      }
+    }
+  ],
+  "streams": [
+    {
+      "name": "anthropic_sse",
+      "config": {
+        "provider": "anthropic",
+        "api_key": "sk-ant-test",
+        "model": "claude-sonnet-4-5"
+      },
+      "chunks": [
+        "event: message_start\ndata: {\"type\":\"message_start\",\"m",
+        "essage\":{\"id\":\"msg_stream_1\",\"type\":\"message\",\"role\":",
+        "\"assistant\",\"model\":\"claude-sonnet-4-5\",\"content\":[],",
+        "\"stop_reason\":null,\"usage\":{\"input_tokens\":12,\"output",
+        "_tokens\":1,\"cache_read_input_tokens\":2}}}\n\nevent: con",
+        "tent_block_start\ndata: {\"type\":\"content_block_start\",",
+        "\"index\":0,\"content_block\":{\"type\":\"thinking\",\"thinkin",
+        "g\":\"\",\"signature\":\"\"}}\n\nevent: content_block_delta\nda",
+        "ta: {\"type\":\"content_block_delta\",\"index\":0,\"delta\":{",
+        "\"type\":\"thinking_delta\",\"thinking\":\"Let me \"}}\n\nevent",
+        ": content_block_delta\ndata: {\"type\":\"content_block_de",
+        "lta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"sig",
+        "nature\":\"sig_stream_1\"}}\n\nevent: content_block_stop\nd",
+        "ata: {\"type\":\"content_block_stop\",\"index\":0}\n\nevent: ",
+        "content_block_start\ndata: {\"type\":\"content_block_star",
+        "t\",\"index\":1,\"content_block\":{\"type\":\"text\",\"text\":\"\"",
+        "}}\n\nevent: content_block_delta\ndata: {\"type\":\"content",
+        "_block_delta\",\"index\":1,\"delta\":{\"type\":\"text_delta\",",
+        "\"text\":\"Hello\"}}\n\nevent: content_block_stop\ndata: {\"t",
+        "ype\":\"content_block_stop\",\"index\":1}\n\nevent: content_",
+        "block_start\ndata: {\"type\":\"content_block_start\",\"inde",
+        "x\":2,\"content_block\":{\"type\":\"tool_use\",\"id\":\"toolu_s",
+        "1\",\"name\":\"get_weather\",\"input\":{}}}\n\nevent: content_",
+        "block_delta\ndata: {\"type\":\"content_block_delta\",\"inde",
+        "x\":2,\"delta\":{\"type\":\"input_json_delta\",\"partial_json",
+        "\":\"{\\\"city\\\":\"}}\n\nevent: content_block_delta\ndata: {\"",
+        "type\":\"content_block_delta\",\"index\":2,\"delta\":{\"type\"",
+        ":\"input_json_delta\",\"partial_json\":\"\\\"Paris\\\"}\"}}\n\nev",
+        "ent: content_block_stop\ndata: {\"type\":\"content_block_",
+        "stop\",\"index\":2}\n\nevent: message_delta\ndata: {\"type\":",
+        "\"message_delta\",\"delta\":{\"stop_reason\":\"tool_use\",\"st",
+        "op_sequence\":null},\"usage\":{\"output_tokens\":9}}\n\neven",
+        "t: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "msg_stream_1",
+          "model": "claude-sonnet-4-5"
+        },
+        {
+          "type": "thinking_delta",
+          "thinking": "Let me "
+        },
+        {
+          "type": "signature_delta",
+          "signature": "sig_stream_1"
+        },
+        {
+          "type": "text_delta",
+          "text": "Hello"
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "toolu_s1",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "msg_stream_1",
+            "model": "claude-sonnet-4-5",
+            "provider": "anthropic",
+            "endpoint": "api_paygo",
+            "api_style": "anthropic_messages",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Let me ",
+                "signature": "sig_stream_1"
+              },
+              {
+                "type": "text",
+                "text": "Hello"
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_s1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 12,
+              "output_tokens": 9,
+              "total_tokens": 21,
+              "cache_read_input_tokens": 2,
+              "reasoning_tokens": 0
+            },
+            "raw": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "openai_responses_sse",
+      "config": {
+        "provider": "openai",
+        "api_key": "sk-oai-test",
+        "model": "gpt-5.1"
+      },
+      "chunks": [
+        "event: response.created\ndata: {\"type\":\"response.creat",
+        "ed\",\"response\":{\"id\":\"resp_stream_1\",\"model\":\"gpt-5.1",
+        "\",\"status\":\"in_progress\",\"output\":[]}}\n\nevent: respon",
+        "se.output_item.added\ndata: {\"type\":\"response.output_i",
+        "tem.added\",\"output_index\":0,\"item\":{\"id\":\"rs_1\",\"type",
+        "\":\"reasoning\",\"summary\":[]}}\n\nevent: response.reasoni",
+        "ng_summary_text.delta\ndata: {\"type\":\"response.reasoni",
+        "ng_summary_text.delta\",\"output_index\":0,\"delta\":\"Thin",
+        "king hard.\"}\n\nevent: response.output_item.done\ndata: ",
+        "{\"type\":\"response.output_item.done\",\"output_index\":0,",
+        "\"item\":{\"id\":\"rs_1\",\"type\":\"reasoning\",\"summary\":[{\"t",
+        "ype\":\"summary_text\",\"text\":\"Thinking hard.\"}],\"encryp",
+        "ted_content\":\"enc_stream_1\"}}\n\nevent: response.output",
+        "_item.added\ndata: {\"type\":\"response.output_item.added",
+        "\",\"output_index\":1,\"item\":{\"id\":\"msg_1\",\"type\":\"messa",
+        "ge\",\"role\":\"assistant\",\"content\":[]}}\n\nevent: respons",
+        "e.output_text.delta\ndata: {\"type\":\"response.output_te",
+        "xt.delta\",\"output_index\":1,\"delta\":\"Sunny\"}\n\nevent: r",
+        "esponse.output_item.done\ndata: {\"type\":\"response.outp",
+        "ut_item.done\",\"output_index\":1,\"item\":{\"id\":\"msg_1\",\"",
+        "type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\"",
+        ":\"output_text\",\"text\":\"Sunny\"}]}}\n\nevent: response.ou",
+        "tput_item.added\ndata: {\"type\":\"response.output_item.a",
+        "dded\",\"output_index\":2,\"item\":{\"id\":\"fc_1\",\"type\":\"fu",
+        "nction_call\",\"call_id\":\"call_r1\",\"name\":\"get_weather\"",
+        ",\"arguments\":\"\"}}\n\nevent: response.function_call_argu",
+        "ments.delta\ndata: {\"type\":\"response.function_call_arg",
+        "uments.delta\",\"output_index\":2,\"delta\":\"{\\\"city\\\":\\\"P",
+        "aris\\\"}\"}\n\nevent: response.output_item.done\ndata: {\"t",
+        "ype\":\"response.output_item.done\",\"output_index\":2,\"it",
+        "em\":{\"id\":\"fc_1\",\"type\":\"function_call\",\"call_id\":\"ca",
+        "ll_r1\",\"name\":\"get_weather\",\"arguments\":\"{\\\"city\\\":\\\"",
+        "Paris\\\"}\"}}\n\nevent: response.completed\ndata: {\"type\":",
+        "\"response.completed\",\"response\":{\"id\":\"resp_stream_1\"",
+        ",\"model\":\"gpt-5.1\",\"status\":\"completed\",\"usage\":{\"inp",
+        "ut_tokens\":15,\"output_tokens\":6,\"total_tokens\":21,\"in",
+        "put_tokens_details\":{\"cached_tokens\":1},\"output_token",
+        "s_details\":{\"reasoning_tokens\":2}},\"output\":[]}}\n\n"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "resp_stream_1",
+          "model": "gpt-5.1"
+        },
+        {
+          "type": "thinking_delta",
+          "thinking": "Thinking hard."
+        },
+        {
+          "type": "signature_delta",
+          "signature": "enc_stream_1"
+        },
+        {
+          "type": "text_delta",
+          "text": "Sunny"
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "call_r1",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "resp_stream_1",
+            "model": "gpt-5.1",
+            "provider": "openai",
+            "endpoint": "paid",
+            "api_style": "openai_responses",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Thinking hard.",
+                "signature": "enc_stream_1"
+              },
+              {
+                "type": "text",
+                "text": "Sunny"
+              },
+              {
+                "type": "tool_use",
+                "id": "call_r1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 15,
+              "output_tokens": 6,
+              "total_tokens": 21,
+              "cache_read_input_tokens": 1,
+              "reasoning_tokens": 2
+            },
+            "raw": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "openai_chat_sse",
+      "config": {
+        "provider": "cloudflare",
+        "api_key": "cf-token",
+        "model": "@cf/meta/llama-3.1-8b-instruct",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "chunks": [
+        "data: {\"id\":\"chatcmpl-s1\",\"object\":\"chat.completion.c",
+        "hunk\",\"model\":\"cf-model\",\"choices\":[{\"index\":0,\"delta",
+        "\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":n",
+        "ull}]}\n\ndata: {\"id\":\"chatcmpl-s1\",\"model\":\"cf-model\",",
+        "\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Sunny \"},\"f",
+        "inish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-s1\",\"mod",
+        "el\":\"cf-model\",\"choices\":[{\"index\":0,\"delta\":{\"conten",
+        "t\":\"in Paris.\"},\"finish_reason\":null}]}\n\ndata: {\"id\":",
+        "\"chatcmpl-s1\",\"model\":\"cf-model\",\"choices\":[{\"index\":",
+        "0,\"delta\":{\"tool_calls\":[{\"index\":0,\"id\":\"call_c1\",\"t",
+        "ype\":\"function\",\"function\":{\"name\":\"get_weather\",\"arg",
+        "uments\":\"\"}}]},\"finish_reason\":null}]}\n\ndata: {\"id\":\"",
+        "chatcmpl-s1\",\"model\":\"cf-model\",\"choices\":[{\"index\":0",
+        ",\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"argum",
+        "ents\":\"{\\\"city\\\":\"}}]},\"finish_reason\":null}]}\n\ndata:",
+        " {\"id\":\"chatcmpl-s1\",\"model\":\"cf-model\",\"choices\":[{\"",
+        "index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\"",
+        ":{\"arguments\":\"\\\"Paris\\\"}\"}}]},\"finish_reason\":null}]",
+        "}\n\ndata: {\"id\":\"chatcmpl-s1\",\"model\":\"cf-model\",\"choi",
+        "ces\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_cal",
+        "ls\"}]}\n\ndata: {\"id\":\"chatcmpl-s1\",\"model\":\"cf-model\",",
+        "\"choices\":[],\"usage\":{\"prompt_tokens\":14,\"completion_",
+        "tokens\":5,\"total_tokens\":19,\"prompt_tokens_details\":{",
+        "\"cached_tokens\":1},\"completion_tokens_details\":{\"reas",
+        "oning_tokens\":0}}}\n\ndata: [DONE]\n\n"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "chatcmpl-s1",
+          "model": "cf-model"
+        },
+        {
+          "type": "text_delta",
+          "text": "Sunny "
+        },
+        {
+          "type": "text_delta",
+          "text": "in Paris."
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "call_c1",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "chatcmpl-s1",
+            "model": "cf-model",
+            "provider": "cloudflare",
+            "endpoint": "direct",
+            "api_style": "openai_chat_completions",
+            "content": [
+              {
+                "type": "text",
+                "text": "Sunny in Paris."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_c1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 14,
+              "output_tokens": 5,
+              "total_tokens": 19,
+              "cache_read_input_tokens": 1,
+              "reasoning_tokens": 0
+            },
+            "raw": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "gemini_sse",
+      "config": {
+        "provider": "google_ai_studio",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "chunks": [
+        "data: {\"responseId\":\"resp_gem_s1\",\"modelVersion\":\"gem",
+        "ini-2.5-flash\",\"candidates\":[{\"content\":{\"role\":\"mode",
+        "l\",\"parts\":[{\"text\":\"Considering ...\",\"thought\":true}",
+        "]},\"finishReason\":\"FINISH_REASON_UNSPECIFIED\"}]}\n\ndat",
+        "a: {\"responseId\":\"resp_gem_s1\",\"modelVersion\":\"gemini",
+        "-2.5-flash\",\"candidates\":[{\"content\":{\"role\":\"model\",",
+        "\"parts\":[{\"thought\":true,\"thoughtSignature\":\"sig_gem_",
+        "s1\"}]}}]}\n\ndata: {\"candidates\":[{\"content\":{\"role\":\"m",
+        "odel\",\"parts\":[{\"text\":\"Sunny in Paris.\"}]}}]}\n\ndata:",
+        " {\"candidates\":[{\"content\":{\"role\":\"model\",\"parts\":[{",
+        "\"functionCall\":{\"name\":\"get_weather\",\"args\":{\"city\":\"",
+        "Paris\"}}}]}}]}\n\ndata: {\"candidates\":[{\"content\":{\"rol",
+        "e\":\"model\",\"parts\":[]},\"finishReason\":\"STOP\"}],\"usage",
+        "Metadata\":{\"promptTokenCount\":11,\"candidatesTokenCoun",
+        "t\":6,\"totalTokenCount\":17,\"cachedContentTokenCount\":2",
+        ",\"thoughtsTokenCount\":3}}\n\n"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "resp_gem_s1",
+          "model": "gemini-2.5-flash"
+        },
+        {
+          "type": "thinking_delta",
+          "thinking": "Considering ..."
+        },
+        {
+          "type": "signature_delta",
+          "signature": "sig_gem_s1"
+        },
+        {
+          "type": "text_delta",
+          "text": "Sunny in Paris."
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "call_0",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "resp_gem_s1",
+            "model": "gemini-2.5-flash",
+            "provider": "google_ai_studio",
+            "endpoint": "ai_studio",
+            "api_style": "gemini_generate_content",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Considering ...",
+                "signature": "sig_gem_s1"
+              },
+              {
+                "type": "text",
+                "text": "Sunny in Paris."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_0",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 11,
+              "output_tokens": 6,
+              "total_tokens": 17,
+              "cache_read_input_tokens": 2,
+              "reasoning_tokens": 3
+            },
+            "raw": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "gemini_interactions_sse",
+      "config": {
+        "provider": "google_gemini_interactions",
+        "api_key": "gem-key",
+        "model": "gemini-2.5-flash"
+      },
+      "chunks": [
+        "event: interaction.created\ndata: {\"event_type\":\"inter",
+        "action.created\",\"interaction\":{\"id\":\"int_s1\",\"model\":",
+        "\"gemini-2.5-flash\"}}\n\nevent: step.start\ndata: {\"event",
+        "_type\":\"step.start\",\"index\":0,\"step\":{\"type\":\"thought",
+        "\"}}\n\nevent: step.delta\ndata: {\"event_type\":\"step.delt",
+        "a\",\"index\":0,\"delta\":{\"type\":\"text\",\"text\":\"Planning ",
+        "\"}}\n\nevent: step.delta\ndata: {\"event_type\":\"step.delt",
+        "a\",\"index\":0,\"delta\":{\"type\":\"thought_signature\",\"sig",
+        "nature\":\"sig_int_s1\"}}\n\nevent: step.stop\ndata: {\"even",
+        "t_type\":\"step.stop\",\"index\":0}\n\nevent: step.start\ndat",
+        "a: {\"event_type\":\"step.start\",\"index\":1,\"step\":{\"type",
+        "\":\"model_output\"}}\n\nevent: step.delta\ndata: {\"event_t",
+        "ype\":\"step.delta\",\"index\":1,\"delta\":{\"type\":\"text\",\"t",
+        "ext\":\"Calling tool.\"}}\n\nevent: step.stop\ndata: {\"even",
+        "t_type\":\"step.stop\",\"index\":1}\n\nevent: step.start\ndat",
+        "a: {\"event_type\":\"step.start\",\"index\":2,\"step\":{\"type",
+        "\":\"function_call\",\"id\":\"call_i1\",\"name\":\"get_weather\"",
+        "}}\n\nevent: step.delta\ndata: {\"event_type\":\"step.delta",
+        "\",\"index\":2,\"delta\":{\"type\":\"arguments_delta\",\"partia",
+        "l_json\":\"{\\\"city\\\":\\\"Paris\\\"}\"}}\n\nevent: step.stop\nda",
+        "ta: {\"event_type\":\"step.stop\",\"index\":2}\n\nevent: inte",
+        "raction.completed\ndata: {\"event_type\":\"interaction.co",
+        "mpleted\",\"interaction\":{\"id\":\"int_s1\",\"model\":\"gemini",
+        "-2.5-flash\",\"status\":\"completed\",\"usage\":{\"total_inpu",
+        "t_tokens\":13,\"total_output_tokens\":7,\"total_cached_to",
+        "kens\":1,\"total_thought_tokens\":2}}}\n\n"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "int_s1",
+          "model": "gemini-2.5-flash"
+        },
+        {
+          "type": "thinking_delta",
+          "thinking": "Planning "
+        },
+        {
+          "type": "signature_delta",
+          "signature": "sig_int_s1"
+        },
+        {
+          "type": "text_delta",
+          "text": "Calling tool."
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "call_i1",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "int_s1",
+            "model": "gemini-2.5-flash",
+            "provider": "google_gemini_interactions",
+            "endpoint": "ai_studio",
+            "api_style": "gemini_interactions",
+            "content": [
+              {
+                "type": "thinking",
+                "thinking": "Planning ",
+                "signature": "sig_int_s1"
+              },
+              {
+                "type": "text",
+                "text": "Calling tool."
+              },
+              {
+                "type": "tool_use",
+                "id": "call_i1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 13,
+              "output_tokens": 7,
+              "total_tokens": 20,
+              "cache_read_input_tokens": 1,
+              "reasoning_tokens": 2
+            },
+            "raw": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "kiro_eventstream",
+      "config": {
+        "provider": "kiro",
+        "api_key": "kiro-token",
+        "model": "claude-sonnet-4-5-20250929"
+      },
+      "chunks_hex": [
+        "0000007d0000005c06bde6c80d3a6d6573736167652d74797065070005",
+        "6576656e740b3a6576656e742d74797065070016617373697374616e74",
+        "526573706f6e73654576656e740d3a636f6e74656e742d747970650700",
+        "106170706c69636174696f6e2f6a736f6e7b22636f6e74656e74223a22",
+        "48656c227de36049ec0000007c0000005c3bddcf780d3a6d6573736167",
+        "652d747970650700056576656e740b3a6576656e742d74797065070016",
+        "617373697374616e74526573706f6e73654576656e740d3a636f6e7465",
+        "6e742d747970650700106170706c69636174696f6e2f6a736f6e7b2263",
+        "6f6e74656e74223a226c6f227d222b2b8a000000a40000005265e0d6e7",
+        "0d3a6d6573736167652d747970650700056576656e740b3a6576656e74",
+        "2d7479706507000c746f6f6c5573654576656e740d3a636f6e74656e74",
+        "2d747970650700106170706c69636174696f6e2f6a736f6e7b22746f6f",
+        "6c5573654964223a22746f6f6c755f6b31222c226e616d65223a226765",
+        "745f77656174686572222c22696e707574223a227b5c22636974795c22",
+        "3a227dbeaa9587000000b000000052f080e7a50d3a6d6573736167652d",
+        "747970650700056576656e740b3a6576656e742d7479706507000c746f",
+        "6f6c5573654576656e740d3a636f6e74656e742d747970650700106170",
+        "706c69636174696f6e2f6a736f6e7b22746f6f6c5573654964223a2274",
+        "6f6f6c755f6b31222c226e616d65223a226765745f7765617468657222",
+        "2c22696e707574223a225c2250617269735c227d222c2273746f70223a",
+        "747275657d9fe02f3b00000092000000573beb6f4e0d3a6d6573736167",
+        "652d747970650700056576656e740b3a6576656e742d74797065070011",
+        "636f6e7465787455736167654576656e740d3a636f6e74656e742d7479",
+        "70650700106170706c69636174696f6e2f6a736f6e7b22696e70757454",
+        "6f6b656e436f756e74223a32312c226f7574707574546f6b656e436f75",
+        "6e74223a347d55181533000000a30000005ad91b82c50d3a6d65737361",
+        "67652d747970650700056576656e740b3a6576656e742d747970650700",
+        "146d6573736167654d657461646174614576656e740d3a636f6e74656e",
+        "742d747970650700106170706c69636174696f6e2f6a736f6e7b22636f",
+        "6e766572736174696f6e4964223a2264383139316131342d373534632d",
+        "643661362d653734382d653963393932313664653935227d7f20abf7"
+      ],
+      "expected_events": [
+        {
+          "type": "message_start",
+          "id": "msg_unknown",
+          "model": "claude-sonnet-4-5-20250929"
+        },
+        {
+          "type": "text_delta",
+          "text": "Hel"
+        },
+        {
+          "type": "text_delta",
+          "text": "lo"
+        },
+        {
+          "type": "tool_call_start",
+          "index": 0,
+          "id": "toolu_k1",
+          "name": "get_weather"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "{\"city\":"
+        },
+        {
+          "type": "tool_call_delta",
+          "index": 0,
+          "arguments_delta": "\"Paris\"}"
+        },
+        {
+          "type": "done",
+          "response": {
+            "id": "msg_unknown",
+            "model": "claude-sonnet-4-5-20250929",
+            "provider": "kiro",
+            "endpoint": "runtime_us_east_1",
+            "api_style": "kiro_codewhisperer",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hello"
+              },
+              {
+                "type": "tool_use",
+                "id": "toolu_k1",
+                "name": "get_weather",
+                "input": {
+                  "city": "Paris"
+                }
+              }
+            ],
+            "stop_reason": "tool_use",
+            "usage": {
+              "input_tokens": 21,
+              "output_tokens": 4,
+              "total_tokens": 25,
+              "cache_read_input_tokens": 0,
+              "reasoning_tokens": 0
+            },
+            "raw": null
+          }
+        }
+      ]
+    }
+  ],
+  "systemone": [
+    {
+      "name": "typesafe_standard",
+      "config": {
+        "provider": "typesafe",
+        "api_key": "ts-key",
+        "model": "jev-latest"
+      },
+      "body": {
+        "model": "old-model",
+        "query": "Should we ship?"
+      },
+      "status": 200,
+      "response_body": {
+        "model": "jev-latest",
+        "decision": "ship",
+        "confidence": 0.82
+      },
+      "expected": {
+        "url": "https://api.typesafe.ai/v1/systemone",
+        "headers": {
+          "Authorization": "Bearer ts-key",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "jev-latest",
+          "query": "Should we ship?"
+        },
+        "result": {
+          "model": "jev-latest",
+          "decision": "ship",
+          "confidence": 0.82
+        }
+      }
+    },
+    {
+      "name": "cloudflare_clef_run",
+      "config": {
+        "provider": "cloudflare_clef",
+        "api_key": "cf-key",
+        "model": "clef-flash",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "body": {
+        "model": "clef-flash",
+        "query": "classify this",
+        "answers": [
+          "yes",
+          "no"
+        ]
+      },
+      "status": 200,
+      "response_body": {
+        "success": true,
+        "result": {
+          "answer": "yes",
+          "score": 0.9
+        },
+        "errors": [],
+        "messages": []
+      },
+      "expected": {
+        "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/run/@cf/cloudflare/clef-flash",
+        "headers": {
+          "Authorization": "Bearer cf-key",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "clef-flash",
+          "query": "classify this",
+          "answers": [
+            "yes",
+            "no"
+          ]
+        },
+        "result": {
+          "answer": "yes",
+          "score": 0.9
+        }
+      }
+    },
+    {
+      "name": "typesafe_model_from_body",
+      "config": {
+        "provider": "typesafe",
+        "api_key": "ts-key"
+      },
+      "body": {
+        "model": "jev-latest",
+        "query": "No slot model"
+      },
+      "status": 200,
+      "response_body": {
+        "decision": "hold"
+      },
+      "expected": {
+        "url": "https://api.typesafe.ai/v1/systemone",
+        "headers": {
+          "Authorization": "Bearer ts-key",
+          "content-type": "application/json",
+          "accept": "application/json"
+        },
+        "body": {
+          "model": "jev-latest",
+          "query": "No slot model"
+        },
+        "result": {
+          "decision": "hold"
+        }
+      }
+    }
+  ],
+  "systemone_errors": [
+    {
+      "name": "cloudflare_success_false",
+      "config": {
+        "provider": "cloudflare_clef",
+        "api_key": "cf-key",
+        "model": "clef-flash",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "body": {
+        "model": "clef-flash",
+        "query": "x"
+      },
+      "status": 200,
+      "response_body": {
+        "success": false,
+        "errors": [
+          {
+            "code": 5006,
+            "message": "Invalid model"
+          }
+        ],
+        "messages": []
+      },
+      "expected_code": "HTTP_ERROR"
+    },
+    {
+      "name": "cloudflare_missing_result",
+      "config": {
+        "provider": "cloudflare_clef",
+        "api_key": "cf-key",
+        "model": "clef-flash",
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
+      },
+      "body": {
+        "model": "clef-flash",
+        "query": "x"
+      },
+      "status": 200,
+      "response_body": {
+        "success": true,
+        "errors": [],
+        "messages": []
+      },
+      "expected_code": "INVALID_RESPONSE"
+    },
+    {
+      "name": "http_error_401",
+      "config": {
+        "provider": "typesafe",
+        "api_key": "ts-key",
+        "model": "jev-latest"
+      },
+      "body": {
+        "model": "jev-latest",
+        "query": "x"
+      },
+      "status": 401,
+      "response_body": {
+        "error": {
+          "message": "Unauthorized"
+        }
+      },
+      "expected_code": "HTTP_ERROR"
+    },
+    {
+      "name": "invalid_json",
+      "config": {
+        "provider": "typesafe",
+        "api_key": "ts-key",
+        "model": "jev-latest"
+      },
+      "body": {
+        "model": "jev-latest",
+        "query": "x"
+      },
+      "status": 200,
+      "response_body": "<html>bad gateway</html>",
+      "expected_code": "INVALID_RESPONSE"
+    }
+  ]
+}

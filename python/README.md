@@ -205,11 +205,74 @@ except ModelConfigError as exc:
     print(exc.code, exc.message)   # MISSING_PARAM ...
 ```
 
-错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`。
+错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`。
 
 ### 命名约定
 
 Python API 与共享配置格式使用 snake_case：`api_key`、`base_url`、`messages_path`、`extra_headers`、`model_discovery`、`display_name` 等；共享 JSON 在三语言中字段名完全相同，TypeScript 解码后的 `ConnectionConfig` 接口使用 camelCase 字段名，但三个库读写的配置 JSON 均为 snake_case。
+
+## 调用模型
+
+统一调用层把一份与供应商无关的聊天请求（文本、图片、工具、思考块往返、推理强度）按连接的 `api_style` 翻译成上游请求，并把响应或 SSE 流翻译回统一格式。支持非流式、流式、工具调用以及 System One 原始调用。
+
+```python
+import json
+
+from routerplus import (
+    call_model, stream_model, call_system_one,
+    parse_chat_request, prepare_chat_request,
+    parse_chat_response, create_chat_stream_decoder,
+    chat_response_to_json, stream_event_to_json,
+    resolve_connection_from_config,
+    TextDeltaEvent, DoneEvent, HttpRequest, HttpResponse,
+)
+
+conn = resolve_connection_from_config({
+    "provider": "deepseek",
+    "api_key": "sk-...",
+    "model": "deepseek-v4-pro",
+})
+
+request = parse_chat_request({
+    "system": "You are a concise assistant.",
+    "messages": [{"role": "user", "content": "What is the weather in Paris?"}],
+    "tools": [{"name": "get_weather", "input_schema": {"type": "object", "properties": {"city": {"type": "string"}}}}],
+    "tool_choice": "auto",
+})
+
+response = call_model(conn, request)
+print(chat_response_to_json(response))
+
+for event in stream_model(conn, request):
+    if isinstance(event, TextDeltaEvent):
+        print(event.text, end="", flush=True)
+    elif isinstance(event, DoneEvent):
+        print(stream_event_to_json(event)["response"])
+
+# 只准备请求（URL、请求头、请求体），自行发送
+prepared = prepare_chat_request(conn, request, stream=True)
+print(prepared.url, prepared.body_json, prepared.upstream_stream)
+
+# 注入自定义传输（测试、代理或自有 HTTP 客户端）
+def transport(req: HttpRequest) -> HttpResponse:
+    return HttpResponse(200, json.dumps(upstream_body), headers={"content-type": "application/json"})
+
+response = call_model(conn, request, transport=transport)
+
+# 也可以直接解析上游响应 / 手动驱动流式解码器
+response = parse_chat_response(conn, upstream_body)
+decoder = create_chat_stream_decoder(conn, "deepseek-v4-pro")
+events = decoder.push(chunk) + decoder.finish()
+
+# System One 原始决策协议
+system_one = resolve_connection_from_config({"provider": "typesafe", "api_key": "ts-key", "model": "jev-latest"})
+decision = call_system_one(system_one, {"query": "hello"})
+```
+
+- `parse_chat_request` 接受共享 snake_case dict 或 JSON 字符串；`chat_response_to_json` / `stream_event_to_json` 输出共享 snake_case JSON。
+- 默认传输 `default_transport` 使用标准库 `urllib.request`。
+- 覆盖 Anthropic Messages、OpenAI Responses（含 Codex 强制流式）、OpenAI Chat Completions（含 Cloudflare 兼容）、Gemini generateContent、Gemini Interactions、Kiro（AWS Event Stream）与 System One；各协议的字段降级与限制见 [docs/calling-models.md](../docs/calling-models.md)。
+- 三语言共享调用夹具：[testdata/call-cases.json](../testdata/call-cases.json)。
 
 ## 开发
 

@@ -197,7 +197,67 @@ try {
 }
 ```
 
-错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`。
+错误码：`PROVIDER_NOT_FOUND`、`ENDPOINT_NOT_FOUND`、`MISSING_API_KEY`、`MISSING_MODEL`、`MISSING_PARAM`、`INVALID_PARAM`、`INVALID_PROVIDER`、`MODEL_DISCOVERY_UNAVAILABLE`、`HTTP_ERROR`、`INVALID_RESPONSE`、`UNSUPPORTED_API_STYLE`。
+
+## 调用模型
+
+统一调用层把一份与供应商无关的聊天请求（文本、图片、工具、思考块往返、推理强度）按连接的 `apiStyle` 翻译成上游请求，并把响应或 SSE 流翻译回统一格式。支持非流式、流式、工具调用以及 System One 原始调用。
+
+```ts
+import {
+  callModel,
+  streamModel,
+  callSystemOne,
+  parseChatRequest,
+  prepareChatRequest,
+  chatResponseToJson,
+  streamEventToJson,
+  resolveConnectionFromConfig,
+} from 'routerplus';
+
+const conn = resolveConnectionFromConfig({
+  provider: 'deepseek',
+  api_key: 'sk-...',
+  model: 'deepseek-v4-pro',
+});
+
+const request = parseChatRequest({
+  system: 'You are a concise assistant.',
+  messages: [{ role: 'user', content: 'What is the weather in Paris?' }],
+  tools: [{ name: 'get_weather', input_schema: { type: 'object', properties: { city: { type: 'string' } } } }],
+  tool_choice: 'auto',
+});
+
+const response = await callModel(conn, request);
+console.log(chatResponseToJson(response));
+
+for await (const event of streamModel(conn, request)) {
+  if (event.type === 'text_delta') process.stdout.write(event.text);
+  if (event.type === 'done') console.log(streamEventToJson(event).response);
+}
+
+// 只准备请求（URL、请求头、请求体），自行发送
+const prepared = prepareChatRequest(conn, request, { stream: true });
+console.log(prepared.url, prepared.bodyJson, prepared.upstreamStream);
+
+// 注入自定义传输（测试、代理或自有 HTTP 客户端）
+await callModel(conn, request, {
+  transport: async (req) => ({
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+    text: async () => JSON.stringify(upstreamBody),
+  }),
+});
+
+// System One 原始决策协议
+const systemOne = resolveConnectionFromConfig({ provider: 'typesafe', api_key: 'ts-key', model: 'jev-latest' });
+const decision = await callSystemOne(systemOne, { query: 'hello' });
+```
+
+- 共享请求/响应 JSON 为 snake_case；`parseChatRequest` 接受 snake_case JSON，`chatResponseToJson` / `streamEventToJson` 输出共享 snake_case JSON，原生对象使用 camelCase 字段。
+- 默认传输 `defaultTransport` 使用全局 `fetch`（Node 18+）。
+- 覆盖 Anthropic Messages、OpenAI Responses（含 Codex 强制流式）、OpenAI Chat Completions（含 Cloudflare 兼容）、Gemini generateContent、Gemini Interactions、Kiro（AWS Event Stream）与 System One；各协议的字段降级与限制见 [docs/calling-models.md](../docs/calling-models.md)。
+- 三语言共享调用夹具：[testdata/call-cases.json](../testdata/call-cases.json)。
 
 ## 开发
 

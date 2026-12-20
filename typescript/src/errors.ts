@@ -8,7 +8,8 @@ export type ErrorCode =
   | 'INVALID_PROVIDER'
   | 'MODEL_DISCOVERY_UNAVAILABLE'
   | 'HTTP_ERROR'
-  | 'INVALID_RESPONSE';
+  | 'INVALID_RESPONSE'
+  | 'UNSUPPORTED_API_STYLE';
 
 /** Every failure thrown by this library carries a stable machine-readable `code`. */
 export class ModelConfigError extends Error {

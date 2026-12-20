@@ -19,9 +19,15 @@
 //!
 //! ## Features
 //!
-//! - `http` (default): enables [`list_models`] and [`fetch_models`] backed by `ureq`.
-//!   Disable default features for a zero-network core crate.
+//! - `http` (default): enables [`list_models`], [`fetch_models`], and the
+//!   transport-backed model call helpers ([`call_model`], [`stream_model`],
+//!   [`call_system_one`]) backed by `ureq`. Disable default features for a
+//!   zero-network core crate that still builds requests and parses responses.
 
+pub mod call;
+pub mod call_builder;
+pub mod call_protocols;
+pub mod call_types;
 pub mod catalog;
 pub mod config;
 pub mod connection;
@@ -31,6 +37,33 @@ pub mod model;
 pub mod template;
 pub mod validate;
 
+pub use call::{
+    create_chat_stream_decoder, parse_chat_response, prepare_chat_request, stream_model_events_with,
+    stream_model_events_from_config_with, stream_model_with, stream_model_with_config,
+    call_model_from_config_json_with, call_model_from_config_with, call_model_with,
+    call_system_one_from_config_text_with, call_system_one_from_config_with,
+    call_system_one_text_with, call_system_one_with,
+};
+#[cfg(feature = "http")]
+pub use call::{
+    call_model, call_model_from_config, call_model_from_config_json, call_system_one,
+    call_system_one_from_config, call_system_one_from_config_text, call_system_one_text,
+    stream_model, stream_model_events, stream_model_from_config, stream_model_from_config_json,
+    UreqTransport,
+};
+pub use call_builder::{SseFrame, SseParser};
+pub use call_protocols::{
+    create_protocol_decoder, interpret_system_one_response, interpret_system_one_response_text,
+    parse_protocol_response, parse_protocol_response_text, prepare_protocol_request,
+    prepare_system_one_request, prepare_system_one_request_text,
+};
+pub use call_types::{
+    chat_request_to_value, chat_response_to_value, parse_chat_request, parse_chat_request_value,
+    stream_event_to_value, validate_chat_request, ChatMessage, ChatRequest, ChatResponse,
+    ChatStreamDecoder, ContentBlock, HttpRequest, HttpResponse, HttpTransport, MessageContent,
+    PreparedChatRequest, ResponseContentBlock, StreamEvent, ToolChoice, ToolDefinition,
+    ToolResultContent, Usage,
+};
 pub use catalog::{
     find_models, get_provider, localized_text, normalize_provider_id, provider_ids, providers,
     require_provider, ModelMatch,

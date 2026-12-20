@@ -11,6 +11,7 @@
 - 协议提示：`apiStyle`、`protocol`、`systemoneWire`、`exposeReasoning`、`defaultReasoningEffort`、`injectMissingThinkingPlaceholder`、`serverTools`、`forwardHeaders`
 - 余额查询接口的元数据（`balance_discovery`，如 DeepSeek / OpenRouter）
 - 甚至可以直接调用 `listModels` 拉取并解析模型列表
+- 统一的模型调用层：同一份与供应商无关的聊天请求（文本、图片、工具、思考往返、流式）可直接发给任意连接，库自动按 `apiStyle` 准备请求、发送并把响应/流翻译成统一格式
 - 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
 
 不用再逐个供应商查文档、拼 URL、记认证头格式。
@@ -45,6 +46,11 @@
 | 解析连接配置 | `parseConnectionConfig` | `parse_connection_config` | `parse_connection_config` |
 | 解析连接 | `resolveConnectionFromConfig` | `resolve_connection_from_config` | `resolve_connection_from_config` |
 | 拉取模型列表 | `listModelsFromConfig` | `list_models_from_config` | `list_models_from_config` |
+| 解析统一聊天请求 | `parseChatRequest` | `parse_chat_request` | `parse_chat_request` |
+| 准备上游请求 | `prepareChatRequest` | `prepare_chat_request` | `prepare_chat_request` |
+| 调用模型（非流式） | `callModel` | `call_model` | `call_model` / `call_model_with` |
+| 流式调用模型 | `streamModel` | `stream_model` | `stream_model` |
+| 原始 System One 调用 | `callSystemOne` | `call_system_one` | `call_system_one` |
 
 机器可读 JSON Schema：
 
@@ -52,7 +58,7 @@
 - [`schema/provider-catalog.schema.json`](schema/provider-catalog.schema.json)
 - [`schema/connection-config.schema.json`](schema/connection-config.schema.json)
 
-完整的字段表、默认值、本地化回退规则、校验规则，以及**如何快速搭建自己的配置页面**，见 [docs/config-format.md](docs/config-format.md)。
+完整的字段表、默认值、本地化回退规则、校验规则，以及**如何快速搭建自己的配置页面**，见 [docs/config-format.md](docs/config-format.md)。统一模型调用层（请求/响应/流式事件格式、7 种 API 协议的调用方式与限制、System One 原始调用、传输层与错误处理）见 [docs/calling-models.md](docs/calling-models.md)。
 
 ### 自带元数据，轻松做自己的配置页面
 
@@ -113,9 +119,11 @@ routerplus/
 ├── catalog/providers.json              # 规范目录数据（snake_case，唯一事实来源产物）
 ├── schema/                             # 三份 JSON Schema（预设 / 目录 / 连接配置）
 ├── docs/config-format.md               # 共享配置格式与配置页面实现指南
+├── docs/calling-models.md              # 统一模型调用层（请求/响应/流式事件/协议支持矩阵）
 ├── scripts/generate.rb                 # 从 provider YAML 生成所有语言目录数据的 Ruby 脚本
 ├── testdata/cases.json                 # 三语言共享的连接/发现/解析一致性测试夹具
 ├── testdata/config-cases.json          # 三语言共享的配置格式测试夹具
+├── testdata/call-cases.json            # 三语言共享的模型调用（请求/响应/流/System One）测试夹具
 ├── typescript/                         # npm 包 routerplus（零运行时依赖，ESM + CJS）
 ├── python/                             # Python 包 routerplus（仅标准库，Python ≥ 3.9）
 └── rust/                               # crate routerplus（serde + regex，可选 ureq HTTP）
@@ -263,6 +271,39 @@ cargo test --no-default-features
 
 详见 [rust/README.md](rust/README.md)。
 
+## 调用模型
+
+三个语言包都提供统一的模型调用层：传入连接与一份与供应商无关的聊天请求，库会按连接的 `apiStyle` 自动准备上游 URL、请求头与请求体，发送后把响应或流式事件翻译成统一的 `ChatResponse` / `StreamEvent`。支持非流式、流式、工具调用、图片、思考块往返（`thinking` + `signature`）、推理强度，以及 System One 原始决策协议调用；也支持注入自定义传输层方便测试或接入自有 HTTP 客户端。
+
+```ts
+// TypeScript
+const conn = resolveConnectionFromConfig({ provider: 'deepseek', api_key: 'sk-...', model: 'deepseek-v4-pro' });
+const response = await callModel(conn, parseChatRequest({
+  messages: [{ role: 'user', content: '你好' }],
+}));
+console.log(chatResponseToJson(response));
+```
+
+```python
+# Python
+conn = resolve_connection_from_config({"provider": "deepseek", "api_key": "sk-...", "model": "deepseek-v4-pro"})
+response = call_model(conn, parse_chat_request({
+    "messages": [{"role": "user", "content": "你好"}],
+}))
+print(chat_response_to_json(response))
+```
+
+```rust
+// Rust
+let conn = resolve_connection_from_config(&parse_connection_config(r#"{
+    "provider": "deepseek", "api_key": "sk-...", "model": "deepseek-v4-pro"
+}"#)?)?;
+let request = parse_chat_request(r#"{"messages": [{"role": "user", "content": "你好"}]}"#)?;
+let response = call_model(&conn, &request)?; // 需要默认的 http feature；关闭后可改用 call_model_with
+```
+
+完整的请求/响应/流式事件格式、各协议支持矩阵与降级规则、System One 调用和共享夹具说明见 [docs/calling-models.md](docs/calling-models.md)。
+
 ## 核心概念
 
 ### 1. Provider / Endpoint
@@ -345,15 +386,16 @@ cargo test --no-default-features
 | `INVALID_PARAM` | URL 参数不匹配 `pattern` |
 | `INVALID_PROVIDER` | 配置文档格式不合法、供应商无端点、pattern 非法等 |
 | `MODEL_DISCOVERY_UNAVAILABLE` | 该供应商/端点无通用模型发现 |
-| `HTTP_ERROR` | 模型列表请求失败（非 2xx 或网络错误） |
-| `INVALID_RESPONSE` | 模型列表响应无法解析 |
+| `HTTP_ERROR` | HTTP 请求失败（非 2xx 或网络错误），也用于上游流内错误事件与失败的 System One 响应 |
+| `INVALID_RESPONSE` | 上游响应无法解析（模型列表、聊天响应/流、System One 响应） |
+| `UNSUPPORTED_API_STYLE` | 用聊天调用访问 System One 端点，或用 System One 调用访问非 System One 端点 |
 
 TypeScript / Python 抛 `ModelConfigError`（带 `code`、`message`），Rust 返回 `Result<_, ModelConfigError>`。
 
 ## 协议与安全注意事项
 
-- `Connection.url` 只做 `base_url + messages_path` 拼接与占位符替换，**不会**自动追加 Gemini 的 `?alt=sse`；需要流式调用时请根据 `apiStyle` 自行按上游协议添加。
-- `api_key` 认证的普通端点通常就是 Anthropic Messages 透传；非 `api_key` 认证类型需要调用方按 `apiStyle` 做协议转换。
+- `Connection.url` 只做 `base_url + messages_path` 拼接与占位符替换，**不会**自动追加 Gemini 的 `?alt=sse`；需要流式调用时请使用 `prepareChatRequest` / `prepare_chat_request` 或直接调用 `callModel` / `streamModel`，它们会按 `apiStyle` 生成正确的上游 URL、请求头与请求体。
+- `api_key` 认证的普通端点通常就是 Anthropic Messages 透传；非 `api_key` 认证类型由统一调用层按 `apiStyle` 做协议转换（各协议的字段降级与限制见 [docs/calling-models.md](docs/calling-models.md)）。
 - `Connection` 中包含 `apiKey`（用于认证头与占位符）。打印/日志时请注意脱敏。
 - 自定义供应商预设可以直接内联在连接配置的 `provider` 字段中，配合 JSON Schema 在配置页面或后端做校验。
 
@@ -388,7 +430,7 @@ cd rust && cargo test
 cd rust && cargo test --no-default-features
 ```
 
-三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）与 `testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表），保证跨语言行为一致。
+三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）、`testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表）与 `testdata/call-cases.json`（请求准备、响应解析、流式解码、System One 调用），保证跨语言行为一致。
 
 ## 许可证
 

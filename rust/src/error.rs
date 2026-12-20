@@ -18,6 +18,7 @@ pub enum ErrorCode {
     ModelDiscoveryUnavailable,
     HttpError,
     InvalidResponse,
+    UnsupportedApiStyle,
 }
 
 impl ErrorCode {
@@ -34,6 +35,7 @@ impl ErrorCode {
             ErrorCode::ModelDiscoveryUnavailable => "MODEL_DISCOVERY_UNAVAILABLE",
             ErrorCode::HttpError => "HTTP_ERROR",
             ErrorCode::InvalidResponse => "INVALID_RESPONSE",
+            ErrorCode::UnsupportedApiStyle => "UNSUPPORTED_API_STYLE",
         }
     }
 }
@@ -97,6 +99,10 @@ impl ModelConfigError {
 
     pub fn invalid_response(message: impl Into<String>) -> Self {
         Self::new(ErrorCode::InvalidResponse, message)
+    }
+
+    pub fn unsupported_api_style(message: impl Into<String>) -> Self {
+        Self::new(ErrorCode::UnsupportedApiStyle, message)
     }
 }
 

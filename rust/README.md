@@ -216,11 +216,66 @@ match connect("cloudflare", &ResolveOptions::new("k")) {
 }
 ```
 
-错误码：`ProviderNotFound`（`PROVIDER_NOT_FOUND`）、`EndpointNotFound`、`MissingApiKey`、`MissingModel`、`MissingParam`、`InvalidParam`、`InvalidProvider`、`ModelDiscoveryUnavailable`、`HttpError`、`InvalidResponse`。`ModelConfigError` 实现 `Display` 与 `std::error::Error`，并兼容 `?` 与 `Box<dyn Error>`。
+错误码：`ProviderNotFound`（`PROVIDER_NOT_FOUND`）、`EndpointNotFound`、`MissingApiKey`、`MissingModel`、`MissingParam`、`InvalidParam`、`InvalidProvider`、`ModelDiscoveryUnavailable`、`HttpError`、`InvalidResponse`、`UnsupportedApiStyle`。`ModelConfigError` 实现 `Display` 与 `std::error::Error`，并兼容 `?` 与 `Box<dyn Error>`。
 
 ## 自定义 Provider
 
 所有数据结构（`Provider`、`ProviderEndpoint`、`Auth`、`ModelDiscovery` 等）都实现 `Serialize` / `Deserialize`，`LocalizedText` 支持字符串（自动展开到四种语言）或四语言对象。因此可以直接用共享格式的 JSON 反序列化自定义供应商（推荐 `parse_provider_config` 以获得统一的 `INVALID_PROVIDER` 错误），也可以直接构造结构体后交给 `validate_provider` 与 `resolve_connection` 使用。
+
+## 调用模型
+
+统一调用层把一份与供应商无关的聊天请求（文本、图片、工具、思考块往返、推理强度）按连接的 `api_style` 翻译成上游请求，并把响应或流翻译回统一格式。支持非流式、流式、工具调用以及 System One 原始调用。
+
+```rust
+use routerplus::{
+    call_model, call_system_one, chat_response_to_value, parse_chat_request,
+    parse_connection_config, resolve_connection_from_config, stream_model,
+    StreamEvent,
+};
+
+fn main() -> Result<(), routerplus::ModelConfigError> {
+    let conn = resolve_connection_from_config(&parse_connection_config(r#"{
+        "provider": "deepseek",
+        "api_key": "sk-...",
+        "model": "deepseek-v4-pro"
+    }"#)?)?;
+
+    let request = parse_chat_request(r#"{
+        "system": "You are a concise assistant.",
+        "messages": [{"role": "user", "content": "What is the weather in Paris?"}],
+        "tools": [{"name": "get_weather", "input_schema": {"type": "object", "properties": {"city": {"type": "string"}}}}],
+        "tool_choice": "auto"
+    }"#)?;
+
+    // 非流式（默认 ureq 传输，需要默认开启的 http feature）
+    let response = call_model(&conn, &request)?;
+    println!("{}", chat_response_to_value(&response));
+
+    // 流式
+    stream_model(&conn, &request, |event| {
+        if let StreamEvent::TextDelta { text } = &event {
+            print!("{text}");
+        }
+    })?;
+
+    // 只准备请求（URL、请求头、请求体）
+    let prepared = routerplus::prepare_chat_request(&conn, &request, true)?;
+    println!("{} {}", prepared.url, prepared.body);
+
+    // System One 原始决策协议
+    let system_one = resolve_connection_from_config(&parse_connection_config(r#"{
+        "provider": "typesafe", "api_key": "ts-key", "model": "jev-latest"
+    }"#)?)?;
+    let decision = call_system_one(&system_one, &serde_json::json!({"query": "hello"}))?;
+    println!("{decision:?}");
+    Ok(())
+}
+```
+
+- 关闭默认特性（`--no-default-features`）时，不带 `ureq` 依赖；请使用 `call_model_with` / `stream_model_with` / `stream_model_events_with` / `call_system_one_with` 等接收自定义 `HttpTransport` 的函数，它们始终可用。
+- 原生类型字段使用 snake_case，与共享 JSON 一致；`chat_response_to_value` / `stream_event_to_value` 直接输出共享 JSON。
+- 覆盖全部 7 种 `ApiStyle`：Anthropic Messages、OpenAI Responses（含 Codex 强制流式）、OpenAI Chat Completions（含 Cloudflare 兼容）、Gemini generateContent、Gemini Interactions、Kiro（AWS Event Stream）与 System One；各协议的字段降级与限制见 [docs/calling-models.md](../docs/calling-models.md)。
+- 三语言共享调用夹具：[testdata/call-cases.json](../testdata/call-cases.json)。
 
 ## 开发
 
