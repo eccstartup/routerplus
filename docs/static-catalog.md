@@ -5,6 +5,14 @@ routerplus 的供应商目录是**数据**，不是代码。这个仓库把它�
 `resolveConnectionFromConfig` / `findModels` / `listModels`。加模型、改 `example_models`、
 改端点路径或请求头、加一家供应商，都只需要改目录并推送，不需要发布新的 routerplus。
 
+
+> 仓库位置、地址映射、自动部署时序与设计理念：**[docs/catalog-automation.md](catalog-automation.md)**。
+> 站点就在同一个仓库 `eccstartup/routerplus` 的 GitHub Pages 里，不是另一个仓库。
+>
+> 当前实际地址：`https://luyi.science/routerplus/`（GitHub Pages API 返回的地址）。
+> `https://eccstartup.github.io/routerplus/` 会 301 到它，这是账号级自定义域名导致的。
+> 想要 `https://routerplus.github.io/` 需要 `RouterPlus` 组织的管理员权限，详见自动化文档。
+
 ## 1. 发布出来的东西
 
 | 文件 | 内容 |
@@ -14,27 +22,34 @@ routerplus 的供应商目录是**数据**，不是代码。这个仓库把它�
 | `schemas/*.json` | 四份 JSON Schema（provider preset/catalog、connection config/catalog） |
 | [`index.html`](https://eccstartup.github.io/routerplus/) | 一个只读的静态目录浏览器（用浏览器直接看也可以） |
 
-默认目录地址就是：
+默认目录地址（与 `DEFAULT_CATALOG_URL` 一致）：
 
 ```text
 https://eccstartup.github.io/routerplus/catalog.json
+  → 301 → https://luyi.science/routerplus/catalog.json
 ```
 
-站点没有后端，也没有任何密钥；它由 `.github/workflows/pages.yml` 在每次 `main` 分支的
-`catalog/`、`schema/` 或站点构建脚本发生变化时，重新从 `catalog/providers.json` 生成并部署。
+站点没有后端，也没有任何密钥；它由**同一个仓库**的 `.github/workflows/pages.yml` 在每次 `main` 分支的
+`catalog/`、`schema/`、`scripts/`、`site/` 变化时，重新从 `catalog/providers.json` 生成并部署。
+没有 `gh-pages` 分支，也没有第二个仓库。
 
 ## 2. 维护流程
 
-1. 改 `catalog/providers.json`（或改 provider YAML 后运行 `ruby scripts/generate.rb <dir>`）。
-2. 运行 `ruby scripts/emit-catalog.rb`（或 `ruby scripts/build-site.rb`）。
-   它会把同一份目录同步到 TypeScript / Python / Rust 的内置副本，并重新生成 `site/catalog.json`、
-   `site/manifest.json`、`site/schemas/*.json`。
-3. 提交并推送到 `main`。GitHub Actions 会把 `site/` 部署到 Pages。
+**最简（只用 GitHub 网页也行）：**
 
-只需在仓库设置里做一次：**Settings → Pages → Build and deployment → Source: GitHub Actions**。
+1. 改 `catalog/providers.json`（或改 provider YAML 后运行 `ruby scripts/generate.rb <dir>`）。
+2. 提交并推送到 `main`。
+3. Actions 运行 `ruby scripts/emit-catalog.rb`，同步三语言内置副本、连接模板和 `site/`，把生成物
+   自动提交回 `main`（有变化时），再把 `site/` 部署到 Pages。
+
+本地等价流程是：`ruby scripts/emit-catalog.rb` → `git add -A` → commit → push。`emit-catalog.rb`
+是幂等的。
+
+只需在仓库设置里做一次（**已完成**）：**Settings → Pages → Build and deployment → Source: GitHub Actions**。
 
 `ruby scripts/build-site.rb` 只依赖标准库，也可以单独手动运行；`site/index.html` 是手写页面，
-不由脚本覆盖。
+不由脚本覆盖。完整的自动部署含义、触发条件和仓库/地址对照见
+[catalog-automation.md](catalog-automation.md)。
 
 ## 3. 应用端：拉取最新目录
 

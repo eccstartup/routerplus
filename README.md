@@ -89,16 +89,21 @@
 
 ## 静态目录服务（GitHub Pages）
 
-目录同时发布为纯静态服务：<https://eccstartup.github.io/routerplus/catalog.json>。应用启动时调用一次
+目录同时发布为纯静态服务：<https://eccstartup.github.io/routerplus/catalog.json>（本仓库的 GitHub Pages；账号级自定义域名会让它 301 到 <https://luyi.science/routerplus/catalog.json>）。应用启动时调用一次
 `refreshProviderCatalog()`（Python：`refresh_provider_catalog`，Rust：`refresh_provider_catalog`）
 即可用上最新目录；之后 `providers` / `getProvider` / `resolveConnection` / `findModels` / `listModels`
 自动读取新数据，**不用重装 routerplus**。加模型、改 `example_models`、改端点或加供应商，只更新目录
 JSON 并推送即可。
 
-- 站点由 `site/` 发布：`catalog.json`、`manifest.json`（统计 + `catalog_sha256`）、`schemas/` 和只读浏览页 `index.html`；
-- `.github/workflows/pages.yml` 在目录 / schema / 构建脚本变化时自动部署；一次性设置：仓库
-  **Settings → Pages → Build and deployment → Source: GitHub Actions**；
-- 维护者流程：改 `catalog/providers.json` → `ruby scripts/emit-catalog.rb` → push（脚本会同步三语言内置副本并重建 `site/`）；
+- **站点就在本仓库**：`site/` 是发布产物，`.github/workflows/pages.yml` 在**同一个仓库的 Actions** 里构建并部署到
+  `github-pages` environment；没有第二个站点仓库、也没有 `gh-pages` 分支。
+- 站点文件：`catalog.json`、`manifest.json`（统计 + `catalog_sha256`）、`schemas/` 和只读浏览页 `index.html`。
+- 一次性设置（已完成）：仓库 **Settings → Pages → Build and deployment → Source: GitHub Actions**。
+- 维护者流程（最简）：改 `catalog/providers.json` → commit / push 到 `main`。workflow 会运行
+  `ruby scripts/emit-catalog.rb`，自动同步三语言内置副本、连接模板和 `site/`，把有变化的生成物提交回
+  `main`，然后部署。也可以在本地先运行 `ruby scripts/emit-catalog.rb` 再 push。
+- **更新自动化与设计理念的完整说明见 [docs/catalog-automation.md](docs/catalog-automation.md)**（仓库/URL 对照、
+  触发条件、自动提交生成物、应用何时看到更新，以及为什么这样设计）。
 - 刷新顺序：本地缓存 TTL（默认 6 小时）→ 带 ETag 的条件请求（304 复用缓存）→ 旧缓存 →
   当前已安装 / 内置目录。默认永不因刷新失败抛错，返回的 `source` / `stale` / `error` 说明结果；
   `force: true` 跳过 TTL，`fallback: false` 把失败变成异常；
@@ -128,7 +133,8 @@ let info = refresh_provider_catalog(
 )?;
 ```
 
-完整说明（三语言 API、缓存字段、兼容性与信任边界）见 [docs/static-catalog.md](docs/static-catalog.md)。
+三语言 API、缓存字段、兼容性与信任边界见 [docs/static-catalog.md](docs/static-catalog.md)；
+**更新自动化与设计理念见 [docs/catalog-automation.md](docs/catalog-automation.md)**。
 
 ## 创建与修改配置文件
 
@@ -286,6 +292,7 @@ routerplus/
 ├── site/                               # GitHub Pages 静态目录站点（catalog.json / manifest.json / schemas / index.html）
 ├── .github/workflows/pages.yml         # 目录变化时自动部署 site/ 到 GitHub Pages
 ├── docs/static-catalog.md              # 静态目录服务：使用 / 发布 / 缓存 / 信任边界
+├── docs/catalog-automation.md          # 目录更新自动化、仓库/URL 对照、设计理念
 ├── testdata/cases.json                 # 三语言共享的连接/发现/解析一致性测试夹具
 ├── testdata/config-cases.json          # 三语言共享的配置格式测试夹具
 ├── testdata/connection-catalog-cases.json # 三语言共享的 Connection Catalog 测试夹具
