@@ -73,7 +73,7 @@ GitHub Pages 的 `*.github.io` 子域名绑定的是 **GitHub 账号/组织名**
 在 GitHub 网页或本地编辑器里修改 `catalog/providers.json`（例如加一个模型到某端点的
 `example_models`、加一个 provider、改某个端点的 `path`），提交到 `main` 即可。随后：
 
-1. `.github/workflows/pages.yml` 被 `catalog/**` 的 push 触发（也可以手动 **Run workflow**）；
+1. `.github/workflows/pages.yml` 被 `catalog/**` 的 push 触发；也有**每周一定时（Asia/Shanghai 03:00，GitHub cron 用 UTC 写作 `0 19 * * 0`）**和手动 **Run workflow**。
 2. workflow 运行 `ruby scripts/emit-catalog.rb`：
    - 规范化 `catalog/providers.json`；
    - 同步 `typescript/src/generated/catalog.ts`、`python/src/routerplus/catalog.json`、
@@ -83,6 +83,9 @@ GitHub Pages 的 `*.github.io` 子域名绑定的是 **GitHub 账号/组织名**
    （`github.token` 的 push 不会再触发新 workflow，所以不会循环）；
 4. workflow 上传 `site/` 为 Pages artifact，并部署到 `github-pages` environment；
 5. 应用下次调用 `refreshProviderCatalog()`（或启动时调用）即可看到新目录。
+
+> 定时触发与 push 触发执行的是同一条流水线：它重建当前仓库里的目录/生成物并部署，**本身不会抓取外部模型列表**。
+> 若需要定时真的改变模型列表，workflow 中必须有一个能更新 `catalog/providers.json` 的确定性脚本或数据源（不要指望 Actions 自动上网“研究”模型名）。
 
 站点同时发布 [`site/llms.txt`](../site/llms.txt)（线上 <https://luyi.science/routerplus/llms.txt>）：它按 llms.txt
 约定写给 LLM agent，说明目录文件、字段、调用边界和推荐用法；`site/index.html` 则在浏览器里展示服务、
