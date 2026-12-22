@@ -31,7 +31,7 @@ conn.model_discovery  # ModelDiscoveryTarget(url='https://api.deepseek.com/model
 
 ## 远程目录（静态 GitHub Pages）
 
-目录发布在 <https://eccstartup.github.io/routerplus/catalog.json>，应用启动时刷新一次即可，不需要在目录变化后重新安装本包：
+目录发布在 <https://luyi.science/routerplus/catalog.json>，应用启动时刷新一次即可，不需要在目录变化后重新安装本包：
 
 ```python
 from routerplus import refresh_provider_catalog, resolve_connection_from_config

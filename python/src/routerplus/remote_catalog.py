@@ -35,7 +35,7 @@ from .catalog import (
 from .errors import ModelConfigError
 
 #: The published catalog used when no explicit ``url`` is given.
-DEFAULT_CATALOG_URL = "https://eccstartup.github.io/routerplus/catalog.json"
+DEFAULT_CATALOG_URL = "https://luyi.science/routerplus/catalog.json"
 
 _CACHE_VERSION = 1
 _DEFAULT_TTL_SECONDS = 6 * 60 * 60

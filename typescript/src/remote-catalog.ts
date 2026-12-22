@@ -25,7 +25,7 @@ import { ModelConfigError } from './errors.js';
 import type { Provider } from './types.js';
 
 /** The published catalog used when no explicit `url` is given. */
-export const DEFAULT_CATALOG_URL = 'https://eccstartup.github.io/routerplus/catalog.json';
+export const DEFAULT_CATALOG_URL = 'https://luyi.science/routerplus/catalog.json';
 
 const CACHE_VERSION = 1;
 const DEFAULT_TTL_SECONDS = 6 * 60 * 60;

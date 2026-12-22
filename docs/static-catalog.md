@@ -17,14 +17,16 @@ routerplus 的供应商目录是**数据**，不是代码。这个仓库把它�
 
 | 文件 | 内容 |
 | --- | --- |
-| [`catalog.json`](https://eccstartup.github.io/routerplus/catalog.json) | 共享 snake_case 格式的 Provider Catalog（`schema_version: 1`，48 家供应商 / 331 个端点） |
-| [`manifest.json`](https://eccstartup.github.io/routerplus/manifest.json) | 供应商 / 端点 / family 统计、`catalog_sha256`、数据核对日期 |
+| [`catalog.json`](https://luyi.science/routerplus/catalog.json) | 共享 snake_case 格式的 Provider Catalog（`schema_version: 1`，48 家供应商 / 331 个端点） |
+| [`manifest.json`](https://luyi.science/routerplus/manifest.json) | 供应商 / 端点 / family 统计、`catalog_sha256`、数据核对日期 |
 | `schemas/*.json` | 四份 JSON Schema（provider preset/catalog、connection config/catalog） |
-| [`index.html`](https://eccstartup.github.io/routerplus/) | 一个只读的静态目录浏览器（用浏览器直接看也可以） |
+| [`index.html`](https://luyi.science/routerplus/) | 一个只读的静态目录浏览器（用浏览器直接看也可以） |
+| [`llms.txt`](https://luyi.science/routerplus/llms.txt) | 给 LLM agent 的机器可读服务说明：文件、字段、用法和边界（遵循 [llms.txt 约定](https://llmstxt.org/)） |
 
 默认目录地址（与 `DEFAULT_CATALOG_URL` 一致）：
 
 ```text
+https://luyi.science/routerplus/catalog.json   ← DEFAULT_CATALOG_URL / 当前实际地址
 https://eccstartup.github.io/routerplus/catalog.json
   → 301 → https://luyi.science/routerplus/catalog.json
 ```

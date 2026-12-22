@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="routerplus catalog instructions for LLM agents">
   <title>routerplus · 模型配置目录</title>
   <style>
     :root { color-scheme: light dark; --accent: #2563eb; --muted: #6b7280; --line: #d1d5db; --card: rgba(127,127,127,.08); }
@@ -41,6 +42,13 @@
     .models span { font-size: 12px; padding: 1px 7px; border-radius: 5px; background: var(--card); }
     footer { padding-bottom: 40px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 13px; color: var(--muted); }
     .noscript { padding: 20px; border: 1px dashed var(--line); border-radius: 10px; }
+    .usage { border: 1px solid var(--line); border-radius: 10px; padding: 0 16px 12px; margin: 8px 0 6px; }
+    .usage h2 { margin-top: 16px; }
+    .usage h3 { margin: 10px 0 4px; font-size: 14px; }
+    .usage ul { margin: 4px 0; padding-left: 20px; }
+    .usage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 0 26px; }
+    pre { margin: 6px 0; padding: 9px 12px; overflow-x: auto; border-radius: 8px; background: var(--card); font-size: 12px; }
+    pre code { font-size: 12px; }
   </style>
 </head>
 <body>
@@ -54,6 +62,28 @@
   </div>
 </header>
 <main>
+  <section class="usage" aria-labelledby="usage-title">
+    <h2 id="usage-title">如何使用这个服务</h2>
+    <div class="usage-grid">
+      <div>
+        <h3>给应用 / Agent</h3>
+        <ul>
+          <li><a href="llms.txt"><code>llms.txt</code></a> —— 给 LLM agent 的机器可读说明（从这里开始）</li>
+          <li><a href="catalog.json"><code>catalog.json</code></a> —— 完整供应商 / 端点 / 示例模型目录（JSON）</li>
+          <li><a href="manifest.json"><code>manifest.json</code></a> —— 数量、family 统计、SHA-256</li>
+          <li><a href="schemas/provider-preset.schema.json">JSON Schema</a> —— 字段定义与校验</li>
+        </ul>
+        <pre><code id="curl-command">curl -s &lt;catalog-url&gt;</code></pre>
+      </div>
+      <div>
+        <h3>用 routerplus 库（TS / Python / Rust）</h3>
+        <pre><code>await refreshProviderCatalog({
+  cacheFile: './.routerplus/catalog.json',
+});</code></pre>
+        <p class="muted">启动时刷新一次，之后 <code>resolveConnection</code> / <code>findModels</code> / <code>listModels</code> 自动使用最新目录。它只读配置；模型调用直连供应商。</p>
+      </div>
+    </div>
+  </section>
   <div class="toolbar">
     <input id="search" type="search" placeholder="搜索供应商、模型、端点…" autocomplete="off" aria-label="搜索目录">
     <span class="muted" id="count"></span>
@@ -62,7 +92,7 @@
   <noscript><p class="noscript">浏览器需要启用 JavaScript 才能渲染目录。也可以直接读取 <a href="catalog.json">catalog.json</a> 和 <a href="manifest.json">manifest.json</a>。</p></noscript>
 </main>
 <footer>
-  <p>数据来源：<code>catalog/providers.json</code> · <a href="manifest.json">manifest.json</a> · <a href="schemas/provider-preset.schema.json">JSON Schema</a> · <a href="https://github.com/eccstartup/routerplus">GitHub 仓库</a> · <a href="https://github.com/eccstartup/routerplus/blob/main/docs/catalog-automation.md">更新自动化与设计</a></p>
+  <p>数据来源：<code>catalog/providers.json</code> · <a href="manifest.json">manifest.json</a> · <a href="llms.txt">llms.txt</a> · <a href="schemas/provider-preset.schema.json">JSON Schema</a> · <a href="https://github.com/eccstartup/routerplus">GitHub 仓库</a> · <a href="https://github.com/eccstartup/routerplus/blob/main/docs/catalog-automation.md">更新自动化与设计</a></p>
   <p id="footer-meta"></p>
 </footer>
 <script>
@@ -173,7 +203,9 @@
     }
   }
 
-  document.getElementById('catalog-url').textContent = new URL('catalog.json', window.location.href).href;
+  var catalogUrl = new URL('catalog.json', window.location.href).href;
+  document.getElementById('catalog-url').textContent = catalogUrl;
+  document.getElementById('curl-command').textContent = 'curl -s ' + catalogUrl;
   searchEl.addEventListener('input', function () { state.query = searchEl.value; render(); });
 
   Promise.all([

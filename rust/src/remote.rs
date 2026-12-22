@@ -23,7 +23,7 @@ use crate::error::ModelConfigError;
 use crate::model::HeaderMap;
 
 /// The published catalog used when no explicit `url` is given.
-pub const DEFAULT_CATALOG_URL: &str = "https://eccstartup.github.io/routerplus/catalog.json";
+pub const DEFAULT_CATALOG_URL: &str = "https://luyi.science/routerplus/catalog.json";
 
 const CACHE_VERSION: u64 = 1;
 const DEFAULT_TTL_SECONDS: u64 = 6 * 60 * 60;

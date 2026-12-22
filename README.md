@@ -89,7 +89,7 @@
 
 ## 静态目录服务（GitHub Pages）
 
-目录同时发布为纯静态服务：<https://eccstartup.github.io/routerplus/catalog.json>（本仓库的 GitHub Pages；账号级自定义域名会让它 301 到 <https://luyi.science/routerplus/catalog.json>）。应用启动时调用一次
+目录同时发布为纯静态服务：<https://luyi.science/routerplus/catalog.json>（本仓库 GitHub Pages 的当前实际地址；`eccstartup.github.io/routerplus` 这个 github.io 别名会 301 到这里，因为账号级 Pages 配置了自定义域名 `luyi.science`）。应用启动时调用一次
 `refreshProviderCatalog()`（Python：`refresh_provider_catalog`，Rust：`refresh_provider_catalog`）
 即可用上最新目录；之后 `providers` / `getProvider` / `resolveConnection` / `findModels` / `listModels`
 自动读取新数据，**不用重装 routerplus**。加模型、改 `example_models`、改端点或加供应商，只更新目录
@@ -97,7 +97,7 @@ JSON 并推送即可。
 
 - **站点就在本仓库**：`site/` 是发布产物，`.github/workflows/pages.yml` 在**同一个仓库的 Actions** 里构建并部署到
   `github-pages` environment；没有第二个站点仓库、也没有 `gh-pages` 分支。
-- 站点文件：`catalog.json`、`manifest.json`（统计 + `catalog_sha256`）、`schemas/` 和只读浏览页 `index.html`。
+- 站点文件：`catalog.json`、`manifest.json`（统计 + `catalog_sha256`）、`schemas/`、只读浏览页 `index.html`，以及给 LLM agent 的机器可读说明 `llms.txt`。
 - 一次性设置（已完成）：仓库 **Settings → Pages → Build and deployment → Source: GitHub Actions**。
 - 维护者流程（最简）：改 `catalog/providers.json` → commit / push 到 `main`。workflow 会运行
   `ruby scripts/emit-catalog.rb`，自动同步三语言内置副本、连接模板和 `site/`，把有变化的生成物提交回

@@ -211,3 +211,12 @@ test('the checked-in site catalog and manifest match the canonical catalog', () 
     bundledCatalog.providers.reduce((sum: number, provider: { endpoints: unknown[] }) => sum + provider.endpoints.length, 0),
   );
 });
+
+test('the static site exposes llms.txt and links to it from the index', () => {
+  const llms = readFileSync(fileURLToPath(new URL('../../../site/llms.txt', import.meta.url)), 'utf8');
+  assert.match(llms, /catalog\.json/);
+  assert.match(llms, /schema_version/);
+  const html = readFileSync(fileURLToPath(new URL('../../../site/index.html', import.meta.url)), 'utf8');
+  assert.match(html, /href="llms\.txt"/);
+  assert.match(html, /refreshProviderCatalog/);
+});

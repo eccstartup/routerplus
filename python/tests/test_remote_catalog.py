@@ -158,7 +158,7 @@ class RemoteCatalogTest(unittest.TestCase):
         self.assertEqual(get_provider("deepseek").display_name.en, "DeepSeek")
 
     def test_default_url_is_the_pages_catalog(self):
-        self.assertEqual(DEFAULT_CATALOG_URL, "https://eccstartup.github.io/routerplus/catalog.json")
+        self.assertEqual(DEFAULT_CATALOG_URL, "https://luyi.science/routerplus/catalog.json")
 
 
 if __name__ == "__main__":

@@ -35,8 +35,8 @@ https://eccstartup.github.io/routerplus/catalog.json
   → 301 → https://luyi.science/routerplus/catalog.json   （200）
 ```
 
-当前 routerplus 三语言默认 `DEFAULT_CATALOG_URL` 用的是
-`https://eccstartup.github.io/routerplus/catalog.json`，HTTP 客户端跟随 301 即可取到目录。
+当前 routerplus 三语言默认 `DEFAULT_CATALOG_URL` 直接使用实际地址
+`https://luyi.science/routerplus/catalog.json`，不再依赖 github.io 的 301。
 
 ### 为什么还不能用 `routerplus.github.io`
 
@@ -83,6 +83,10 @@ GitHub Pages 的 `*.github.io` 子域名绑定的是 **GitHub 账号/组织名**
    （`github.token` 的 push 不会再触发新 workflow，所以不会循环）；
 4. workflow 上传 `site/` 为 Pages artifact，并部署到 `github-pages` environment；
 5. 应用下次调用 `refreshProviderCatalog()`（或启动时调用）即可看到新目录。
+
+站点同时发布 [`site/llms.txt`](../site/llms.txt)（线上 <https://luyi.science/routerplus/llms.txt>）：它按 llms.txt
+约定写给 LLM agent，说明目录文件、字段、调用边界和推荐用法；`site/index.html` 则在浏览器里展示服务、
+`llms.txt` 链接、目录搜索和每个 provider / endpoint / 示例模型。
 
 **手不要动这些生成物**：`site/catalog.json`、`site/manifest.json`、`site/schemas/`、
 `typescript/src/generated/catalog.ts`、`python/src/routerplus/catalog.json`、`rust/data/catalog.json`、
