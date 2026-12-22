@@ -26,7 +26,7 @@ mod tests {
     #[test]
     fn template_entries_have_no_model_or_key() {
         let template = list_connection_catalog_template();
-        assert_eq!(template.len(), 60);
+        assert_eq!(template.len(), 331);
         for entry in template {
             assert_eq!(entry.api_key, "");
             assert!(entry.params.is_empty());

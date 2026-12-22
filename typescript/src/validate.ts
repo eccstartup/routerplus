@@ -3,7 +3,25 @@ import { placeholders, RESERVED_API_KEY, RESERVED_MODEL } from './template.js';
 import type { Provider } from './types.js';
 
 const AUTH_TYPE_SET = new Set<string>(AUTH_TYPES);
-const ENDPOINT_PROTOCOLS = new Set(['messages', 'systemone']);
+const ENDPOINT_PROTOCOLS = new Set(['messages', 'systemone', 'other']);
+const ENDPOINT_FAMILIES = new Set([
+  'chat',
+  'realtime',
+  'speech_to_text',
+  'speech_translation',
+  'text_to_speech',
+  'embeddings',
+  'rerank',
+  'image_generation',
+  'image_edit',
+  'video_generation',
+  'music_generation',
+  'moderation',
+  'ocr',
+  '3d_generation',
+  'other',
+]);
+const ENDPOINT_TRANSPORTS = new Set(['http', 'websocket']);
 const SYSTEMONE_WIRES = new Set(['standard', 'cloudflare_run']);
 const ENVELOPES = new Set(['openai', 'gemini', 'cloudflare']);
 const BALANCE_PARSERS = new Set(['deepseek', 'openrouter', 'json']);
@@ -54,7 +72,12 @@ export function validateProvider(provider: Provider): string[] {
   if (!provider.endpoints || provider.endpoints.length === 0) fail('endpoints must contain at least one endpoint');
   if (!AUTH_TYPE_SET.has(provider.auth.type)) fail(`invalid auth.type "${provider.auth.type}"`);
   if (!provider.auth.headerName) fail('auth.header_name must be non-empty');
-  if (provider.auth.headerFormat !== 'raw' && provider.auth.headerFormat !== 'bearer') {
+  if (
+    provider.auth.headerFormat !== 'raw' &&
+    provider.auth.headerFormat !== 'bearer' &&
+    provider.auth.headerFormat !== 'token' &&
+    provider.auth.headerFormat !== 'key'
+  ) {
     fail(`invalid auth.header_format "${provider.auth.headerFormat}"`);
   }
 
@@ -66,6 +89,18 @@ export function validateProvider(provider: Provider): string[] {
     endpointIds.add(e.id);
     if (!ENDPOINT_PROTOCOLS.has(e.protocol)) fail(`endpoint "${e.id}": invalid protocol "${e.protocol}"`);
     if (!SYSTEMONE_WIRES.has(e.systemoneWire)) fail(`endpoint "${e.id}": invalid systemone_wire "${e.systemoneWire}"`);
+    if (!ENDPOINT_FAMILIES.has(e.family)) fail(`endpoint "${e.id}": invalid family "${e.family}"`);
+    if (!ENDPOINT_TRANSPORTS.has(e.transport)) fail(`endpoint "${e.id}": invalid transport "${e.transport}"`);
+    if (e.family !== 'chat' && (e.apiStyle === null || e.apiStyle.trim() === '')) {
+      fail(`endpoint "${e.id}": non-chat family "${e.family}" requires api_style`);
+    }
+    if (e.protocol === 'other' && (e.apiStyle === null || e.apiStyle.trim() === '')) {
+      fail(`endpoint "${e.id}": protocol other requires api_style`);
+    }
+    if (e.auth !== null) {
+      if (!AUTH_TYPE_SET.has(e.auth.type)) fail(`endpoint "${e.id}": invalid auth.type "${e.auth.type}"`);
+      if (!e.auth.headerName) fail(`endpoint "${e.id}": auth.header_name must be non-empty`);
+    }
   }
   if (provider.defaultEndpoint !== null && !endpointIds.has(provider.defaultEndpoint)) {
     fail(`default_endpoint "${provider.defaultEndpoint}" is not one of endpoints[].id`);
@@ -101,15 +136,24 @@ export function validateProvider(provider: Provider): string[] {
     }
   };
   for (const e of provider.endpoints) {
-    if (e.protocol === 'systemone' && provider.auth.type !== 'api_key') {
+    const endpointAuth = e.auth ?? provider.auth;
+    if (e.protocol === 'systemone' && endpointAuth.type !== 'api_key') {
       fail(`endpoint "${e.id}": protocol systemone is only allowed when auth.type = api_key`);
     }
     if (e.systemoneWire !== 'standard' && e.protocol !== 'systemone') {
       fail(`endpoint "${e.id}": systemone_wire is only allowed on protocol: systemone endpoints`);
     }
-    check(`endpoint "${e.id}" base_url`, e.baseUrl);
-    const fillsModel = e.protocol === 'systemone' || provider.auth.type === 'gemini_api_key' || provider.auth.type === 'gemini_interactions_api_key';
-    check(`endpoint "${e.id}" messages_path`, e.messagesPath, fillsModel ? RESERVED_MODEL : undefined);
+    // Any endpoint may place `{model}` or `{api_key}` in its path/base_url.
+    for (const name of placeholders(e.baseUrl)) {
+      if (name !== RESERVED_API_KEY && !declared.has(name)) {
+        fail(`endpoint "${e.id}" base_url: placeholder {${name}} is not declared in url_params or is not allowed here`);
+      }
+    }
+    for (const name of placeholders(e.path)) {
+      if (name !== RESERVED_MODEL && name !== RESERVED_API_KEY && !declared.has(name)) {
+        fail(`endpoint "${e.id}" path: placeholder {${name}} is not declared in url_params or is not allowed here`);
+      }
+    }
     for (const [k, v] of Object.entries(e.headers)) check(`endpoint "${e.id}" header ${k}`, v, RESERVED_API_KEY);
   }
   for (const [k, v] of Object.entries(provider.requiredHeaders)) check(`required_headers ${k}`, v, RESERVED_API_KEY);

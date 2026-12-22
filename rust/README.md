@@ -1,6 +1,6 @@
 # routerplus (Rust)
 
-LLM 供应商接入配置库（Rust 版）。内置 28 个供应商、60 个端点的连接配置，与 TypeScript / Python 版共享同一份 snake_case 配置格式、JSON Schema 与测试夹具。
+LLM 供应商接入配置库（Rust 版）。内置 48 个供应商、331 个端点的连接配置，与 TypeScript / Python 版共享同一份 snake_case 配置格式、JSON Schema 与测试夹具。
 
 - 核心依赖：`serde`、`serde_json`、`regex`
 - 默认启用 `http` feature（依赖 `ureq`），提供 `list_models` / `fetch_models`；设置 `default-features = false` 可得到纯解析核心
@@ -29,6 +29,31 @@ fn main() -> Result<(), routerplus::ModelConfigError> {
     Ok(())
 }
 ```
+
+## 远程目录（静态 GitHub Pages）
+
+目录发布在 <https://eccstartup.github.io/routerplus/catalog.json>，应用启动时刷新一次即可，不需要在目录变化后重新编译本 crate：
+
+```rust
+use routerplus::{refresh_provider_catalog, RefreshCatalogOptions};
+
+let info = refresh_provider_catalog(
+    &RefreshCatalogOptions::new().with_cache_path(".routerplus/catalog.json"),
+)?;
+println!("{} {} {:?}", info.source.as_str(), info.stale, info.revision);
+```
+
+默认顺序：6 小时 TTL 的本地缓存 → 带 ETag 的条件请求（304 复用缓存）→ 旧缓存 → 当前内置 / 已安装目录。
+默认刷新失败不返回错误，用 `info.source` / `info.stale` / `info.error` 判断；`with_force(true)` 跳过 TTL，
+`with_fallback(false)` 让失败返回错误，`with_url` / `with_ttl_seconds` 可覆盖行为。
+`install_provider_catalog(json)` 可手动安装自己的目录，`catalog_snapshot()` 查看当前状态，
+`reset_provider_catalog()` 回到内置快照。`refresh_provider_catalog` 需要默认的 `http` feature；
+关闭后可用 `refresh_provider_catalog_with(options, fetch)` 注入传输层。完整说明见
+[docs/static-catalog.md](../docs/static-catalog.md)。
+
+非 chat HTTP 端点用 `call_endpoint` 发送 family 自己的 JSON / multipart / 二进制 body 并返回原始
+`bytes` / `text()` / `json()`；`call_model` 仅用于 chat 7 种协议。WebSocket 端点由应用使用
+`Connection.url` / `Connection.headers` 自行连接。详见 [docs/calling-models.md](../docs/calling-models.md#10-非-chat-endpoint通用-callendpoint)。
 
 ## 共享配置格式
 
@@ -79,7 +104,7 @@ let connections = parse_connection_catalog(r#"{
 let catalog_conn = resolve_connection_from_catalog(&connections, "deepseek-personal", Some("deepseek-v4-pro"))?;
 let catalog_models = routerplus::list_models_from_catalog(&connections, "deepseek-personal")?;
 connection_catalog_to_value(&connections);
-let template = list_connection_catalog_template(); // 内置 60 条 provider × endpoint 空 Key 模板
+let template = list_connection_catalog_template(); // 内置 331 条 provider × endpoint 空 Key 模板
 ```
 
 也可以不用 JSON，直接用 builder 构造同一份 `ConnectionConfig`：

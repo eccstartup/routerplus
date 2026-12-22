@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from types import MappingProxyType
 from typing import Dict, List, Mapping, Optional, Tuple
+from urllib.parse import quote
 
 from .catalog import require_provider
 from .errors import ModelConfigError
@@ -26,6 +27,9 @@ AUTH_TYPES: Tuple[str, ...] = (
     "openai_responses_api_key",
     "openai_chat_completions_api_key",
     "gemini_interactions_api_key",
+    "bearer",
+    "header",
+    "query",
 )
 
 _OAUTH_AUTH_TYPES = ("chatgpt_oauth", "kiro_oauth")
@@ -34,11 +38,19 @@ _GEMINI_AUTH_TYPES = ("gemini_api_key", "gemini_interactions_api_key")
 
 def auth_header_value(auth: Auth, api_key: str) -> str:
     """Format an API key according to the provider's ``auth.header_format``."""
-    return "Bearer %s" % api_key if auth.header_format == "bearer" else api_key
+    if auth.header_format == "bearer":
+        return "Bearer %s" % api_key
+    if auth.header_format == "token":
+        return "Token %s" % api_key
+    if auth.header_format == "key":
+        return "Key %s" % api_key
+    return api_key
 
 
-def api_style_for(auth_type: str, protocol: str = "messages") -> str:
+def api_style_for(auth_type: str, protocol: str = "messages", explicit: Optional[str] = None) -> str:
     """Protocol family a caller must speak for this upstream."""
+    if explicit:
+        return explicit
     if protocol == "systemone":
         return "systemone"
     if auth_type == "api_key":
@@ -53,7 +65,25 @@ def api_style_for(auth_type: str, protocol: str = "messages") -> str:
         return "gemini_interactions"
     if auth_type == "kiro_oauth":
         return "kiro_codewhisperer"
+    if auth_type in ("bearer", "header", "query"):
+        return "other"
     raise ValueError("unknown auth type: %r" % (auth_type,))
+
+
+def with_query_auth(url: str, auth: Auth, api_key: str) -> str:
+    """Append a ``query``-authenticated key to a URL. Other auth types are untouched."""
+    if auth.type != "query":
+        return url
+    pair = "%s=%s" % (
+        quote(auth.header_name, safe=""),
+        quote(api_key, safe=""),
+    )
+    if "#" in url:
+        base, hash_part = url.split("#", 1)
+        hash_part = "#" + hash_part
+    else:
+        base, hash_part = url, ""
+    return "%s%s%s%s" % (base, "&" if "?" in base else "?", pair, hash_part)
 
 
 def default_models_path(auth_type: str) -> str:
@@ -95,10 +125,12 @@ def _build_model_discovery(
     base_headers: Mapping[str, str],
     resolved_params: Mapping[str, str],
     example_models: Tuple[str, ...],
+    auth: Auth,
+    api_key: str,
 ) -> Optional[ModelDiscoveryTarget]:
     # OAuth providers (ChatGPT subscription, Kiro) discover models through their
     # own OAuth flows; the generic base_url + path rule does not apply to them.
-    if provider.auth.type in _OAUTH_AUTH_TYPES:
+    if auth.type in _OAUTH_AUTH_TYPES:
         return None
     md = provider.model_discovery
     if not md.enabled:
@@ -108,13 +140,14 @@ def _build_model_discovery(
         url = resolve_template(md.url, resolved_params)
     else:
         trimmed_path = md.path.strip()
-        path = default_models_path(provider.auth.type) if trimmed_path == "" else trimmed_path
+        path = default_models_path(auth.type) if trimmed_path == "" else trimmed_path
         url = join_base_path(base_url, path)
+    url = with_query_auth(url, auth, api_key)
 
     return ModelDiscoveryTarget(
         url=url,
         headers=MappingProxyType(dict(base_headers)),
-        envelope=resolve_models_envelope(provider.auth.type, md.envelope),
+        envelope=resolve_models_envelope(auth.type, md.envelope),
         cache_ttl_hours=md.cache_ttl_hours,
         example_models=example_models,
     )
@@ -155,6 +188,7 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
         endpoint = provider.endpoints[0]
     if endpoint is None:
         raise ModelConfigError("INVALID_PROVIDER", 'Provider "%s" has no usable endpoint' % provider.id)
+    auth = endpoint.auth if endpoint.auth is not None else provider.auth
 
     api_key = options.api_key
     if not isinstance(api_key, str) or api_key.strip() == "":
@@ -192,8 +226,8 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
         resolved_params[param_id] = value
 
     # 2. Resolve the endpoint URLs (url_params first, then the {model} placeholder).
-    base_url = resolve_template(endpoint.base_url, resolved_params)
-    messages_path = resolve_template(endpoint.messages_path, resolved_params)
+    base_url = fill_api_key(resolve_template(endpoint.base_url, resolved_params), api_key)
+    messages_path = fill_api_key(resolve_template(endpoint.messages_path, resolved_params), api_key)
     if "{model}" in messages_path:
         if options.model is None or options.model == "":
             if not allow_unfilled_model:
@@ -204,7 +238,7 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
                 )
         else:
             messages_path = fill_model(messages_path, options.model)
-    url = join_base_path(base_url, messages_path)
+    url = with_query_auth(join_base_path(base_url, messages_path), auth, api_key)
 
     # 3. Build outbound headers: provider headers < endpoint headers < extra headers < auth header.
     base_headers: Dict[str, str] = {}
@@ -222,7 +256,8 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
         )
     for name, value in (options.extra_headers or {}).items():
         _set_header(base_headers, name, fill_api_key(value, api_key))
-    _set_header(base_headers, provider.auth.header_name, auth_header_value(provider.auth, api_key))
+    if auth.type != "query":
+        _set_header(base_headers, auth.header_name, auth_header_value(auth, api_key))
 
     headers: Dict[str, str] = dict(base_headers)
     _set_header(headers, "content-type", "application/json")
@@ -232,8 +267,14 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
         example_models = tuple(endpoint.example_models)
     else:
         example_models = tuple(provider.model_discovery.example_models)
-    model_discovery = _build_model_discovery(
-        provider, base_url, base_headers, resolved_params, example_models
+    # The generic model-list endpoints are chat-model lists; non-chat families
+    # rely on their curated ``example_models`` until family-specific discovery lands.
+    model_discovery = (
+        _build_model_discovery(
+            provider, base_url, base_headers, resolved_params, example_models, auth, api_key
+        )
+        if endpoint.family == "chat"
+        else None
     )
 
     return Connection(
@@ -242,14 +283,17 @@ def _resolve_connection_impl(options: ResolveOptions, allow_unfilled_model: bool
         provider=provider,
         endpoint_id=endpoint.id,
         endpoint=endpoint,
-        auth_type=provider.auth.type,
-        api_style=api_style_for(provider.auth.type, endpoint.protocol),
+        family=endpoint.family,
+        transport=endpoint.transport,
+        auth_type=auth.type,
+        api_style=api_style_for(auth.type, endpoint.protocol, endpoint.api_style),
         protocol=endpoint.protocol,
         systemone_wire=endpoint.systemone_wire,
         api_key=api_key,
         model=options.model,
         params=MappingProxyType(dict(resolved_params)),
         base_url=base_url,
+        path=messages_path,
         messages_path=messages_path,
         url=url,
         headers=MappingProxyType(headers),

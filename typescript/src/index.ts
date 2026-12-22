@@ -8,7 +8,20 @@ export {
   normalizeProviderId,
   localizedText,
   findModels,
+  catalogSnapshot,
+  installProviderCatalog,
+  resetProviderCatalog,
+  type CatalogSource,
+  type CatalogSnapshot,
+  type CatalogInstallMeta,
 } from './catalog.js';
+export {
+  DEFAULT_CATALOG_URL,
+  refreshProviderCatalog,
+  type CatalogFetchLike,
+  type CatalogFetchResponseLike,
+  type RefreshProviderCatalogOptions,
+} from './remote-catalog.js';
 export {
   RESERVED_MODEL,
   RESERVED_API_KEY,
@@ -97,3 +110,11 @@ export {
   streamModelFromConfig,
   callSystemOneFromConfig,
 } from './call.js';
+export {
+  callEndpoint,
+  type EndpointRequest,
+  type EndpointResponse,
+  type EndpointCallOptions,
+  type EndpointFetchLike,
+  type EndpointFetchResponseLike,
+} from './endpoint-call.js';

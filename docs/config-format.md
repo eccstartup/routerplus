@@ -60,14 +60,20 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
       "id": "paygo",
       "label": { "en": "Pay as you go", "zh": "按量付费" },
       "description": { "en": "Global endpoint", "zh": "全球端点" },
+      "family": "chat",
+      "transport": "http",
       "base_url": "https://{tenant}.acme.example",
-      "messages_path": "/v1/messages",
+      "path": "/v1/messages",
       "region": "global",
       "billing": "pay_as_you_go",
       "protocol": "messages",
+      "api_style": null,
+      "auth": null,
       "example_models": ["acme-large", "acme-small"],
       "headers": {},
-      "systemone_wire": "standard"
+      "systemone_wire": "standard",
+      "source_url": "https://acme.example/docs/messages",
+      "verified_at": "2026-12-22"
     }
   ],
   "default_endpoint": "paygo",
@@ -136,22 +142,28 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 | `id` | 是 | – | 端点标识 |
 | `label` | 否 | 空本地化文本 | 本地化显示名，配置页面用于端点选择 |
 | `description` | 否 | `null` | 本地化端点说明 |
+| `family` | 否 | `"chat"` | 模型 API family：`chat` / `realtime` / `speech_to_text` / `speech_translation` / `text_to_speech` / `embeddings` / `rerank` / `image_generation` / `image_edit` / `video_generation` / `music_generation` / `moderation` / `ocr` / `3d_generation` / `other` |
+| `transport` | 否 | `"http"` | `http` / `websocket`（WebSocket 端点的 `base_url` 使用 `wss://`） |
 | `base_url` | 是 | – | 基础地址，可包含 `{url_param}` 占位符 |
-| `messages_path` | 是 | – | 消息路径，可包含 `{url_param}` / `{model}` 占位符 |
+| `path` | 是（兼容别名 `messages_path`） | – | 通用请求路径，可包含 `{url_param}` / `{model}` 占位符和查询串模板（如 `/v1/realtime?model={model}`）。序列化规范输出 `path`，输入仍接受旧的 `messages_path`；两者同时出现时值必须一致 |
 | `region` | 否 | `null` | 区域标识 |
 | `billing` | 否 | `null` | 计费方式标识 |
-| `protocol` | 否 | `"messages"` | `messages` / `systemone` |
+| `protocol` | 否 | `"messages"` | 对话协议：`messages` / `systemone`；非对话 family 填 `other` |
+| `api_style` | 否 | `null` | 非对话 family 的具体调用形状（如 `openai_realtime`、`openai_embeddings`），会作为 `Connection.apiStyle` 暴露；非 `chat` family 必填 |
+| `auth` | 否 | `null` | 端点级认证覆盖，结构同顶层 `auth`；`null` 时沿用供应商级认证（例如 Azure Speech 与 Azure OpenAI 用不同认证头） |
 | `example_models` | 否 | `[]` | 推荐模型名，配置页面可用于模型下拉提示 |
 | `headers` | 否 | `{}` | 端点级请求头 |
 | `systemone_wire` | 否 | `"standard"` | `standard` / `cloudflare_run` |
+| `source_url` | 否 | `null` | 该端点配置核对时依据的官方文档链接 |
+| `verified_at` | 否 | `null` | 核对日期（`YYYY-MM-DD`） |
 
 #### `auth`
 
 | 字段 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `type` | 是 | – | `api_key` / `chatgpt_oauth` / `kiro_oauth` / `gemini_api_key` / `openai_responses_api_key` / `openai_chat_completions_api_key` / `gemini_interactions_api_key` |
-| `header_name` | 是 | – | 认证头名称 |
-| `header_format` | 否 | `"raw"` | `raw`（直接填密钥）或 `bearer`（`Bearer <key>`） |
+| `type` | 是 | – | 对话协议绑定类型 `api_key` / `chatgpt_oauth` / `kiro_oauth` / `gemini_api_key` / `openai_responses_api_key` / `openai_chat_completions_api_key` / `gemini_interactions_api_key`；通用认证 `bearer`（`Authorization: Bearer <key>`）/ `header`（自定义头原样发送）/ `query`（把 `header_name` 作为查询参数名附加到 URL） |
+| `header_name` | 是 | – | 认证头名称；`type: "query"` 时是查询参数名 |
+| `header_format` | 否 | `"raw"` | `raw`（直接填密钥）/ `bearer`（`Bearer <key>`）/ `token`（`Token <key>`）/ `key`（`Key <key>`） |
 
 #### `model_discovery`
 
@@ -222,7 +234,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 | `provider` | 是 | – | 内置供应商 id 字符串，或一个完整的 Provider Preset 对象 |
 | `api_key` | 是 | – | API Key（OAuth 供应商为访问令牌）。允许为空字符串通过解析，但解析连接时返回 `MISSING_API_KEY` |
 | `endpoint` | 否 | `null` | 端点 id；缺省时使用 `default_endpoint`，再回退到第一个端点 |
-| `model` | 否 | `null` | 模型 id；所选端点的 `messages_path` 包含 `{model}` 时必填 |
+| `model` | 否 | `null` | 模型 id；所选端点的 `path`（或别名 `messages_path`）包含 `{model}` 时必填 |
 | `params` | 否 | `{}` | `url_params` 的值，键值均为字符串 |
 | `extra_headers` | 否 | `{}` | 额外请求头，支持 `{api_key}` 与 `{url_param}` 占位符，键值均为字符串 |
 
@@ -253,9 +265,10 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 
 #### 解析连接时的规则
 
-- 只会校验**所选端点实际引用**的 `url_params`：扫描 `endpoint.base_url`、`messages_path`、端点 `headers`、`required_headers` 与 `model_discovery.url`。未被引用的声明参数会被忽略。
+- 只会校验**所选端点实际引用**的 `url_params`：扫描 `endpoint.base_url`、`path`（`messages_path` 别名）、端点 `headers`、`required_headers` 与 `model_discovery.url`。未被引用的声明参数会被忽略。
 - URL 参数会先 `trim()`，再按 `pattern` 校验；缺少参数报 `MISSING_PARAM`，不匹配报 `INVALID_PARAM`。
-- 请求头合并优先级（从低到高，大小写不敏感）：`required_headers` → `endpoint.headers` → `extra_headers` → `auth.header_name`。认证头永远最高优先级；消息请求最后附加 `content-type: application/json`。
+- 请求头合并优先级（从低到高，大小写不敏感）：`required_headers` → `endpoint.headers` → `extra_headers` → 生效的认证头（端点 `auth` 优先于供应商 `auth`）。认证头永远最高优先级；消息请求最后附加 `content-type: application/json`。`type: "query"` 的认证不会写请求头，而是把 `header_name` 作为查询参数附加到解析后的 URL（连接结果和模型发现 URL 都会带）。
+- 非 `chat` family 的端点同样能解析出 `base_url` / `path` / `headers` / 认证与 `Connection.apiStyle`（来自端点 `api_style`）、`Connection.family`、`Connection.transport`；`callModel` / `streamModel` 只处理 chat 的 7 种对话协议，对非 chat 端点会抛 `UNSUPPORTED_API_STYLE`。非 chat HTTP 端点用通用的 `callEndpoint` 发送（自带 family 载荷，库返回原始 JSON/二进制响应），WebSocket 端点用 `Connection.url` / `Connection.headers` 自行连接；详见 [calling-models.md](calling-models.md#10-非-chat-endpoint通用-callendpoint)。
 
 ### 1.4 连接目录（Connection Catalog）
 
@@ -317,7 +330,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 
 #### 内置常用模板
 
-routerplus 内置一份 Connection Catalog 模板（`catalog/connection-template.json` 及各语言包内的同一份数据），由内置 `catalog/providers.json` 生成：28 家 provider、60 个 endpoint，每个 endpoint 一条模板：
+routerplus 内置一份 Connection Catalog 模板（`catalog/connection-template.json` 及各语言包内的同一份数据），由内置 `catalog/providers.json` 生成：48 家 provider、331 个 endpoint，每个 endpoint 一条模板：
 
 ```json
 {
@@ -476,7 +489,7 @@ let models = list_models_from_config(&config)?;
    - 选项说明：`endpoint.description`、`region`、`billing`
    - 默认选中：`default_endpoint`，为空时第一个端点
    - 模型提示：合并 `endpoint.example_models` 与 `model_discovery.example_models`，作为 `model` 输入框的 `datalist`/建议项
-3. **模型**：如果所选端点的 `messages_path` 包含 `{model}`，则模型必填；否则可选。
+3. **模型**：如果所选端点的 `path`（或 `messages_path` 别名）包含 `{model}`，则模型必填；否则可选。
 4. **URL 参数**：遍历供应商的 `url_params`，只渲染**所选端点实际引用**的参数（可以用库的 `paramsUsed(provider, endpoint)` / `params_used` 辅助函数判断）：
    - 输入框标签：`label`，占位符：`placeholder`
    - 前端可用 `pattern` 做即时校验，再在提交前调用库的解析函数做最终校验

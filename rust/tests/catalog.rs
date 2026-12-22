@@ -9,15 +9,15 @@ use routerplus::{
 };
 
 #[test]
-fn catalog_contains_28_providers_and_60_endpoints() {
-    assert_eq!(providers().len(), 28);
+fn catalog_contains_48_providers_and_331_endpoints() {
+    assert_eq!(providers().len(), 48);
     assert_eq!(
         providers().iter().map(|p| p.endpoints.len()).sum::<usize>(),
-        60
+        331
     );
     let ids = provider_ids();
     let unique: HashSet<&str> = ids.iter().copied().collect();
-    assert_eq!(unique.len(), 28);
+    assert_eq!(unique.len(), 48);
     let mut sorted = ids.clone();
     sorted.sort();
     assert_eq!(ids, sorted);
@@ -151,7 +151,19 @@ fn auth_header_formatting_and_api_style_mapping() {
     let openai = require_provider("openai").unwrap();
     assert_eq!(auth_header_value(&anthropic.auth, "k"), "k");
     assert_eq!(auth_header_value(&openai.auth, "k"), "Bearer k");
-    assert_eq!(AuthType::ALL.len(), 7);
+    assert_eq!(AuthType::ALL.len(), 10);
+    let token_auth = routerplus::Auth {
+        auth_type: AuthType::Header,
+        header_name: "Authorization".to_string(),
+        header_format: routerplus::AuthHeaderFormat::Token,
+    };
+    assert_eq!(auth_header_value(&token_auth, "k"), "Token k");
+    let key_auth = routerplus::Auth {
+        auth_type: AuthType::Header,
+        header_name: "Authorization".to_string(),
+        header_format: routerplus::AuthHeaderFormat::Key,
+    };
+    assert_eq!(auth_header_value(&key_auth, "k"), "Key k");
 
     assert_eq!(api_style_for(AuthType::ApiKey, EndpointProtocol::Messages), ApiStyle::AnthropicMessages);
     assert_eq!(api_style_for(AuthType::ApiKey, EndpointProtocol::Systemone), ApiStyle::Systemone);
@@ -167,6 +179,7 @@ fn auth_header_formatting_and_api_style_mapping() {
     );
     assert_eq!(api_style_for(AuthType::ChatgptOauth, EndpointProtocol::Messages), ApiStyle::OpenaiResponses);
     assert_eq!(api_style_for(AuthType::KiroOauth, EndpointProtocol::Messages), ApiStyle::KiroCodewhisperer);
+    assert_eq!(api_style_for(AuthType::Bearer, EndpointProtocol::Messages), ApiStyle::Other("other".to_string()));
 
     assert_eq!(default_models_path(AuthType::GeminiApiKey), "/v1beta/models");
     assert_eq!(default_models_path(AuthType::GeminiInteractionsApiKey), "/v1beta/models");

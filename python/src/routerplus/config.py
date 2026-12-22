@@ -403,14 +403,28 @@ def _canonical_provider_json(provider: Provider) -> Dict[str, Any]:
                     if endpoint.description is None
                     else endpoint.description.to_json()
                 ),
+                "family": endpoint.family,
+                "transport": endpoint.transport,
                 "base_url": endpoint.base_url,
-                "messages_path": endpoint.messages_path,
+                "path": endpoint.path,
                 "region": endpoint.region,
                 "billing": endpoint.billing,
                 "protocol": endpoint.protocol,
+                "api_style": endpoint.api_style,
+                "auth": (
+                    None
+                    if endpoint.auth is None
+                    else {
+                        "type": endpoint.auth.type,
+                        "header_name": endpoint.auth.header_name,
+                        "header_format": endpoint.auth.header_format,
+                    }
+                ),
                 "example_models": list(endpoint.example_models),
                 "headers": dict(endpoint.headers),
                 "systemone_wire": endpoint.systemone_wire,
+                "source_url": endpoint.source_url,
+                "verified_at": endpoint.verified_at,
             }
             for endpoint in provider.endpoints
         ],

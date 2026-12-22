@@ -76,21 +76,28 @@ class ProviderEndpoint:
     id: str
     label: LocalizedText
     description: Optional[LocalizedText]
+    family: str  # "chat" | "realtime" | ... | "other"
+    transport: str  # "http" | "websocket"
     base_url: str
+    path: str
     messages_path: str
     region: Optional[str]
     billing: Optional[str]
-    protocol: str  # "messages" | "systemone"
+    protocol: str  # "messages" | "systemone" | "other"
+    api_style: Optional[str]
+    auth: Optional["Auth"]
     example_models: Tuple[str, ...]
     headers: Mapping[str, str]
     systemone_wire: str  # "standard" | "cloudflare_run"
+    source_url: Optional[str]
+    verified_at: Optional[str]
 
 
 @dataclass(frozen=True)
 class Auth:
     type: str
     header_name: str
-    header_format: str  # "raw" | "bearer"
+    header_format: str  # "raw" | "bearer" | "token" | "key"
 
 
 @dataclass(frozen=True)
@@ -176,6 +183,8 @@ class Connection:
     provider: Provider
     endpoint_id: str
     endpoint: ProviderEndpoint
+    family: str
+    transport: str
     auth_type: str
     api_style: str
     protocol: str
@@ -184,6 +193,7 @@ class Connection:
     model: Optional[str]
     params: Mapping[str, str]
     base_url: str
+    path: str
     messages_path: str
     url: str
     headers: Mapping[str, str]
@@ -219,9 +229,30 @@ _AUTH_TYPES = (
     "openai_responses_api_key",
     "openai_chat_completions_api_key",
     "gemini_interactions_api_key",
+    "bearer",
+    "header",
+    "query",
 )
-_AUTH_HEADER_FORMATS = ("raw", "bearer")
-_ENDPOINT_PROTOCOLS = ("messages", "systemone")
+_AUTH_HEADER_FORMATS = ("raw", "bearer", "token", "key")
+_ENDPOINT_PROTOCOLS = ("messages", "systemone", "other")
+_ENDPOINT_FAMILIES = (
+    "chat",
+    "realtime",
+    "speech_to_text",
+    "speech_translation",
+    "text_to_speech",
+    "embeddings",
+    "rerank",
+    "image_generation",
+    "image_edit",
+    "video_generation",
+    "music_generation",
+    "moderation",
+    "ocr",
+    "3d_generation",
+    "other",
+)
+_ENDPOINT_TRANSPORTS = ("http", "websocket")
 _SYSTEMONE_WIRES = ("standard", "cloudflare_run")
 _MODELS_ENVELOPES = ("openai", "gemini", "cloudflare")
 _COMPATIBILITIES = ("verified", "partial", "untested")
@@ -383,18 +414,34 @@ def _load_url_param(data: Any, path: str) -> UrlParam:
 
 def _load_endpoint(data: Any, path: str) -> ProviderEndpoint:
     obj = _mapping(data, path)
+    if "path" in obj:
+        endpoint_path = _required_str(obj, "path", path)
+        if "messages_path" in obj and obj["messages_path"] != endpoint_path:
+            _invalid("%s.path" % path, "path and messages_path must match when both are present")
+    else:
+        endpoint_path = _required_str(obj, "messages_path", path)
+    auth = None
+    if "auth" in obj and obj["auth"] is not None:
+        auth = _load_auth(obj["auth"], "%s.auth" % path)
     return ProviderEndpoint(
         id=_required_str(obj, "id", path),
         label=_label(obj, path),
         description=_optional_localized(obj, "description", path),
+        family=_optional_enum(obj, "family", path, _ENDPOINT_FAMILIES, "chat"),
+        transport=_optional_enum(obj, "transport", path, _ENDPOINT_TRANSPORTS, "http"),
         base_url=_required_str(obj, "base_url", path),
-        messages_path=_required_str(obj, "messages_path", path),
+        path=endpoint_path,
+        messages_path=endpoint_path,
         region=_optional_str(obj, "region", path),
         billing=_optional_str(obj, "billing", path),
         protocol=_optional_enum(obj, "protocol", path, _ENDPOINT_PROTOCOLS, "messages"),
+        api_style=_optional_str(obj, "api_style", path),
+        auth=auth,
         example_models=_string_list(obj, "example_models", path),
         headers=_string_map(obj, "headers", path),
         systemone_wire=_optional_enum(obj, "systemone_wire", path, _SYSTEMONE_WIRES, "standard"),
+        source_url=_optional_str(obj, "source_url", path),
+        verified_at=_optional_str(obj, "verified_at", path),
     )
 
 
@@ -461,10 +508,8 @@ def _load_model_discovery(obj: Dict[str, Any], path: str) -> ModelDiscovery:
 
 
 def _load_auth(obj: Dict[str, Any], path: str) -> Auth:
-    if "auth" not in obj:
-        _invalid("%s.auth" % path, "is required")
-    auth_path = "%s.auth" % path
-    auth = _mapping(obj["auth"], auth_path)
+    auth_path = path
+    auth = _mapping(obj, auth_path)
     return Auth(
         type=_required_enum(auth.get("type", _MISSING), _AUTH_TYPES, "%s.type" % auth_path),
         header_name=_required_str(auth, "header_name", auth_path),
@@ -484,6 +529,8 @@ def provider_from_json(data: Dict[str, Any]) -> Provider:
     server_tools = _string_list(obj, "server_tools", path)
     for index, tool in enumerate(server_tools):
         _required_enum(tool, _SERVER_TOOLS, "%s.server_tools[%d]" % (path, index))
+    if "auth" not in obj or obj["auth"] is None:
+        _invalid("%s.auth" % path, "is required")
 
     raw_url_params = obj.get("url_params", _MISSING)
     if raw_url_params is _MISSING:
@@ -520,7 +567,7 @@ def provider_from_json(data: Dict[str, Any]) -> Provider:
         url_params=url_params,
         endpoints=endpoints,
         default_endpoint=_optional_str(obj, "default_endpoint", path),
-        auth=_load_auth(obj, path),
+        auth=_load_auth(obj["auth"], "%s.auth" % path),
         required_headers=_string_map(obj, "required_headers", path),
         forward_headers=_string_list(obj, "forward_headers", path),
         model_discovery=_load_model_discovery(obj, path),
@@ -551,4 +598,3 @@ __all__ = [
     "ModelMatch",
     "provider_from_json",
 ]
-

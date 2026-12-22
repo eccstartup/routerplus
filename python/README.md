@@ -1,6 +1,6 @@
 # routerplus (Python)
 
-LLM 供应商接入配置库（Python 版）。内置 28 个供应商、60 个端点的连接配置。**仅依赖 Python 标准库**，兼容 Python 3.9+。
+LLM 供应商接入配置库（Python 版）。内置 48 个供应商、331 个端点的连接配置。**仅依赖 Python 标准库**，兼容 Python 3.9+。
 
 ## 安装
 
@@ -28,6 +28,30 @@ conn.api_style        # 'anthropic_messages'
 conn.example_models   # ('deepseek-v4-pro', 'deepseek-v4-flash')
 conn.model_discovery  # ModelDiscoveryTarget(url='https://api.deepseek.com/models', ...)
 ```
+
+## 远程目录（静态 GitHub Pages）
+
+目录发布在 <https://eccstartup.github.io/routerplus/catalog.json>，应用启动时刷新一次即可，不需要在目录变化后重新安装本包：
+
+```python
+from routerplus import refresh_provider_catalog, resolve_connection_from_config
+
+info = refresh_provider_catalog(cache_path=".routerplus/catalog.json")
+print(info.source, info.stale, info.revision)
+
+# 之后 get_provider / resolve_connection / find_models / list_models 自动使用新目录
+conn = resolve_connection_from_config({"provider": "deepseek", "api_key": "sk-..."})
+```
+
+默认顺序：6 小时 TTL 的本地缓存 → 带 ETag 的条件请求（304 复用缓存）→ 旧缓存 → 当前内置 / 已安装目录。
+默认刷新失败不抛错，用 `info.source` / `info.stale` / `info.error` 判断；`force=True` 跳过 TTL，
+`fallback=False` 让失败抛错，`url` / `fetch` / `ttl_seconds` / `timeout_seconds` 可覆盖行为。
+`install_provider_catalog(doc)` 可手动安装自己的目录，`catalog_snapshot()` 查看当前状态，
+`reset_provider_catalog()` 回到内置快照。完整说明见 [docs/static-catalog.md](../docs/static-catalog.md)。
+
+非 chat HTTP 端点用 `call_endpoint` 发送 family 自己的 JSON / multipart / 二进制 body 并返回原始
+`bytes` / `text()` / `json()`；`call_model` 仅用于 chat 7 种协议。WebSocket 端点由应用使用
+`Connection.url` / `Connection.headers` 自行连接。详见 [docs/calling-models.md](../docs/calling-models.md#10-非-chat-endpoint通用-callendpoint)。
 
 ## 共享配置格式
 
@@ -78,7 +102,7 @@ connections = parse_connection_catalog({
 catalog_models = list_models_from_catalog(connections, "deepseek-personal")
 catalog_conn = resolve_connection_from_catalog(connections, "deepseek-personal", "deepseek-v4-pro")
 connection_catalog_to_json(connections)
-list_connection_catalog_template()  # 内置 60 条 provider × endpoint 空 Key 模板
+list_connection_catalog_template()  # 内置 331 条 provider × endpoint 空 Key 模板
 ```
 
 `ConnectionConfig` 是 snake_case 冻结 dataclass（字段 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`）。`ConnectionCatalogEntry` 在其上增加 `id` 与可选 `label`；配置文件里的每条 connection 没有 `model` 字段（输入里出现会被忽略）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。

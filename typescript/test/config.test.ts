@@ -54,6 +54,9 @@ function expectErrorCode(fn: () => unknown, code: string, label: string): void {
 function assertConnection(conn: ReturnType<typeof resolveConnectionFromConfig>, e: Json, label: string): void {
   assert.equal(conn.providerId, e.providerId, label);
   assert.equal(conn.endpointId, e.endpointId, label);
+  if (e.family !== undefined) assert.equal(conn.family, e.family, label);
+  if (e.transport !== undefined) assert.equal(conn.transport, e.transport, label);
+  if (e.path !== undefined) assert.equal(conn.path, e.path, label);
   assert.equal(conn.authType, e.authType, label);
   assert.equal(conn.apiStyle, e.apiStyle, label);
   assert.equal(conn.protocol, e.protocol, label);
@@ -79,10 +82,10 @@ test('shared catalog file parses with parseProviderCatalog', () => {
     'utf8',
   );
   const catalog = parseProviderCatalog(raw);
-  assert.equal(catalog.length, 28);
-  assert.equal(catalog.reduce((sum, p) => sum + p.endpoints.length, 0), 60);
+  assert.equal(catalog.length, 48);
+  assert.equal(catalog.reduce((sum, p) => sum + p.endpoints.length, 0), 331);
   assert.equal(catalog[0].id, 'aiberm');
-  assert.equal(providers.length, 28);
+  assert.equal(providers.length, 48);
   assert.deepEqual(
     catalog.map((p) => p.id),
     providers.map((p) => p.id),
@@ -142,6 +145,33 @@ test('provider config fixture decodes defaults and localized fallbacks', () => {
       assert.deepEqual([...endpoint.exampleModels], defaults.exampleModels, `provider ${name}: endpoint examples`);
       assert.deepEqual({ ...endpoint.headers }, defaults.headers, `provider ${name}: endpoint headers`);
     }
+    if (expected.endpoints !== undefined) {
+      assert.equal(parsed.endpoints.length, expected.endpoints.length, `provider ${name}: endpoints`);
+      expected.endpoints.forEach((ep: Json, index: number) => {
+        const actual = parsed.endpoints[index];
+        assert.equal(actual.family, ep.family, `provider ${name}: endpoint ${index} family`);
+        assert.equal(actual.transport, ep.transport, `provider ${name}: endpoint ${index} transport`);
+        assert.equal(actual.path, ep.path, `provider ${name}: endpoint ${index} path`);
+        assert.equal(actual.messagesPath, ep.path, `provider ${name}: endpoint ${index} messagesPath alias`);
+        assert.equal(actual.protocol, ep.protocol, `provider ${name}: endpoint ${index} protocol`);
+        assert.equal(actual.apiStyle, ep.apiStyle, `provider ${name}: endpoint ${index} apiStyle`);
+        assert.deepEqual(
+          actual.auth === null
+            ? null
+            : {
+                type: actual.auth.type,
+                headerName: actual.auth.headerName,
+                headerFormat: actual.auth.headerFormat,
+              },
+          ep.auth,
+          `provider ${name}: endpoint ${index} auth`,
+        );
+        assert.equal(actual.sourceUrl, ep.sourceUrl, `provider ${name}: endpoint ${index} sourceUrl`);
+        assert.equal(actual.verifiedAt, ep.verifiedAt, `provider ${name}: endpoint ${index} verifiedAt`);
+        assert.deepEqual([...actual.exampleModels], ep.exampleModels, `provider ${name}: endpoint ${index} examples`);
+        assert.deepEqual({ ...actual.headers }, ep.headers, `provider ${name}: endpoint ${index} headers`);
+      });
+    }
     if (expected.urlParams !== undefined) {
       assert.equal(parsed.urlParams.length, expected.urlParams.length, `provider ${name}: urlParams`);
       expected.urlParams.forEach((param: Json, index: number) => {
@@ -170,7 +200,7 @@ test('provider catalog fixture parses object form and bare array', () => {
   const fromArray = parseProviderCatalog(Object.values(fixture.providerConfigs));
   assert.deepEqual(
     fromArray.map((p) => p.id),
-    ['minimal', 'partial', 'acme'],
+    ['minimal', 'partial', 'acme', 'multifamily'],
   );
   const parseInvalid = (raw: unknown) => () => parseProviderCatalog(raw);
   expectErrorCode(parseInvalid({ schema_version: true, providers: [] }), 'INVALID_PROVIDER', 'bool version');

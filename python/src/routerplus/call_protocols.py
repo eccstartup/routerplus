@@ -2770,6 +2770,15 @@ def _create_kiro_decoder(connection: Any, model: str) -> ChatStreamDecoder:
 # ---------------------------------------------------------------------------
 
 
+
+def _unsupported_api_style_message(connection: Any) -> str:
+    if connection.family != "chat":
+        return (
+            'Endpoint family "%s" has API style "%s"; call_model only handles chat requests. '
+            "Use call_endpoint for non-chat HTTP endpoints" % (connection.family, connection.api_style)
+        )
+    return "Unsupported API style: %s" % connection.api_style
+
 def prepare_protocol_request(
     connection: Any, request: ChatRequest, stream: bool
 ) -> PreparedChatRequest:
@@ -2794,7 +2803,7 @@ def prepare_protocol_request(
         return _prepare_kiro(connection, request, model, stream)
     raise ModelConfigError(
         "UNSUPPORTED_API_STYLE",
-        "Unsupported API style: %s" % connection.api_style,
+        _unsupported_api_style_message(connection),
     )
 
 
@@ -2827,7 +2836,7 @@ def parse_protocol_response(connection: Any, body: Any) -> ChatResponse:
         )
     raise ModelConfigError(
         "UNSUPPORTED_API_STYLE",
-        "Unsupported API style: %s" % connection.api_style,
+        _unsupported_api_style_message(connection),
     )
 
 
@@ -2856,7 +2865,7 @@ def create_protocol_decoder(
         )
     raise ModelConfigError(
         "UNSUPPORTED_API_STYLE",
-        "Unsupported API style: %s" % connection.api_style,
+        _unsupported_api_style_message(connection),
     )
 
 

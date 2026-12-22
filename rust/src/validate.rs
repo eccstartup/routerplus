@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use regex::Regex;
 
 use crate::connection::params_used;
-use crate::model::{AuthType, EndpointProtocol, Provider, SystemoneWire};
+use crate::model::{AuthType, EndpointFamily, EndpointProtocol, Provider, SystemoneWire};
 use crate::template::{placeholders, RESERVED_API_KEY, RESERVED_MODEL};
 
 fn is_ident_lower(name: &str) -> bool {
@@ -129,11 +129,37 @@ pub fn validate_provider(provider: &Provider) -> Vec<String> {
     };
 
     for e in &provider.endpoints {
-        if e.protocol == EndpointProtocol::Systemone && provider.auth.auth_type != AuthType::ApiKey {
+        let endpoint_auth = e.auth.as_ref().unwrap_or(&provider.auth);
+        if e.protocol == EndpointProtocol::Systemone && endpoint_auth.auth_type != AuthType::ApiKey {
             fail(format!(
                 "endpoint \"{}\": protocol systemone is only allowed when auth.type = api_key",
                 e.id
             ));
+        }
+        if e.family != EndpointFamily::Chat
+            && e.api_style.as_deref().map(str::trim).unwrap_or("").is_empty()
+        {
+            fail(format!(
+                "endpoint \"{}\": non-chat family \"{}\" requires api_style",
+                e.id,
+                e.family.as_str()
+            ));
+        }
+        if e.protocol == EndpointProtocol::Other
+            && e.api_style.as_deref().map(str::trim).unwrap_or("").is_empty()
+        {
+            fail(format!(
+                "endpoint \"{}\": protocol other requires api_style",
+                e.id
+            ));
+        }
+        if let Some(auth) = &e.auth {
+            if auth.header_name.is_empty() {
+                fail(format!(
+                    "endpoint \"{}\": auth.header_name must be non-empty",
+                    e.id
+                ));
+            }
         }
         if e.systemone_wire != SystemoneWire::Standard
             && e.protocol != EndpointProtocol::Systemone
@@ -143,15 +169,25 @@ pub fn validate_provider(provider: &Provider) -> Vec<String> {
                 e.id
             ));
         }
-        check(&mut fail, &format!("endpoint \"{}\" base_url", e.id), &e.base_url, None);
-        let fills_model = e.protocol == EndpointProtocol::Systemone
-            || provider.auth.auth_type.is_gemini();
-        check(
-            &mut fail,
-            &format!("endpoint \"{}\" messages_path", e.id),
-            &e.messages_path,
-            if fills_model { Some(RESERVED_MODEL) } else { None },
-        );
+        for name in placeholders(&e.base_url) {
+            if !declared.contains(name.as_str()) && name != RESERVED_API_KEY {
+                fail(format!(
+                    "endpoint \"{}\" base_url: placeholder {{{name}}} is not declared in url_params or is not allowed here",
+                    e.id
+                ));
+            }
+        }
+        for name in placeholders(&e.messages_path) {
+            if !declared.contains(name.as_str())
+                && name != RESERVED_MODEL
+                && name != RESERVED_API_KEY
+            {
+                fail(format!(
+                    "endpoint \"{}\" path: placeholder {{{name}}} is not declared in url_params or is not allowed here",
+                    e.id
+                ));
+            }
+        }
         for (k, v) in &e.headers {
             check(
                 &mut fail,

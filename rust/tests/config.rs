@@ -30,6 +30,15 @@ fn expect_invalid_provider(result: Result<impl std::fmt::Debug, ModelConfigError
 fn assert_connection(conn: &Connection, expected: &Value, label: &str) {
     assert_eq!(conn.provider_id, expected["providerId"], "providerId ({label})");
     assert_eq!(conn.endpoint_id, expected["endpointId"], "endpointId ({label})");
+    if !expected["family"].is_null() {
+        assert_eq!(conn.family.as_str(), expected["family"], "family ({label})");
+    }
+    if !expected["transport"].is_null() {
+        assert_eq!(conn.transport.as_str(), expected["transport"], "transport ({label})");
+    }
+    if !expected["path"].is_null() {
+        assert_eq!(conn.messages_path, expected["path"], "path ({label})");
+    }
     assert_eq!(conn.auth_type.as_str(), expected["authType"], "authType ({label})");
     assert_eq!(conn.api_style.as_str(), expected["apiStyle"], "apiStyle ({label})");
     assert_eq!(conn.protocol.as_str(), expected["protocol"], "protocol ({label})");
@@ -80,8 +89,8 @@ fn assert_connection(conn: &Connection, expected: &Value, label: &str) {
 #[test]
 fn shared_catalog_file_parses() {
     let catalog = parse_provider_catalog(CATALOG_JSON).expect("catalog must parse");
-    assert_eq!(catalog.len(), 28);
-    assert_eq!(catalog.iter().map(|p| p.endpoints.len()).sum::<usize>(), 60);
+    assert_eq!(catalog.len(), 48);
+    assert_eq!(catalog.iter().map(|p| p.endpoints.len()).sum::<usize>(), 331);
     assert_eq!(catalog[0].id, "aiberm");
     let ids: Vec<&str> = catalog.iter().map(|p| p.id.as_str()).collect();
     let builtin: Vec<&str> = providers().iter().map(|p| p.id.as_str()).collect();
@@ -217,6 +226,54 @@ fn provider_configs_decode_defaults_and_localized_fallbacks() {
                 "endpoint.headers ({name})"
             );
         }
+        if let Some(endpoints) = expected.get("endpoints") {
+            let wanted = endpoints.as_array().expect("expected endpoints array");
+            assert_eq!(parsed.endpoints.len(), wanted.len(), "endpoints ({name})");
+            for (index, (actual, ep)) in parsed.endpoints.iter().zip(wanted.iter()).enumerate() {
+                let label = format!("endpoint {index} ({name})");
+                assert_eq!(actual.family.as_str(), ep["family"], "family {label}");
+                assert_eq!(actual.transport.as_str(), ep["transport"], "transport {label}");
+                assert_eq!(actual.messages_path, ep["path"], "path {label}");
+                assert_eq!(actual.protocol.as_str(), ep["protocol"], "protocol {label}");
+                assert_eq!(
+                    to_json(&actual.api_style),
+                    ep["apiStyle"],
+                    "apiStyle {label}"
+                );
+                let auth_json = actual.auth.as_ref().map(|auth| {
+                    json!({
+                        "type": auth.auth_type.as_str(),
+                        "headerName": auth.header_name,
+                        "headerFormat": auth.header_format,
+                    })
+                });
+                assert_eq!(
+                    auth_json.unwrap_or(Value::Null),
+                    ep["auth"],
+                    "auth {label}"
+                );
+                assert_eq!(
+                    to_json(&actual.source_url),
+                    ep["sourceUrl"],
+                    "sourceUrl {label}"
+                );
+                assert_eq!(
+                    to_json(&actual.verified_at),
+                    ep["verifiedAt"],
+                    "verifiedAt {label}"
+                );
+                assert_eq!(
+                    to_json(&actual.example_models),
+                    ep["exampleModels"],
+                    "exampleModels {label}"
+                );
+                assert_eq!(
+                    to_json(&actual.headers),
+                    ep["headers"],
+                    "headers {label}"
+                );
+            }
+        }
         if let Some(params) = expected.get("urlParams") {
             let wanted = params.as_array().unwrap();
             assert_eq!(parsed.url_params.len(), wanted.len(), "urlParams ({name})");
@@ -248,7 +305,7 @@ fn provider_catalog_fixture_parses_object_and_bare_array() {
     let parsed = parse_provider_catalog(&Value::Array(array).to_string()).unwrap();
     let mut ids: Vec<&str> = parsed.iter().map(|p| p.id.as_str()).collect();
     ids.sort_unstable();
-    assert_eq!(ids, ["acme", "minimal", "partial"]);
+    assert_eq!(ids, ["acme", "minimal", "multifamily", "partial"]);
     expect_invalid_provider(
         parse_provider_catalog(r#"{"schema_version":true,"providers":[]}"#),
         "boolean schema_version",

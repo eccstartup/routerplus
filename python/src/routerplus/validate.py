@@ -10,7 +10,25 @@ from .models import Provider
 from .template import RESERVED_API_KEY, RESERVED_MODEL, placeholders
 
 _AUTH_TYPE_SET = set(AUTH_TYPES)
-_ENDPOINT_PROTOCOLS = {"messages", "systemone"}
+_ENDPOINT_PROTOCOLS = {"messages", "systemone", "other"}
+_ENDPOINT_FAMILIES = {
+    "chat",
+    "realtime",
+    "speech_to_text",
+    "speech_translation",
+    "text_to_speech",
+    "embeddings",
+    "rerank",
+    "image_generation",
+    "image_edit",
+    "video_generation",
+    "music_generation",
+    "moderation",
+    "ocr",
+    "3d_generation",
+    "other",
+}
+_ENDPOINT_TRANSPORTS = {"http", "websocket"}
 _SYSTEMONE_WIRES = {"standard", "cloudflare_run"}
 _ENVELOPES = {"openai", "gemini", "cloudflare"}
 _BALANCE_PARSERS = {"deepseek", "openrouter", "json"}
@@ -76,7 +94,7 @@ def validate_provider(provider: Provider) -> List[str]:
         fail('invalid auth.type "%s"' % provider.auth.type)
     if not provider.auth.header_name:
         fail("auth.header_name must be non-empty")
-    if provider.auth.header_format not in ("raw", "bearer"):
+    if provider.auth.header_format not in ("raw", "bearer", "token", "key"):
         fail('invalid auth.header_format "%s"' % provider.auth.header_format)
 
     # Endpoint ids unique + default endpoint exists.
@@ -91,6 +109,19 @@ def validate_provider(provider: Provider) -> List[str]:
             fail('endpoint "%s": invalid protocol "%s"' % (e.id, e.protocol))
         if e.systemone_wire not in _SYSTEMONE_WIRES:
             fail('endpoint "%s": invalid systemone_wire "%s"' % (e.id, e.systemone_wire))
+        if e.family not in _ENDPOINT_FAMILIES:
+            fail('endpoint "%s": invalid family "%s"' % (e.id, e.family))
+        if e.transport not in _ENDPOINT_TRANSPORTS:
+            fail('endpoint "%s": invalid transport "%s"' % (e.id, e.transport))
+        if e.family != "chat" and (not e.api_style or e.api_style.strip() == ""):
+            fail('endpoint "%s": non-chat family "%s" requires api_style' % (e.id, e.family))
+        if e.protocol == "other" and (not e.api_style or e.api_style.strip() == ""):
+            fail('endpoint "%s": protocol other requires api_style' % e.id)
+        if e.auth is not None:
+            if e.auth.type not in _AUTH_TYPE_SET:
+                fail('endpoint "%s": invalid auth.type "%s"' % (e.id, e.auth.type))
+            if not e.auth.header_name:
+                fail('endpoint "%s": auth.header_name must be non-empty' % e.id)
     if provider.default_endpoint is not None and provider.default_endpoint not in endpoint_ids:
         fail('default_endpoint "%s" is not one of endpoints[].id' % provider.default_endpoint)
     md = provider.model_discovery
@@ -124,20 +155,23 @@ def validate_provider(provider: Provider) -> List[str]:
             fail("%s: placeholder {%s} is not declared in url_params or is not allowed here" % (where, name))
 
     for e in provider.endpoints:
-        if e.protocol == "systemone" and provider.auth.type != "api_key":
+        endpoint_auth = e.auth if e.auth is not None else provider.auth
+        if e.protocol == "systemone" and endpoint_auth.type != "api_key":
             fail('endpoint "%s": protocol systemone is only allowed when auth.type = api_key' % e.id)
         if e.systemone_wire != "standard" and e.protocol != "systemone":
             fail('endpoint "%s": systemone_wire is only allowed on protocol: systemone endpoints' % e.id)
-        check('endpoint "%s" base_url' % e.id, e.base_url)
-        fills_model = e.protocol == "systemone" or provider.auth.type in (
-            "gemini_api_key",
-            "gemini_interactions_api_key",
-        )
-        check(
-            'endpoint "%s" messages_path' % e.id,
-            e.messages_path,
-            RESERVED_MODEL if fills_model else None,
-        )
+        for name in placeholders(e.base_url):
+            if name not in declared and name != RESERVED_API_KEY:
+                fail(
+                    'endpoint "%s" base_url: placeholder {%s} is not declared in url_params or is not allowed here'
+                    % (e.id, name)
+                )
+        for name in placeholders(e.path):
+            if name not in declared and name not in (RESERVED_MODEL, RESERVED_API_KEY):
+                fail(
+                    'endpoint "%s" path: placeholder {%s} is not declared in url_params or is not allowed here'
+                    % (e.id, name)
+                )
         for k, v in e.headers.items():
             check('endpoint "%s" header %s' % (e.id, k), v, RESERVED_API_KEY)
     for k, v in provider.required_headers.items():

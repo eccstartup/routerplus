@@ -102,13 +102,16 @@
             "gemini_api_key",
             "openai_responses_api_key",
             "openai_chat_completions_api_key",
-            "gemini_interactions_api_key"
+            "gemini_interactions_api_key",
+            "bearer",
+            "header",
+            "query"
           ]
         },
         "header_name": { "type": "string" },
         "header_format": {
           "type": "string",
-          "enum": ["raw", "bearer"],
+          "enum": ["raw", "bearer", "token", "key"],
           "default": "raw"
         }
       },
@@ -132,21 +135,44 @@
     },
     "endpoint": {
       "type": "object",
-      "required": ["id", "base_url", "messages_path"],
+      "required": ["id", "base_url"],
+      "anyOf": [{ "required": ["path"] }, { "required": ["messages_path"] }],
       "properties": {
         "id": { "type": "string" },
         "label": { "$ref": "#/$defs/localizedText" },
         "description": {
           "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/localizedText" }]
         },
+        "family": { "$ref": "#/$defs/endpointFamily" },
+        "transport": {
+          "type": "string",
+          "enum": ["http", "websocket"],
+          "default": "http",
+          "description": "Transport used to reach the endpoint. WebSocket endpoints use a wss:// base_url."
+        },
         "base_url": { "type": "string" },
-        "messages_path": { "type": "string" },
+        "path": {
+          "type": "string",
+          "description": "Canonical path template joined onto base_url. May contain {url_param} / {model} placeholders and a query string."
+        },
+        "messages_path": {
+          "type": "string",
+          "description": "Deprecated alias of path, kept for backwards compatibility."
+        },
         "region": { "type": ["string", "null"] },
         "billing": { "type": ["string", "null"] },
         "protocol": {
           "type": "string",
-          "enum": ["messages", "systemone"],
+          "enum": ["messages", "systemone", "other"],
           "default": "messages"
+        },
+        "api_style": {
+          "type": ["string", "null"],
+          "description": "Exact wire API shape for non-chat families (e.g. openai_realtime, openai_embeddings). Used as the resolved Connection.apiStyle."
+        },
+        "auth": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/auth" }],
+          "description": "Per-endpoint auth override. null / missing uses the provider-level auth."
         },
         "example_models": {
           "type": "array",
@@ -158,9 +184,38 @@
           "type": "string",
           "enum": ["standard", "cloudflare_run"],
           "default": "standard"
+        },
+        "source_url": {
+          "type": ["string", "null"],
+          "description": "Official documentation URL this endpoint configuration was verified against."
+        },
+        "verified_at": {
+          "type": ["string", "null"],
+          "description": "Date (YYYY-MM-DD) this endpoint configuration was verified."
         }
       },
       "additionalProperties": true
+    },
+    "endpointFamily": {
+      "type": "string",
+      "enum": [
+        "chat",
+        "realtime",
+        "speech_to_text",
+        "speech_translation",
+        "text_to_speech",
+        "embeddings",
+        "rerank",
+        "image_generation",
+        "image_edit",
+        "video_generation",
+        "music_generation",
+        "moderation",
+        "ocr",
+        "3d_generation",
+        "other"
+      ],
+      "default": "chat"
     },
     "modelDiscovery": {
       "type": "object",

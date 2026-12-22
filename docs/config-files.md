@@ -305,11 +305,11 @@ import {
 
 模板 API：
 
-- `listConnectionCatalogTemplate()` / `list_connection_catalog_template()` 返回内置模板（冻结数组 / `tuple` / `&'static [ConnectionCatalogEntry]`）：60 条，`id` 为 `<provider>-<endpoint>`，`api_key` 全空、`params` 全空、没有 model。
+- `listConnectionCatalogTemplate()` / `list_connection_catalog_template()` 返回内置模板（冻结数组 / `tuple` / `&'static [ConnectionCatalogEntry]`）：331 条，`id` 为 `<provider>-<endpoint>`，`api_key` 全空、`params` 全空、没有 model。
 - `ensureConnectionCatalogFile(path)`：文件不存在时按模板全量创建；文件已存在时直接读取返回，**不会**自动追加缺失模板。
 - `syncConnectionCatalogFileWithTemplate(path, options?)`：只追加文件里没有的模板项，按 `id` 匹配；**永不覆盖**已填 Key 和用户改过的字段；不删用户自己的 connection。`options.ids` / Python `ids=` / Rust `ConnectionCatalogTemplateSyncOptions.ids` 可只同步选中的模板 id；未知模板 id 报 `INVALID_PROVIDER`。没有新增项且文件已存在时不会重写文件（幂等）。
 - 这些 API 只在显式调用时合并；普通 `read*` / `set*` 不会把模板加回来。
-- 模板 ids 与内置 Provider Catalog 一一对应（28 providers × 60 endpoints）；数据源仍是 `catalog/providers.json`，构建脚本同时生成 `catalog/connection-template.json` 与三语言包内数据。
+- 模板 ids 与内置 Provider Catalog 一一对应（48 providers × 331 endpoints）；数据源仍是 `catalog/providers.json`，构建脚本同时生成 `catalog/connection-template.json` 与三语言包内数据。
 
 ### 4.5 示例
 

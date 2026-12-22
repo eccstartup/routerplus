@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use routerplus::{
-    connect, params_used, require_provider, resolve_connection, Auth, AuthHeaderFormat, AuthType,
+    connect, params_used, providers, require_provider, resolve_connection, Auth, AuthHeaderFormat, AuthType,
     Connection, ErrorCode, HeaderMap, Params, Provider, ResolveOptions,
 };
 
@@ -26,16 +26,8 @@ fn custom_anthropic() -> Provider {
 
 #[test]
 fn every_endpoint_of_sample_providers_resolves() {
-    for provider_id in [
-        "aiberm",
-        "anthropic",
-        "cloudflare",
-        "deepseek",
-        "google_ai_studio",
-        "openrouter",
-        "zhipu",
-    ] {
-        let provider = require_provider(provider_id).unwrap();
+    for provider in providers() {
+        let provider_id = provider.id.as_str();
         for endpoint in &provider.endpoints {
             let options = ResolveOptions::new("sk-test")
                 .endpoint(&endpoint.id)

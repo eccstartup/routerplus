@@ -24,10 +24,10 @@ import {
   validateJsonPath,
 } from '../src/index.js';
 
-test('catalog contains the 28 providers and 60 endpoints', () => {
-  assert.equal(providers.length, 28);
-  assert.equal(providers.reduce((n, p) => n + p.endpoints.length, 0), 60);
-  assert.equal(new Set(providerIds()).size, 28);
+test('catalog contains the 48 providers and 331 endpoints', () => {
+  assert.equal(providers.length, 48);
+  assert.equal(providers.reduce((n, p) => n + p.endpoints.length, 0), 331);
+  assert.equal(new Set(providerIds()).size, 48);
   assert.deepEqual(providerIds(), [...providerIds()].sort());
   assert.equal(providers[0]?.id, 'aiberm');
 });
@@ -117,7 +117,9 @@ test('template helpers match the provider preset template rules', () => {
 test('auth header formatting and api style mapping', () => {
   assert.equal(authHeaderValue({ headerFormat: 'raw' }, 'k'), 'k');
   assert.equal(authHeaderValue({ headerFormat: 'bearer' }, 'k'), 'Bearer k');
-  assert.equal(AUTH_TYPES.length, 7);
+  assert.equal(authHeaderValue({ headerFormat: 'token' }, 'k'), 'Token k');
+  assert.equal(authHeaderValue({ headerFormat: 'key' }, 'k'), 'Key k');
+  assert.equal(AUTH_TYPES.length, 10);
   assert.equal(apiStyleFor('api_key'), 'anthropic_messages');
   assert.equal(apiStyleFor('api_key', 'systemone'), 'systemone');
   assert.equal(apiStyleFor('openai_responses_api_key'), 'openai_responses');
@@ -126,6 +128,8 @@ test('auth header formatting and api style mapping', () => {
   assert.equal(apiStyleFor('gemini_interactions_api_key'), 'gemini_interactions');
   assert.equal(apiStyleFor('chatgpt_oauth'), 'openai_responses');
   assert.equal(apiStyleFor('kiro_oauth'), 'kiro_codewhisperer');
+  assert.equal(apiStyleFor('bearer'), 'other');
+  assert.equal(apiStyleFor('api_key', 'other', 'openai_embeddings'), 'openai_embeddings');
   assert.equal(defaultModelsPath('gemini_api_key'), '/v1beta/models');
   assert.equal(defaultModelsPath('gemini_interactions_api_key'), '/v1beta/models');
   assert.equal(defaultModelsPath('api_key'), '/v1/models');

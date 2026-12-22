@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use crate::catalog::require_provider;
 use crate::error::ModelConfigError;
 use crate::model::{
-    ApiStyle, Auth, AuthType, EndpointProtocol, HeaderMap, LocalizedText, ModelsEnvelopeKind,
-    Params, Provider, ProviderEndpoint, SystemoneWire,
+    ApiStyle, Auth, AuthType, EndpointFamily, EndpointProtocol, EndpointTransport, HeaderMap,
+    LocalizedText, ModelsEnvelopeKind, Params, Provider, ProviderEndpoint, SystemoneWire,
 };
 use crate::template::{fill_api_key, fill_model, join_base_path, placeholders, resolve_template};
 
@@ -15,6 +15,8 @@ use crate::template::{fill_api_key, fill_model, join_base_path, placeholders, re
 pub fn auth_header_value(auth: &Auth, api_key: &str) -> String {
     match auth.header_format {
         crate::model::AuthHeaderFormat::Bearer => format!("Bearer {api_key}"),
+        crate::model::AuthHeaderFormat::Token => format!("Token {api_key}"),
+        crate::model::AuthHeaderFormat::Key => format!("Key {api_key}"),
         crate::model::AuthHeaderFormat::Raw => api_key.to_string(),
     }
 }
@@ -22,6 +24,20 @@ pub fn auth_header_value(auth: &Auth, api_key: &str) -> String {
 /// Protocol family a caller must speak for this upstream: only `api_key` is
 /// Anthropic Messages passthrough; the others use protocol translation.
 pub fn api_style_for(auth_type: AuthType, protocol: EndpointProtocol) -> ApiStyle {
+    resolve_api_style(auth_type, protocol, None)
+}
+
+/// Like [`api_style_for`], but an endpoint-level `api_style` wins when present.
+pub fn resolve_api_style(
+    auth_type: AuthType,
+    protocol: EndpointProtocol,
+    explicit: Option<&str>,
+) -> ApiStyle {
+    if let Some(api_style) = explicit {
+        if !api_style.is_empty() {
+            return ApiStyle::parse(api_style);
+        }
+    }
     if protocol == EndpointProtocol::Systemone {
         return ApiStyle::Systemone;
     }
@@ -32,7 +48,44 @@ pub fn api_style_for(auth_type: AuthType, protocol: EndpointProtocol) -> ApiStyl
         AuthType::GeminiApiKey => ApiStyle::GeminiGenerateContent,
         AuthType::GeminiInteractionsApiKey => ApiStyle::GeminiInteractions,
         AuthType::KiroOauth => ApiStyle::KiroCodewhisperer,
+        AuthType::Bearer | AuthType::Header | AuthType::Query => ApiStyle::Other("other".to_string()),
     }
+}
+
+/// Append a `query`-authenticated key to a URL. Other auth types are untouched.
+fn with_query_auth(url: &str, auth: &Auth, api_key: &str) -> String {
+    if auth.auth_type != AuthType::Query {
+        return url.to_string();
+    }
+    let pair = format!("{}={}", encode_query_part(&auth.header_name), encode_query_part(api_key));
+    match url.split_once('#') {
+        Some((base, fragment)) => format!(
+            "{}{}{}#{}",
+            base,
+            if base.contains('?') { '&' } else { '?' },
+            pair,
+            fragment
+        ),
+        None => format!(
+            "{}{}{}",
+            url,
+            if url.contains('?') { '&' } else { '?' },
+            pair
+        ),
+    }
+}
+
+fn encode_query_part(value: &str) -> String {
+    let mut out = String::new();
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char)
+            }
+            other => out.push_str(&format!("%{other:02X}")),
+        }
+    }
+    out
 }
 
 /// Conventional model-list path for an auth type when `model_discovery.path` is empty.
@@ -154,6 +207,8 @@ pub struct Connection {
     pub provider_id: String,
     pub provider_name: LocalizedText,
     pub endpoint_id: String,
+    pub family: EndpointFamily,
+    pub transport: EndpointTransport,
     pub auth_type: AuthType,
     pub api_style: ApiStyle,
     pub protocol: EndpointProtocol,
@@ -188,10 +243,12 @@ fn build_model_discovery(
     base_headers: &HeaderMap,
     resolved_params: &Params,
     example_models: &[String],
+    auth: &Auth,
+    api_key: &str,
 ) -> Option<ModelDiscoveryTarget> {
     // OAuth providers (ChatGPT subscription, Kiro) discover models through their
     // own OAuth flows; the generic base_url + path rule does not apply to them.
-    if provider.auth.auth_type.is_oauth() {
+    if auth.auth_type.is_oauth() {
         return None;
     }
     let md = &provider.model_discovery;
@@ -199,23 +256,24 @@ fn build_model_discovery(
         return None;
     }
 
-    let url = match &md.url {
+    let mut url = match &md.url {
         Some(template) => resolve_template(template, resolved_params),
         None => {
             let trimmed_path = md.path.trim();
             let path = if trimmed_path.is_empty() {
-                default_models_path(provider.auth.auth_type)
+                default_models_path(auth.auth_type)
             } else {
                 trimmed_path
             };
             join_base_path(base_url, path)
         }
     };
+    url = with_query_auth(&url, auth, api_key);
 
     Some(ModelDiscoveryTarget {
         url,
         headers: base_headers.clone(),
-        envelope: resolve_models_envelope(provider.auth.auth_type, md.envelope),
+        envelope: resolve_models_envelope(auth.auth_type, md.envelope),
         cache_ttl_hours: md.cache_ttl_hours,
         example_models: example_models.to_vec(),
     })
@@ -260,6 +318,7 @@ fn resolve_connection_impl(
     } else {
         &provider.endpoints[0]
     };
+    let auth: &Auth = endpoint.auth.as_ref().unwrap_or(&provider.auth);
 
     if options.api_key.trim().is_empty() {
         return Err(ModelConfigError::missing_api_key(
@@ -308,8 +367,11 @@ fn resolve_connection_impl(
     }
 
     // 2. Resolve the endpoint URLs (url_params first, then the `{model}` placeholder).
-    let base_url = resolve_template(&endpoint.base_url, &resolved_params);
-    let mut messages_path = resolve_template(&endpoint.messages_path, &resolved_params);
+    let base_url = fill_api_key(&resolve_template(&endpoint.base_url, &resolved_params), api_key);
+    let mut messages_path = fill_api_key(
+        &resolve_template(&endpoint.messages_path, &resolved_params),
+        api_key,
+    );
     if messages_path.contains("{model}") {
         match options.model.as_deref() {
             Some(model) if !model.is_empty() => {
@@ -324,7 +386,7 @@ fn resolve_connection_impl(
             }
         }
     }
-    let url = join_base_path(&base_url, &messages_path);
+    let url = with_query_auth(&join_base_path(&base_url, &messages_path), auth, api_key);
 
     // 3. Build outbound headers: provider headers < endpoint headers < extra headers < auth header.
     let mut base_headers = HeaderMap::new();
@@ -339,11 +401,13 @@ fn resolve_connection_impl(
     for (name, value) in &options.extra_headers {
         set_header(&mut base_headers, name, fill_api_key(value, api_key));
     }
-    set_header(
-        &mut base_headers,
-        &provider.auth.header_name,
-        auth_header_value(&provider.auth, api_key),
-    );
+    if auth.auth_type != AuthType::Query {
+        set_header(
+            &mut base_headers,
+            &auth.header_name,
+            auth_header_value(auth, api_key),
+        );
+    }
 
     let mut headers = base_headers.clone();
     set_header(&mut headers, "content-type", "application/json".to_string());
@@ -354,20 +418,34 @@ fn resolve_connection_impl(
     } else {
         provider.model_discovery.example_models.clone()
     };
-    let model_discovery = build_model_discovery(
-        provider,
-        &base_url,
-        &base_headers,
-        &resolved_params,
-        &example_models,
-    );
+    // The generic model-list endpoints are chat-model lists; non-chat families
+    // rely on their curated `example_models` until family-specific discovery lands.
+    let model_discovery = if endpoint.family == EndpointFamily::Chat {
+        build_model_discovery(
+            provider,
+            &base_url,
+            &base_headers,
+            &resolved_params,
+            &example_models,
+            auth,
+            api_key,
+        )
+    } else {
+        None
+    };
 
     Ok(Connection {
         provider_id: provider.id.clone(),
         provider_name: provider.display_name.clone(),
         endpoint_id: endpoint.id.clone(),
-        auth_type: provider.auth.auth_type,
-        api_style: api_style_for(provider.auth.auth_type, endpoint.protocol),
+        family: endpoint.family,
+        transport: endpoint.transport,
+        auth_type: auth.auth_type,
+        api_style: resolve_api_style(
+            auth.auth_type,
+            endpoint.protocol,
+            endpoint.api_style.as_deref(),
+        ),
         protocol: endpoint.protocol,
         systemone_wire: endpoint.systemone_wire,
         api_key: api_key.to_string(),

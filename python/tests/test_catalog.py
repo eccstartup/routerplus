@@ -5,6 +5,7 @@ import unittest
 
 from routerplus import (
     AUTH_TYPES,
+    Auth,
     ModelConfigError,
     api_style_for,
     auth_header_value,
@@ -29,10 +30,10 @@ from routerplus import (
 
 
 class CatalogTests(unittest.TestCase):
-    def test_catalog_contains_28_providers_and_60_endpoints(self) -> None:
-        self.assertEqual(len(providers()), 28)
-        self.assertEqual(sum(len(p.endpoints) for p in providers()), 60)
-        self.assertEqual(len(set(provider_ids())), 28)
+    def test_catalog_contains_48_providers_and_331_endpoints(self) -> None:
+        self.assertEqual(len(providers()), 48)
+        self.assertEqual(sum(len(p.endpoints) for p in providers()), 331)
+        self.assertEqual(len(set(provider_ids())), 48)
         self.assertEqual(provider_ids(), sorted(provider_ids()))
         self.assertEqual(providers()[0].id, "aiberm")
 
@@ -124,7 +125,9 @@ class CatalogTests(unittest.TestCase):
     def test_auth_header_formatting_and_api_style_mapping(self) -> None:
         self.assertEqual(auth_header_value(require_provider("anthropic").auth, "k"), "k")
         self.assertEqual(auth_header_value(require_provider("openai").auth, "k"), "Bearer k")
-        self.assertEqual(len(AUTH_TYPES), 7)
+        self.assertEqual(len(AUTH_TYPES), 10)
+        self.assertEqual(auth_header_value(Auth(type="header", header_name="x", header_format="token"), "k"), "Token k")
+        self.assertEqual(auth_header_value(Auth(type="header", header_name="x", header_format="key"), "k"), "Key k")
         self.assertEqual(api_style_for("api_key"), "anthropic_messages")
         self.assertEqual(api_style_for("api_key", "systemone"), "systemone")
         self.assertEqual(api_style_for("openai_responses_api_key"), "openai_responses")
@@ -133,6 +136,8 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(api_style_for("gemini_interactions_api_key"), "gemini_interactions")
         self.assertEqual(api_style_for("chatgpt_oauth"), "openai_responses")
         self.assertEqual(api_style_for("kiro_oauth"), "kiro_codewhisperer")
+        self.assertEqual(api_style_for("bearer"), "other")
+        self.assertEqual(api_style_for("api_key", "other", "openai_embeddings"), "openai_embeddings")
         self.assertEqual(default_models_path("gemini_api_key"), "/v1beta/models")
         self.assertEqual(default_models_path("gemini_interactions_api_key"), "/v1beta/models")
         self.assertEqual(default_models_path("api_key"), "/v1/models")

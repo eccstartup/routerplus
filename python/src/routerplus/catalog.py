@@ -1,15 +1,37 @@
-"""Built-in provider catalog, generated from provider preset YAML files."""
+"""Provider catalog registry.
+
+The bundled catalog is generated from provider preset YAML files. At runtime a
+different catalog (for example one fetched from the static catalog service) can
+be installed without replacing the package; every lookup helper reads the
+currently active catalog.
+"""
 
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from .errors import ModelConfigError
 from .models import Language, LocalizedText, ModelMatch, Provider, provider_from_json
 
 _CATALOG_PATH = Path(__file__).with_name("catalog.json")
+
+
+@dataclass(frozen=True)
+class CatalogSnapshot:
+    """Metadata about the currently active provider catalog."""
+
+    source: str
+    url: Optional[str] = None
+    fetched_at: Optional[int] = None
+    etag: Optional[str] = None
+    revision: Optional[str] = None
+    stale: bool = False
+    error: Optional[str] = None
+    provider_count: int = 0
+    endpoint_count: int = 0
 
 
 def _load() -> Tuple[Provider, ...]:
@@ -18,22 +40,51 @@ def _load() -> Tuple[Provider, ...]:
     return tuple(provider_from_json(item) for item in raw["providers"])
 
 
-_PROVIDERS: Tuple[Provider, ...] = _load()
-
-
 def normalize_provider_id(provider_id: str) -> str:
     """Normalize a provider id: trim, lowercase, turn hyphens into underscores."""
     return provider_id.strip().lower().replace("-", "_")
 
 
-_BY_ID: Dict[str, Provider] = {}
-for _provider in _PROVIDERS:
-    _BY_ID[_provider.id] = _provider
-    _BY_ID[normalize_provider_id(_provider.id)] = _provider
+def _index_providers(providers: Iterable[Provider]) -> Dict[str, Provider]:
+    by_id: Dict[str, Provider] = {}
+    for provider in providers:
+        by_id[provider.id] = provider
+        by_id[normalize_provider_id(provider.id)] = provider
+    return by_id
+
+
+def _make_snapshot(
+    providers: Tuple[Provider, ...],
+    *,
+    source: str,
+    url: Optional[str] = None,
+    fetched_at: Optional[int] = None,
+    etag: Optional[str] = None,
+    revision: Optional[str] = None,
+    stale: bool = False,
+    error: Optional[str] = None,
+) -> CatalogSnapshot:
+    return CatalogSnapshot(
+        source=source,
+        url=url,
+        fetched_at=fetched_at,
+        etag=etag,
+        revision=revision,
+        stale=stale,
+        error=error,
+        provider_count=len(providers),
+        endpoint_count=sum(len(provider.endpoints) for provider in providers),
+    )
+
+
+_BUNDLED_PROVIDERS: Tuple[Provider, ...] = _load()
+_PROVIDERS: Tuple[Provider, ...] = _BUNDLED_PROVIDERS
+_BY_ID: Dict[str, Provider] = _index_providers(_PROVIDERS)
+_SNAPSHOT: CatalogSnapshot = _make_snapshot(_PROVIDERS, source="bundled")
 
 
 def providers() -> Tuple[Provider, ...]:
-    """All built-in providers in alphabetical order."""
+    """All providers of the currently active catalog, in catalog order."""
     return _PROVIDERS
 
 
@@ -69,7 +120,7 @@ def localized_text(text: LocalizedText, language: Language = "en") -> str:
 
 
 def find_models(query: str) -> List[ModelMatch]:
-    """Search the example models shipped with the catalog.
+    """Search the example models in the currently active catalog.
 
     Case-insensitive substring match; an empty query returns every known example.
     """
@@ -95,7 +146,79 @@ def find_models(query: str) -> List[ModelMatch]:
     return matches
 
 
+def _install_providers(
+    parsed: Iterable[Provider],
+    *,
+    source: str,
+    url: Optional[str] = None,
+    fetched_at: Optional[int] = None,
+    etag: Optional[str] = None,
+    revision: Optional[str] = None,
+    stale: bool = False,
+    error: Optional[str] = None,
+) -> CatalogSnapshot:
+    """Install an already-decoded provider list (internal; used by the loader)."""
+    global _PROVIDERS, _BY_ID, _SNAPSHOT
+    new_providers = tuple(parsed)
+    new_snapshot = _make_snapshot(
+        new_providers,
+        source=source,
+        url=url,
+        fetched_at=fetched_at,
+        etag=etag,
+        revision=revision,
+        stale=stale,
+        error=error,
+    )
+    _PROVIDERS = new_providers
+    _BY_ID = _index_providers(new_providers)
+    _SNAPSHOT = new_snapshot
+    return new_snapshot
+
+
+def install_provider_catalog(
+    document: Any,
+    *,
+    source: str = "custom",
+    url: Optional[str] = None,
+    fetched_at: Optional[int] = None,
+    etag: Optional[str] = None,
+    revision: Optional[str] = None,
+    stale: bool = False,
+    error: Optional[str] = None,
+) -> CatalogSnapshot:
+    """Make a catalog document (shared snake_case format) the active catalog.
+
+    Parse/validation failures raise ``INVALID_PROVIDER`` and leave the active
+    catalog untouched. After success, ``providers``, ``get_provider``,
+    ``resolve_connection`` and the other helpers use the new data.
+    """
+    from .config import parse_provider_catalog
+
+    return _install_providers(
+        parse_provider_catalog(document),
+        source=source,
+        url=url,
+        fetched_at=fetched_at,
+        etag=etag,
+        revision=revision,
+        stale=stale,
+        error=error,
+    )
+
+
+def catalog_snapshot() -> CatalogSnapshot:
+    """Metadata for the catalog currently used by the lookup/resolve helpers."""
+    return _SNAPSHOT
+
+
+def reset_provider_catalog() -> CatalogSnapshot:
+    """Restore the provider catalog bundled with this package."""
+    return _install_providers(_BUNDLED_PROVIDERS, source="bundled")
+
+
 __all__ = [
+    "CatalogSnapshot",
     "providers",
     "provider_ids",
     "get_provider",
@@ -103,4 +226,7 @@ __all__ = [
     "normalize_provider_id",
     "localized_text",
     "find_models",
+    "install_provider_catalog",
+    "catalog_snapshot",
+    "reset_provider_catalog",
 ]

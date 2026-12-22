@@ -1,6 +1,6 @@
 # routerplus (TypeScript)
 
-LLM 供应商接入配置库（TypeScript 版）。内置 28 个供应商、60 个端点的连接配置。零运行时依赖，同时提供 ESM 与 CommonJS 构建。
+LLM 供应商接入配置库（TypeScript 版）。内置 48 个供应商、331 个端点的连接配置。零运行时依赖，同时提供 ESM 与 CommonJS 构建。
 
 ## 安装
 
@@ -30,6 +30,30 @@ conn.apiStyle;        // 'anthropic_messages'
 conn.modelDiscovery;  // { url: 'https://api.deepseek.com/models', headers: {...}, envelope: 'openai', cacheTtlHours: 24, exampleModels: [...] }
 conn.exampleModels;   // ['deepseek-v4-pro', 'deepseek-v4-flash']
 ```
+
+## 远程目录（静态 GitHub Pages）
+
+目录发布在 <https://eccstartup.github.io/routerplus/catalog.json>，应用启动时刷新一次即可，不需要在目录变化后重新安装本包：
+
+```ts
+import { refreshProviderCatalog, resolveConnectionFromConfig } from 'routerplus';
+
+const info = await refreshProviderCatalog({ cacheFile: './.routerplus/catalog.json' });
+console.log(info.source, info.stale, info.revision);
+
+// 之后 getProvider / resolveConnection / findModels / listModels 自动使用新目录
+const conn = resolveConnectionFromConfig({ provider: 'deepseek', api_key: 'sk-...' });
+```
+
+默认顺序：6 小时 TTL 的本地缓存 → 带 ETag 的条件请求（304 复用缓存）→ 旧缓存 → 当前内置 / 已安装目录。
+默认刷新失败不抛错，用 `info.source` / `info.stale` / `info.error` 判断；`force: true` 跳过 TTL，
+`fallback: false` 让失败抛错，`url` / `fetch` / `ttlSeconds` / `timeoutSeconds` 可覆盖行为。
+`installProviderCatalog(doc)` 可手动安装自己的目录，`catalogSnapshot()` 查看当前状态，
+`resetProviderCatalog()` 回到内置快照。完整说明见 [docs/static-catalog.md](../docs/static-catalog.md)。
+
+非 chat HTTP 端点用 `callEndpoint` 发送 family 自己的 JSON / multipart / 二进制 body 并返回原始
+`bytes` / `text()` / `json()`；`callModel` 仅用于 chat 7 种协议。WebSocket 端点由应用使用
+`Connection.url` / `Connection.headers` 自行连接。详见 [docs/calling-models.md](../docs/calling-models.md#10-非-chat-endpoint通用-callendpoint)。
 
 ## 共享配置格式
 
@@ -77,7 +101,7 @@ const connections = parseConnectionCatalog({
 const catalogModels = await listModelsFromCatalog(connections, 'deepseek-personal');
 const catalogConn = resolveConnectionFromCatalog(connections, 'deepseek-personal', 'deepseek-v4-pro');
 connectionCatalogToJson(connections);
-listConnectionCatalogTemplate(); // 内置 60 条 provider × endpoint 空 Key 模板
+listConnectionCatalogTemplate(); // 内置 331 条 provider × endpoint 空 Key 模板
 ```
 
 `ConnectionConfig` 是解码后的 camelCase 接口（`provider`、`apiKey`、`endpoint`、`model`、`params`、`extraHeaders`），可直接传给 `resolveConnectionFromConfig` / `listModelsFromConfig`。`ConnectionCatalogEntry` 在其上增加 `id` 与可选 `label`；配置文件里的每条 connection 没有 `model` 字段（输入里出现会被忽略）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。

@@ -138,10 +138,16 @@ pub enum AuthType {
     OpenaiChatCompletionsApiKey,
     #[serde(rename = "gemini_interactions_api_key")]
     GeminiInteractionsApiKey,
+    #[serde(rename = "bearer")]
+    Bearer,
+    #[serde(rename = "header")]
+    Header,
+    #[serde(rename = "query")]
+    Query,
 }
 
 impl AuthType {
-    pub const ALL: [AuthType; 7] = [
+    pub const ALL: [AuthType; 10] = [
         AuthType::ApiKey,
         AuthType::ChatgptOauth,
         AuthType::KiroOauth,
@@ -149,6 +155,9 @@ impl AuthType {
         AuthType::OpenaiResponsesApiKey,
         AuthType::OpenaiChatCompletionsApiKey,
         AuthType::GeminiInteractionsApiKey,
+        AuthType::Bearer,
+        AuthType::Header,
+        AuthType::Query,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -160,6 +169,9 @@ impl AuthType {
             AuthType::OpenaiResponsesApiKey => "openai_responses_api_key",
             AuthType::OpenaiChatCompletionsApiKey => "openai_chat_completions_api_key",
             AuthType::GeminiInteractionsApiKey => "gemini_interactions_api_key",
+            AuthType::Bearer => "bearer",
+            AuthType::Header => "header",
+            AuthType::Query => "query",
         }
     }
 
@@ -188,9 +200,14 @@ pub enum AuthHeaderFormat {
     Raw,
     #[serde(rename = "bearer")]
     Bearer,
+    #[serde(rename = "token")]
+    Token,
+    #[serde(rename = "key")]
+    Key,
 }
 
-/// `messages` = chat pipeline; `systemone` = decision protocol (`/v1/systemone`).
+/// `messages` = chat pipeline; `systemone` = decision protocol (`/v1/systemone`);
+/// `other` = non-chat endpoint whose wire shape is given by `api_style`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 pub enum EndpointProtocol {
     #[default]
@@ -198,6 +215,8 @@ pub enum EndpointProtocol {
     Messages,
     #[serde(rename = "systemone")]
     Systemone,
+    #[serde(rename = "other")]
+    Other,
 }
 
 impl EndpointProtocol {
@@ -205,6 +224,102 @@ impl EndpointProtocol {
         match self {
             EndpointProtocol::Messages => "messages",
             EndpointProtocol::Systemone => "systemone",
+            EndpointProtocol::Other => "other",
+        }
+    }
+}
+
+/// What kind of model API an endpoint exposes. Independent of `protocol`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum EndpointFamily {
+    #[default]
+    #[serde(rename = "chat")]
+    Chat,
+    #[serde(rename = "realtime")]
+    Realtime,
+    #[serde(rename = "speech_to_text")]
+    SpeechToText,
+    #[serde(rename = "speech_translation")]
+    SpeechTranslation,
+    #[serde(rename = "text_to_speech")]
+    TextToSpeech,
+    #[serde(rename = "embeddings")]
+    Embeddings,
+    #[serde(rename = "rerank")]
+    Rerank,
+    #[serde(rename = "image_generation")]
+    ImageGeneration,
+    #[serde(rename = "image_edit")]
+    ImageEdit,
+    #[serde(rename = "video_generation")]
+    VideoGeneration,
+    #[serde(rename = "music_generation")]
+    MusicGeneration,
+    #[serde(rename = "moderation")]
+    Moderation,
+    #[serde(rename = "ocr")]
+    Ocr,
+    #[serde(rename = "3d_generation")]
+    ThreeDGeneration,
+    #[serde(rename = "other")]
+    Other,
+}
+
+impl EndpointFamily {
+    pub const ALL: [EndpointFamily; 15] = [
+        EndpointFamily::Chat,
+        EndpointFamily::Realtime,
+        EndpointFamily::SpeechToText,
+        EndpointFamily::SpeechTranslation,
+        EndpointFamily::TextToSpeech,
+        EndpointFamily::Embeddings,
+        EndpointFamily::Rerank,
+        EndpointFamily::ImageGeneration,
+        EndpointFamily::ImageEdit,
+        EndpointFamily::VideoGeneration,
+        EndpointFamily::MusicGeneration,
+        EndpointFamily::Moderation,
+        EndpointFamily::Ocr,
+        EndpointFamily::ThreeDGeneration,
+        EndpointFamily::Other,
+    ];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EndpointFamily::Chat => "chat",
+            EndpointFamily::Realtime => "realtime",
+            EndpointFamily::SpeechToText => "speech_to_text",
+            EndpointFamily::SpeechTranslation => "speech_translation",
+            EndpointFamily::TextToSpeech => "text_to_speech",
+            EndpointFamily::Embeddings => "embeddings",
+            EndpointFamily::Rerank => "rerank",
+            EndpointFamily::ImageGeneration => "image_generation",
+            EndpointFamily::ImageEdit => "image_edit",
+            EndpointFamily::VideoGeneration => "video_generation",
+            EndpointFamily::MusicGeneration => "music_generation",
+            EndpointFamily::Moderation => "moderation",
+            EndpointFamily::Ocr => "ocr",
+            EndpointFamily::ThreeDGeneration => "3d_generation",
+            EndpointFamily::Other => "other",
+        }
+    }
+}
+
+/// Transport used to reach an endpoint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+pub enum EndpointTransport {
+    #[default]
+    #[serde(rename = "http")]
+    Http,
+    #[serde(rename = "websocket")]
+    Websocket,
+}
+
+impl EndpointTransport {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            EndpointTransport::Http => "http",
+            EndpointTransport::Websocket => "websocket",
         }
     }
 }
@@ -250,26 +365,24 @@ impl ModelsEnvelopeKind {
 }
 
 /// Protocol family a caller must speak when sending a request to the resolved upstream.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+///
+/// Chat endpoints use the translated protocol families; non-chat endpoints use
+/// the endpoint's explicit `api_style` string (e.g. `openai_embeddings`), which
+/// is kept verbatim in [`ApiStyle::Other`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ApiStyle {
-    #[serde(rename = "anthropic_messages")]
     AnthropicMessages,
-    #[serde(rename = "openai_responses")]
     OpenaiResponses,
-    #[serde(rename = "openai_chat_completions")]
     OpenaiChatCompletions,
-    #[serde(rename = "gemini_generate_content")]
     GeminiGenerateContent,
-    #[serde(rename = "gemini_interactions")]
     GeminiInteractions,
-    #[serde(rename = "systemone")]
     Systemone,
-    #[serde(rename = "kiro_codewhisperer")]
     KiroCodewhisperer,
+    Other(String),
 }
 
 impl ApiStyle {
-    pub fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             ApiStyle::AnthropicMessages => "anthropic_messages",
             ApiStyle::OpenaiResponses => "openai_responses",
@@ -278,7 +391,41 @@ impl ApiStyle {
             ApiStyle::GeminiInteractions => "gemini_interactions",
             ApiStyle::Systemone => "systemone",
             ApiStyle::KiroCodewhisperer => "kiro_codewhisperer",
+            ApiStyle::Other(value) => value.as_str(),
         }
+    }
+
+    /// Parse an `api_style` string, keeping unknown values verbatim.
+    pub fn parse(value: &str) -> ApiStyle {
+        match value {
+            "anthropic_messages" => ApiStyle::AnthropicMessages,
+            "openai_responses" => ApiStyle::OpenaiResponses,
+            "openai_chat_completions" => ApiStyle::OpenaiChatCompletions,
+            "gemini_generate_content" => ApiStyle::GeminiGenerateContent,
+            "gemini_interactions" => ApiStyle::GeminiInteractions,
+            "systemone" => ApiStyle::Systemone,
+            "kiro_codewhisperer" => ApiStyle::KiroCodewhisperer,
+            other => ApiStyle::Other(other.to_string()),
+        }
+    }
+}
+
+impl Serialize for ApiStyle {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for ApiStyle {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        Ok(ApiStyle::parse(&value))
+    }
+}
+
+impl fmt::Display for ApiStyle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
     }
 }
 
@@ -300,7 +447,13 @@ pub struct ProviderEndpoint {
     pub label: LocalizedText,
     #[serde(default)]
     pub description: Option<LocalizedText>,
+    #[serde(default)]
+    pub family: EndpointFamily,
+    #[serde(default)]
+    pub transport: EndpointTransport,
     pub base_url: String,
+    /// Canonical path template; `messages_path` remains accepted as an alias.
+    #[serde(rename = "path", alias = "messages_path")]
     pub messages_path: String,
     #[serde(default)]
     pub region: Option<String>,
@@ -308,6 +461,12 @@ pub struct ProviderEndpoint {
     pub billing: Option<String>,
     #[serde(default)]
     pub protocol: EndpointProtocol,
+    /// Exact wire API shape for non-chat families (e.g. `openai_embeddings`).
+    #[serde(default)]
+    pub api_style: Option<String>,
+    /// Per-endpoint auth override; `None` means use the provider-level auth.
+    #[serde(default)]
+    pub auth: Option<Auth>,
     /// Overrides provider-level `model_discovery.example_models` when non-empty.
     #[serde(default)]
     pub example_models: Vec<String>,
@@ -315,6 +474,12 @@ pub struct ProviderEndpoint {
     pub headers: HeaderMap,
     #[serde(default)]
     pub systemone_wire: SystemoneWire,
+    /// Official documentation URL that this endpoint config was verified against.
+    #[serde(default)]
+    pub source_url: Option<String>,
+    /// Date (`YYYY-MM-DD`) this endpoint config was verified.
+    #[serde(default)]
+    pub verified_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

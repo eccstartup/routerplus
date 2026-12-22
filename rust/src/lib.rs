@@ -13,7 +13,7 @@
 //! assert_eq!(conn.headers["Authorization"], "Bearer sk-test");
 //! ```
 //!
-//! The built-in catalog contains 28 providers and 60 endpoints, generated from
+//! The built-in catalog contains 48 providers and 331 endpoints, generated from
 //! provider preset YAML files. The same catalog and configuration format ship as
 //! a TypeScript and a Python package with identical semantics.
 //!
@@ -34,8 +34,10 @@ pub mod config_file;
 pub mod connection;
 pub mod connection_template;
 pub mod discovery;
+pub mod endpoint;
 pub mod error;
 pub mod model;
+pub mod remote;
 pub mod template;
 pub mod validate;
 
@@ -67,8 +69,13 @@ pub use call_types::{
     ToolResultContent, Usage,
 };
 pub use catalog::{
-    find_models, get_provider, localized_text, normalize_provider_id, provider_ids, providers,
-    require_provider, ModelMatch,
+    catalog_snapshot, find_models, get_provider, install_provider_catalog, localized_text,
+    normalize_provider_id, provider_ids, providers, require_provider, reset_provider_catalog,
+    CatalogSnapshot, CatalogSource, ModelMatch,
+};
+pub use remote::{
+    refresh_provider_catalog_with, CatalogHttpResponse, RefreshCatalogOptions,
+    DEFAULT_CATALOG_URL,
 };
 pub use config::{
     connection_catalog_to_value, connection_config_to_value, parse_connection_catalog,
@@ -107,6 +114,12 @@ pub use connection::{
     resolve_connection, resolve_models_envelope, Connection, ModelDiscoveryTarget, ResolveOptions,
 };
 pub use discovery::{parse_models_response, parse_models_value, ModelInfo};
+pub use endpoint::{
+    call_endpoint_with, prepare_endpoint_request, EndpointHttpRequest, EndpointRequest,
+    EndpointResponse,
+};
+#[cfg(feature = "http")]
+pub use endpoint::call_endpoint;
 pub use error::{ErrorCode, ModelConfigError};
 pub use model::{
     ApiStyle, Auth, AuthHeaderFormat, AuthType, BalanceDiscovery, EndpointProtocol, HeaderMap,
@@ -129,3 +142,5 @@ pub use discovery::{
     fetch_models, list_models, list_models_from_connection, list_models_from_connection_with,
     list_models_with,
 };
+#[cfg(feature = "http")]
+pub use remote::refresh_provider_catalog;

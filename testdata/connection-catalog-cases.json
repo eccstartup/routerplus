@@ -56,14 +56,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -208,16 +214,22 @@
                 "en": "Custom messages endpoint",
                 "ja": "Custom messages endpoint"
               },
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "region": null,
               "billing": null,
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -342,14 +354,20 @@
                   "id": "default",
                   "label": "Default endpoint",
                   "description": "Custom messages endpoint",
+                  "family": "chat",
+                  "transport": "http",
                   "base_url": "https://{tenant}.acme.example",
-                  "messages_path": "/v1/{model}/messages",
+                  "path": "/v1/{model}/messages",
                   "protocol": "messages",
+                  "api_style": null,
+                  "auth": null,
                   "example_models": [],
                   "headers": {
                     "X-Acme-Version": "2026-01-01"
                   },
-                  "systemone_wire": "standard"
+                  "systemone_wire": "standard",
+                  "source_url": null,
+                  "verified_at": null
                 }
               ],
               "default_endpoint": "default",
@@ -494,16 +512,22 @@
                     "en": "Custom messages endpoint",
                     "ja": "Custom messages endpoint"
                   },
+                  "family": "chat",
+                  "transport": "http",
                   "base_url": "https://{tenant}.acme.example",
-                  "messages_path": "/v1/{model}/messages",
+                  "path": "/v1/{model}/messages",
                   "region": null,
                   "billing": null,
                   "protocol": "messages",
+                  "api_style": null,
+                  "auth": null,
                   "example_models": [],
                   "headers": {
                     "X-Acme-Version": "2026-01-01"
                   },
-                  "systemone_wire": "standard"
+                  "systemone_wire": "standard",
+                  "source_url": null,
+                  "verified_at": null
                 }
               ],
               "default_endpoint": "default",
@@ -626,14 +650,20 @@
                 "id": "default",
                 "label": "Default endpoint",
                 "description": "Custom messages endpoint",
+                "family": "chat",
+                "transport": "http",
                 "base_url": "https://{tenant}.acme.example",
-                "messages_path": "/v1/{model}/messages",
+                "path": "/v1/{model}/messages",
                 "protocol": "messages",
+                "api_style": null,
+                "auth": null,
                 "example_models": [],
                 "headers": {
                   "X-Acme-Version": "2026-01-01"
                 },
-                "systemone_wire": "standard"
+                "systemone_wire": "standard",
+                "source_url": null,
+                "verified_at": null
               }
             ],
             "default_endpoint": "default",
@@ -777,16 +807,22 @@
                     "en": "Custom messages endpoint",
                     "ja": "Custom messages endpoint"
                   },
+                  "family": "chat",
+                  "transport": "http",
                   "base_url": "https://{tenant}.acme.example",
-                  "messages_path": "/v1/{model}/messages",
+                  "path": "/v1/{model}/messages",
                   "region": null,
                   "billing": null,
                   "protocol": "messages",
+                  "api_style": null,
+                  "auth": null,
                   "example_models": [],
                   "headers": {
                     "X-Acme-Version": "2026-01-01"
                   },
-                  "systemone_wire": "standard"
+                  "systemone_wire": "standard",
+                  "source_url": null,
+                  "verified_at": null
                 }
               ],
               "default_endpoint": "default",
@@ -1128,7 +1164,8 @@
         },
         "exampleModels": [
           "deepseek-v4-pro",
-          "deepseek-v4-flash"
+          "deepseek-v4-flash",
+          "deepseek-flash"
         ],
         "modelDiscovery": {
           "url": "https://api.deepseek.com/models",
@@ -1141,7 +1178,8 @@
           "cacheTtlHours": 24,
           "exampleModels": [
             "deepseek-v4-pro",
-            "deepseek-v4-flash"
+            "deepseek-v4-flash",
+            "deepseek-flash"
           ]
         }
       }
@@ -1165,7 +1203,8 @@
         },
         "exampleModels": [
           "deepseek-v4-pro",
-          "deepseek-v4-flash"
+          "deepseek-v4-flash",
+          "deepseek-flash"
         ],
         "modelDiscovery": {
           "url": "https://api.deepseek.com/models",
@@ -1177,7 +1216,8 @@
           "cacheTtlHours": 24,
           "exampleModels": [
             "deepseek-v4-pro",
-            "deepseek-v4-flash"
+            "deepseek-v4-flash",
+            "deepseek-flash"
           ]
         }
       }
@@ -1201,7 +1241,8 @@
         },
         "exampleModels": [
           "deepseek-v4-pro",
-          "deepseek-v4-flash"
+          "deepseek-v4-flash",
+          "deepseek-flash"
         ],
         "modelDiscovery": {
           "url": "https://api.deepseek.com/models",
@@ -1214,7 +1255,8 @@
           "cacheTtlHours": 24,
           "exampleModels": [
             "deepseek-v4-pro",
-            "deepseek-v4-flash"
+            "deepseek-v4-flash",
+            "deepseek-flash"
           ]
         }
       }
@@ -1311,14 +1353,20 @@
                   "id": "default",
                   "label": "Default endpoint",
                   "description": "Custom messages endpoint",
+                  "family": "chat",
+                  "transport": "http",
                   "base_url": "https://{tenant}.acme.example",
-                  "messages_path": "/v1/{model}/messages",
+                  "path": "/v1/{model}/messages",
                   "protocol": "messages",
+                  "api_style": null,
+                  "auth": null,
                   "example_models": [],
                   "headers": {
                     "X-Acme-Version": "2026-01-01"
                   },
-                  "systemone_wire": "standard"
+                  "systemone_wire": "standard",
+                  "source_url": null,
+                  "verified_at": null
                 }
               ],
               "default_endpoint": "default",
@@ -1433,14 +1481,20 @@
                   "id": "default",
                   "label": "Default endpoint",
                   "description": "Custom messages endpoint",
+                  "family": "chat",
+                  "transport": "http",
                   "base_url": "https://{tenant}.acme.example",
-                  "messages_path": "/v1/{model}/messages",
+                  "path": "/v1/{model}/messages",
                   "protocol": "messages",
+                  "api_style": null,
+                  "auth": null,
                   "example_models": [],
                   "headers": {
                     "X-Acme-Version": "2026-01-01"
                   },
-                  "systemone_wire": "standard"
+                  "systemone_wire": "standard",
+                  "source_url": null,
+                  "verified_at": null
                 }
               ],
               "default_endpoint": "default",
@@ -1545,7 +1599,7 @@
     }
   ],
   "template": {
-    "count": 60,
+    "count": 331,
     "first": {
       "id": "aiberm-paygo_china",
       "label": "Aiberm · China · Pay-as-you-go API",
@@ -1554,10 +1608,10 @@
       "api_key": ""
     },
     "last": {
-      "id": "zhipu-intl_endpoint",
-      "label": "Zhipu GLM · International · Pay-as-you-go API",
+      "id": "zhipu-realtime",
+      "label": "Zhipu GLM · GLM-Realtime WebSocket",
       "provider": "zhipu",
-      "endpoint": "intl_endpoint",
+      "endpoint": "realtime",
       "api_key": ""
     },
     "cloudflareIds": [
@@ -1568,7 +1622,11 @@
       "cloudflare-direct",
       "cloudflare-gateway",
       "cloudflare_clef-direct",
-      "cloudflare_clef-gateway"
+      "cloudflare_clef-gateway",
+      "azure_openai-chat",
+      "azure_speech-tts",
+      "alibaba-speech_translation_beijing",
+      "alibaba-music_generation"
     ]
   }
 }

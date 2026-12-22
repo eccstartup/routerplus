@@ -39,6 +39,12 @@ class ConfigFixtureTests(unittest.TestCase):
     def assert_connection(self, conn: Any, expected: Dict[str, Any], label: str) -> None:
         self.assertEqual(conn.provider_id, expected["providerId"], label)
         self.assertEqual(conn.endpoint_id, expected["endpointId"], label)
+        if "family" in expected:
+            self.assertEqual(conn.family, expected["family"], label)
+        if "transport" in expected:
+            self.assertEqual(conn.transport, expected["transport"], label)
+        if "path" in expected:
+            self.assertEqual(conn.path, expected["path"], label)
         self.assertEqual(conn.auth_type, expected["authType"], label)
         self.assertEqual(conn.api_style, expected["apiStyle"], label)
         self.assertEqual(conn.protocol, expected["protocol"], label)
@@ -61,8 +67,8 @@ class ConfigFixtureTests(unittest.TestCase):
     def test_shared_catalog_file_parses(self) -> None:
         raw = (ROOT / "catalog" / "providers.json").read_text(encoding="utf-8")
         catalog = parse_provider_catalog(raw)
-        self.assertEqual(len(catalog), 28)
-        self.assertEqual(sum(len(p.endpoints) for p in catalog), 60)
+        self.assertEqual(len(catalog), 48)
+        self.assertEqual(sum(len(p.endpoints) for p in catalog), 331)
         self.assertEqual(catalog[0].id, "aiberm")
         self.assertEqual([p.id for p in catalog], [p.id for p in providers()])
 
@@ -168,6 +174,32 @@ class ConfigFixtureTests(unittest.TestCase):
                     list(endpoint.example_models), defaults["exampleModels"], name
                 )
                 self.assertEqual(dict(endpoint.headers), defaults["headers"], name)
+            if "endpoints" in expected:
+                self.assertEqual(len(parsed.endpoints), len(expected["endpoints"]), name)
+                for actual, wanted in zip(parsed.endpoints, expected["endpoints"]):
+                    self.assertEqual(actual.family, wanted["family"], name)
+                    self.assertEqual(actual.transport, wanted["transport"], name)
+                    self.assertEqual(actual.path, wanted["path"], name)
+                    self.assertEqual(actual.messages_path, wanted["path"], name)
+                    self.assertEqual(actual.protocol, wanted["protocol"], name)
+                    self.assertEqual(actual.api_style, wanted["apiStyle"], name)
+                    self.assertEqual(
+                        None
+                        if actual.auth is None
+                        else {
+                            "type": actual.auth.type,
+                            "headerName": actual.auth.header_name,
+                            "headerFormat": actual.auth.header_format,
+                        },
+                        wanted["auth"],
+                        name,
+                    )
+                    self.assertEqual(actual.source_url, wanted["sourceUrl"], name)
+                    self.assertEqual(actual.verified_at, wanted["verifiedAt"], name)
+                    self.assertEqual(
+                        list(actual.example_models), wanted["exampleModels"], name
+                    )
+                    self.assertEqual(dict(actual.headers), wanted["headers"], name)
             if "urlParams" in expected:
                 self.assertEqual(
                     len(parsed.url_params), len(expected["urlParams"]), name
@@ -190,7 +222,7 @@ class ConfigFixtureTests(unittest.TestCase):
             FIXTURE["providerExpectations"]["partial"]["displayName"],
         )
         array_form = parse_provider_catalog(list(FIXTURE["providerConfigs"].values()))
-        self.assertEqual([p.id for p in array_form], ["minimal", "partial", "acme"])
+        self.assertEqual([p.id for p in array_form], ["minimal", "partial", "acme", "multifamily"])
         self.assert_error(
             "INVALID_PROVIDER",
             lambda: parse_provider_catalog({"schema_version": True, "providers": []}),

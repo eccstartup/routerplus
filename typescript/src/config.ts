@@ -19,7 +19,9 @@ import type {
   BalanceParser,
   Compatibility,
   Connection,
+  EndpointFamily,
   EndpointProtocol,
+  EndpointTransport,
   FetchLike,
   HeaderMap,
   JsonBalanceSpec,
@@ -45,9 +47,30 @@ const AUTH_TYPES: readonly AuthType[] = [
   'openai_responses_api_key',
   'openai_chat_completions_api_key',
   'gemini_interactions_api_key',
+  'bearer',
+  'header',
+  'query',
 ];
-const AUTH_HEADER_FORMATS: readonly AuthHeaderFormat[] = ['raw', 'bearer'];
-const ENDPOINT_PROTOCOLS: readonly EndpointProtocol[] = ['messages', 'systemone'];
+const AUTH_HEADER_FORMATS: readonly AuthHeaderFormat[] = ['raw', 'bearer', 'token', 'key'];
+const ENDPOINT_PROTOCOLS: readonly EndpointProtocol[] = ['messages', 'systemone', 'other'];
+const ENDPOINT_FAMILIES: readonly EndpointFamily[] = [
+  'chat',
+  'realtime',
+  'speech_to_text',
+  'speech_translation',
+  'text_to_speech',
+  'embeddings',
+  'rerank',
+  'image_generation',
+  'image_edit',
+  'video_generation',
+  'music_generation',
+  'moderation',
+  'ocr',
+  '3d_generation',
+  'other',
+];
+const ENDPOINT_TRANSPORTS: readonly EndpointTransport[] = ['http', 'websocket'];
 const SYSTEMONE_WIRES: readonly SystemoneWire[] = ['standard', 'cloudflare_run'];
 const MODELS_ENVELOPES: readonly ModelsEnvelopeKind[] = ['openai', 'gemini', 'cloudflare'];
 const COMPATIBILITIES: readonly Compatibility[] = ['verified', 'partial', 'untested'];
@@ -239,26 +262,51 @@ function decodeEndpoint(value: unknown, path: string): ProviderEndpoint {
   const id = requiredString(obj, 'id', path);
   const label = has(obj, 'label') ? decodeLocalized(obj.label, `${path}.label`) : EMPTY_LOCALIZED;
   const description = optionalLocalized(obj, 'description', path);
+  const family = optionalEnum(obj, 'family', path, ENDPOINT_FAMILIES, 'chat');
+  const transport = optionalEnum(obj, 'transport', path, ENDPOINT_TRANSPORTS, 'http');
   const baseUrl = requiredString(obj, 'base_url', path);
-  const messagesPath = requiredString(obj, 'messages_path', path);
+  let endpointPath: string;
+  if (has(obj, 'path')) {
+    endpointPath = requiredString(obj, 'path', path);
+    if (has(obj, 'messages_path') && obj.messages_path !== endpointPath) {
+      invalid(`${path}.path`, 'path and messages_path must match when both are present');
+    }
+  } else {
+    endpointPath = requiredString(obj, 'messages_path', path);
+  }
+  const messagesPath = endpointPath;
   const region = optionalString(obj, 'region', path);
   const billing = optionalString(obj, 'billing', path);
   const protocol = optionalEnum(obj, 'protocol', path, ENDPOINT_PROTOCOLS, 'messages');
+  const apiStyle = optionalString(obj, 'api_style', path);
+  let auth: Auth | null = null;
+  if (has(obj, 'auth') && obj.auth !== null) {
+    auth = decodeAuth(obj.auth, `${path}.auth`);
+  }
   const exampleModels = decodeStringList(obj, 'example_models', path);
   const headers = decodeOptionalStringMap(obj, 'headers', path);
   const systemoneWire = optionalEnum(obj, 'systemone_wire', path, SYSTEMONE_WIRES, 'standard');
+  const sourceUrl = optionalString(obj, 'source_url', path);
+  const verifiedAt = optionalString(obj, 'verified_at', path);
   return Object.freeze({
     id,
     label,
     description,
+    family,
+    transport,
     baseUrl,
+    path: endpointPath,
     messagesPath,
     region,
     billing,
     protocol,
+    apiStyle,
+    auth,
     exampleModels,
     headers,
     systemoneWire,
+    sourceUrl,
+    verifiedAt,
   });
 }
 
@@ -515,14 +563,20 @@ function endpointToJson(endpoint: ProviderEndpoint): Record<string, unknown> {
     id: endpoint.id,
     label: localizedToJson(endpoint.label),
     description: endpoint.description === null ? null : localizedToJson(endpoint.description),
+    family: endpoint.family,
+    transport: endpoint.transport,
     base_url: endpoint.baseUrl,
-    messages_path: endpoint.messagesPath,
+    path: endpoint.path,
     region: endpoint.region,
     billing: endpoint.billing,
     protocol: endpoint.protocol,
+    api_style: endpoint.apiStyle,
+    auth: endpoint.auth === null ? null : authToJson(endpoint.auth),
     example_models: [...endpoint.exampleModels],
     headers: { ...endpoint.headers },
     systemone_wire: endpoint.systemoneWire,
+    source_url: endpoint.sourceUrl,
+    verified_at: endpoint.verifiedAt,
   };
 }
 

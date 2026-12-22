@@ -22,18 +22,35 @@ export const AUTH_TYPES: readonly AuthType[] = [
   'openai_responses_api_key',
   'openai_chat_completions_api_key',
   'gemini_interactions_api_key',
+  'bearer',
+  'header',
+  'query',
 ];
 
 /** Format an API key according to the provider's `auth.headerFormat`. */
 export function authHeaderValue(auth: Pick<Auth, 'headerFormat'>, apiKey: string): string {
-  return auth.headerFormat === 'bearer' ? `Bearer ${apiKey}` : apiKey;
+  switch (auth.headerFormat) {
+    case 'bearer':
+      return `Bearer ${apiKey}`;
+    case 'token':
+      return `Token ${apiKey}`;
+    case 'key':
+      return `Key ${apiKey}`;
+    default:
+      return apiKey;
+  }
 }
 
 /**
  * Protocol family a caller must speak for this upstream: only `api_key` is
  * Anthropic Messages passthrough; the others use protocol translation.
  */
-export function apiStyleFor(authType: AuthType, protocol: EndpointProtocol = 'messages'): ApiStyle {
+export function apiStyleFor(
+  authType: AuthType,
+  protocol: EndpointProtocol = 'messages',
+  explicit: string | null = null,
+): ApiStyle {
+  if (explicit !== null && explicit !== '') return explicit;
   if (protocol === 'systemone') return 'systemone';
   switch (authType) {
     case 'api_key':
@@ -49,6 +66,10 @@ export function apiStyleFor(authType: AuthType, protocol: EndpointProtocol = 'me
       return 'gemini_interactions';
     case 'kiro_oauth':
       return 'kiro_codewhisperer';
+    case 'bearer':
+    case 'header':
+    case 'query':
+      return 'other';
   }
 }
 
@@ -96,10 +117,12 @@ function buildModelDiscovery(
   baseHeaders: Record<string, string>,
   resolvedParams: Readonly<Record<string, string>>,
   exampleModels: readonly string[],
+  auth: Auth,
+  apiKey: string,
 ): ModelDiscoveryTarget | null {
   // OAuth providers (ChatGPT subscription, Kiro) discover models through their
   // own OAuth flows; the generic base_url + path rule does not apply to them.
-  if (provider.auth.type === 'chatgpt_oauth' || provider.auth.type === 'kiro_oauth') return null;
+  if (auth.type === 'chatgpt_oauth' || auth.type === 'kiro_oauth') return null;
   const md = provider.modelDiscovery;
   if (!md.enabled) return null;
 
@@ -108,17 +131,28 @@ function buildModelDiscovery(
     url = resolveTemplate(md.url, resolvedParams);
   } else {
     const trimmedPath = md.path.trim();
-    const path = trimmedPath === '' ? defaultModelsPath(provider.auth.type) : trimmedPath;
+    const path = trimmedPath === '' ? defaultModelsPath(auth.type) : trimmedPath;
     url = joinBasePath(baseUrl, path);
   }
+  url = withQueryAuth(url, auth, apiKey);
 
   return {
     url,
     headers: Object.freeze({ ...baseHeaders }),
-    envelope: resolveModelsEnvelope(provider.auth.type, md.envelope),
+    envelope: resolveModelsEnvelope(auth.type, md.envelope),
     cacheTtlHours: md.cacheTtlHours,
     exampleModels,
   };
+}
+
+/** Append a `query`-authenticated key to a URL. Other auth types are untouched. */
+function withQueryAuth(url: string, auth: Auth, apiKey: string): string {
+  if (auth.type !== 'query') return url;
+  const pair = `${encodeURIComponent(auth.headerName)}=${encodeURIComponent(apiKey)}`;
+  const hashIndex = url.indexOf('#');
+  const base = hashIndex === -1 ? url : url.slice(0, hashIndex);
+  const hash = hashIndex === -1 ? '' : url.slice(hashIndex);
+  return `${base}${base.includes('?') ? '&' : '?'}${pair}${hash}`;
 }
 
 /**
@@ -161,6 +195,7 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
   if (!endpoint) {
     throw new ModelConfigError('INVALID_PROVIDER', `Provider "${provider.id}" has no usable endpoint`);
   }
+  const auth = endpoint.auth ?? provider.auth;
 
   const apiKey = options.apiKey;
   if (typeof apiKey !== 'string' || apiKey.trim() === '') {
@@ -196,8 +231,8 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
   }
 
   // 2. Resolve the endpoint URLs (url_params first, then the `{model}` placeholder).
-  const baseUrl = resolveTemplate(endpoint.baseUrl, resolvedParams);
-  let messagesPath = resolveTemplate(endpoint.messagesPath, resolvedParams);
+  const baseUrl = fillApiKey(resolveTemplate(endpoint.baseUrl, resolvedParams), apiKey);
+  let messagesPath = fillApiKey(resolveTemplate(endpoint.messagesPath, resolvedParams), apiKey);
   if (messagesPath.includes('{model}')) {
     if (options.model === undefined || options.model === '') {
       if (!allowUnfilledModel) {
@@ -210,7 +245,7 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
       messagesPath = fillModel(messagesPath, options.model);
     }
   }
-  const url = joinBasePath(baseUrl, messagesPath);
+  const url = withQueryAuth(joinBasePath(baseUrl, messagesPath), auth, apiKey);
 
   // 3. Build outbound headers: provider headers < endpoint headers < extra headers < auth header.
   const baseHeaders: Record<string, string> = {};
@@ -223,7 +258,9 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
   for (const [k, v] of Object.entries(options.extraHeaders ?? {})) {
     setHeader(baseHeaders, k, fillApiKey(v, apiKey));
   }
-  setHeader(baseHeaders, provider.auth.headerName, authHeaderValue(provider.auth, apiKey));
+  if (auth.type !== 'query') {
+    setHeader(baseHeaders, auth.headerName, authHeaderValue(auth, apiKey));
+  }
 
   const headers: Record<string, string> = { ...baseHeaders };
   setHeader(headers, 'content-type', 'application/json');
@@ -233,7 +270,12 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
     endpoint.exampleModels.length > 0
       ? [...endpoint.exampleModels]
       : [...provider.modelDiscovery.exampleModels];
-  const modelDiscovery = buildModelDiscovery(provider, baseUrl, baseHeaders, resolvedParams, exampleModels);
+  // The generic model-list endpoints are chat-model lists; non-chat families
+  // rely on their curated `example_models` until family-specific discovery lands.
+  const modelDiscovery =
+    endpoint.family === 'chat'
+      ? buildModelDiscovery(provider, baseUrl, baseHeaders, resolvedParams, exampleModels, auth, apiKey)
+      : null;
 
   return Object.freeze({
     providerId: provider.id,
@@ -241,14 +283,17 @@ function resolveConnectionImpl(options: ResolveOptions, allowUnfilledModel: bool
     provider,
     endpointId: endpoint.id,
     endpoint,
-    authType: provider.auth.type,
-    apiStyle: apiStyleFor(provider.auth.type, endpoint.protocol),
+    family: endpoint.family,
+    transport: endpoint.transport,
+    authType: auth.type,
+    apiStyle: apiStyleFor(auth.type, endpoint.protocol, endpoint.apiStyle),
     protocol: endpoint.protocol,
     systemoneWire: endpoint.systemoneWire,
     apiKey,
     model: options.model ?? null,
     params: Object.freeze({ ...resolvedParams }),
     baseUrl,
+    path: messagesPath,
     messagesPath,
     url,
     headers: Object.freeze(headers),

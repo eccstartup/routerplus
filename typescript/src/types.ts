@@ -37,12 +37,40 @@ export type AuthType =
   | 'gemini_api_key'
   | 'openai_responses_api_key'
   | 'openai_chat_completions_api_key'
-  | 'gemini_interactions_api_key';
+  | 'gemini_interactions_api_key'
+  | 'bearer'
+  | 'header'
+  | 'query';
 
-export type AuthHeaderFormat = 'raw' | 'bearer';
+export type AuthHeaderFormat = 'raw' | 'bearer' | 'token' | 'key';
 
-/** `messages` = chat pipeline; `systemone` = decision protocol (/v1/systemone). */
-export type EndpointProtocol = 'messages' | 'systemone';
+/**
+ * `messages` = chat pipeline; `systemone` = decision protocol (/v1/systemone);
+ * `other` = a non-chat family endpoint whose concrete wire shape is given by
+ * the endpoint's `apiStyle` (e.g. `openai_embeddings`).
+ */
+export type EndpointProtocol = 'messages' | 'systemone' | 'other';
+
+/** What kind of model API an endpoint exposes. Independent of `protocol`. */
+export type EndpointFamily =
+  | 'chat'
+  | 'realtime'
+  | 'speech_to_text'
+  | 'speech_translation'
+  | 'text_to_speech'
+  | 'embeddings'
+  | 'rerank'
+  | 'image_generation'
+  | 'image_edit'
+  | 'video_generation'
+  | 'music_generation'
+  | 'moderation'
+  | 'ocr'
+  | '3d_generation'
+  | 'other';
+
+/** Transport used to reach an endpoint. */
+export type EndpointTransport = 'http' | 'websocket';
 
 /** Wire dialect of a System One endpoint. */
 export type SystemoneWire = 'standard' | 'cloudflare_run';
@@ -62,7 +90,7 @@ export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 
  * Protocol family a caller must speak when sending a request to the resolved
  * upstream. Derived from the endpoint protocol plus the auth type.
  */
-export type ApiStyle =
+export type ChatApiStyle =
   | 'anthropic_messages'
   | 'openai_responses'
   | 'openai_chat_completions'
@@ -70,6 +98,13 @@ export type ApiStyle =
   | 'gemini_interactions'
   | 'systemone'
   | 'kiro_codewhisperer';
+
+/**
+ * Wire shape a caller speaks to the resolved upstream. Chat endpoints use the
+ * translated protocol families above; non-chat endpoints use the endpoint's
+ * explicit `api_style` string (e.g. `openai_embeddings`).
+ */
+export type ApiStyle = ChatApiStyle | (string & {});
 
 /** Plain header map. Keys keep the spelling from the provider config. */
 export type HeaderMap = Readonly<Record<string, string>>;
@@ -87,15 +122,30 @@ export interface ProviderEndpoint {
   readonly id: string;
   readonly label: LocalizedText;
   readonly description: LocalizedText | null;
+  /** API family; defaults to `chat` for documents that predate `family`. */
+  readonly family: EndpointFamily;
+  /** Transport; defaults to `http`. */
+  readonly transport: EndpointTransport;
   readonly baseUrl: string;
+  /** Canonical path template (alias of `messagesPath`). May include a query string. */
+  readonly path: string;
+  /** Backwards-compatible alias of `path`. */
   readonly messagesPath: string;
   readonly region: string | null;
   readonly billing: string | null;
   readonly protocol: EndpointProtocol;
+  /** Exact wire API shape for non-chat families (e.g. `openai_embeddings`). */
+  readonly apiStyle: string | null;
+  /** Per-endpoint auth override; `null` means use the provider-level auth. */
+  readonly auth: Auth | null;
   /** Overrides provider-level `modelDiscovery.exampleModels` when non-empty. */
   readonly exampleModels: readonly string[];
   readonly headers: HeaderMap;
   readonly systemoneWire: SystemoneWire;
+  /** Official documentation URL that this endpoint config was verified against. */
+  readonly sourceUrl: string | null;
+  /** Date (YYYY-MM-DD) this endpoint config was verified. */
+  readonly verifiedAt: string | null;
 }
 
 export interface Auth {
@@ -193,6 +243,8 @@ export interface Connection {
   readonly provider: Provider;
   readonly endpointId: string;
   readonly endpoint: ProviderEndpoint;
+  readonly family: EndpointFamily;
+  readonly transport: EndpointTransport;
   readonly authType: AuthType;
   readonly apiStyle: ApiStyle;
   readonly protocol: EndpointProtocol;
@@ -202,6 +254,8 @@ export interface Connection {
   /** Only the url params actually used by the chosen endpoint (trimmed). */
   readonly params: Readonly<Record<string, string>>;
   readonly baseUrl: string;
+  /** Canonical resolved path (alias of `messagesPath`). */
+  readonly path: string;
   readonly messagesPath: string;
   /** Full URL for the messages call (baseUrl + messagesPath, params and `{model}` filled). */
   readonly url: string;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ModelConfigError,
   paramsUsed,
+  providers,
   requireProvider,
   resolveConnection,
   type Provider,
@@ -19,10 +20,9 @@ function customProvider(overrides: Partial<Provider>): Provider {
 }
 
 test('resolveConnection handles every built-in provider with placeholder params', () => {
-  for (const provider of requireProvider('anthropic').id ? [] : []) void provider;
   // Every endpoint of every provider resolves when given dummy params/keys/model.
-  for (const id of ['aiberm', 'anthropic', 'cloudflare', 'deepseek', 'google_ai_studio', 'openrouter', 'zhipu']) {
-    const provider = requireProvider(id);
+  for (const provider of providers) {
+    const id = provider.id;
     for (const ep of provider.endpoints) {
       const params: Record<string, string> = {};
       for (const p of provider.urlParams) params[p.id] = p.id === 'account_id' ? '0123456789abcdef0123456789abcdef' : 'abc123';

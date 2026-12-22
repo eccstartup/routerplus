@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://routerplus.app/schema/provider-catalog.schema.json",
+  "title": "routerplus provider catalog",
+  "description": "Catalog document in the shared routerplus configuration format. A bare array of provider presets is also accepted by the parsers.",
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "provider-preset.schema.json" } },
+    {
+      "type": "object",
+      "required": ["providers"],
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "description": "Configuration format version."
+        },
+        "source": {
+          "type": "string",
+          "description": "Informational origin of the catalog, e.g. routerplus/provider-presets."
+        },
+        "providers": {
+          "type": "array",
+          "items": { "$ref": "provider-preset.schema.json" }
+        }
+      },
+      "additionalProperties": true
+    }
+  ]
+}

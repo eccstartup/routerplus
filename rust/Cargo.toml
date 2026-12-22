@@ -2,7 +2,7 @@
 name = "routerplus"
 version = "0.1.0"
 edition = "2021"
-description = "LLM provider presets and connection resolution for routerplus: configure once to reach 28 providers without looking up endpoints, auth headers, model-list URLs or model names."
+description = "LLM provider presets and connection resolution for routerplus: configure once to reach 48 providers without looking up endpoints, auth headers, model-list URLs or model names."
 license = "MIT"
 readme = "README.md"
 keywords = ["llm", "ai", "provider", "anthropic", "openai", "gemini", "deepseek"]

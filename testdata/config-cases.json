@@ -10,8 +10,14 @@
       "endpoints": [
         {
           "id": "default",
+          "family": "chat",
+          "transport": "http",
           "base_url": "https://minimal.example",
-          "messages_path": "/v1/responses"
+          "path": "/v1/responses",
+          "api_style": null,
+          "auth": null,
+          "source_url": null,
+          "verified_at": null
         }
       ]
     },
@@ -41,11 +47,17 @@
       "endpoints": [
         {
           "id": "main",
+          "family": "chat",
+          "transport": "http",
           "base_url": "https://{region}.partial.example",
-          "messages_path": "/v1/messages",
+          "path": "/v1/messages",
+          "api_style": null,
+          "auth": null,
           "headers": {
             "X-Partial": "1"
-          }
+          },
+          "source_url": null,
+          "verified_at": null
         }
       ],
       "auth": {
@@ -89,14 +101,20 @@
           "id": "default",
           "label": "Default endpoint",
           "description": "Custom messages endpoint",
+          "family": "chat",
+          "transport": "http",
           "base_url": "https://{tenant}.acme.example",
-          "messages_path": "/v1/{model}/messages",
+          "path": "/v1/{model}/messages",
           "protocol": "messages",
+          "api_style": null,
+          "auth": null,
           "example_models": [],
           "headers": {
             "X-Acme-Version": "2026-01-01"
           },
-          "systemone_wire": "standard"
+          "systemone_wire": "standard",
+          "source_url": null,
+          "verified_at": null
         }
       ],
       "default_endpoint": "default",
@@ -142,6 +160,65 @@
       "server_tools": [
         "web_search"
       ]
+    },
+    "multifamily": {
+      "id": "multifamily",
+      "display_name": "Multi Family",
+      "auth": {
+        "type": "bearer",
+        "header_name": "Authorization",
+        "header_format": "bearer"
+      },
+      "url_params": [
+        {
+          "id": "region",
+          "label": {
+            "en": "Region"
+          },
+          "pattern": "^[a-z]+$"
+        }
+      ],
+      "endpoints": [
+        {
+          "id": "chat",
+          "family": "chat",
+          "transport": "http",
+          "base_url": "https://api.example",
+          "path": "/v1/chat",
+          "api_style": null,
+          "auth": null,
+          "example_models": [
+            "m1"
+          ],
+          "source_url": null,
+          "verified_at": null
+        },
+        {
+          "id": "realtime",
+          "family": "realtime",
+          "transport": "websocket",
+          "base_url": "wss://{region}.rt.example",
+          "path": "/v1/realtime?model={model}",
+          "protocol": "other",
+          "api_style": "example_realtime",
+          "auth": {
+            "type": "query",
+            "header_name": "key",
+            "header_format": "raw"
+          },
+          "example_models": [
+            "rt-1"
+          ],
+          "headers": {
+            "X-Test": "{api_key}"
+          },
+          "source_url": "https://example.com/docs/realtime",
+          "verified_at": "2026-12-22"
+        }
+      ],
+      "model_discovery": {
+        "enabled": false
+      }
     }
   },
   "providerExpectations": {
@@ -309,6 +386,86 @@
       "forwardHeaders": [
         "X-Forward"
       ]
+    },
+    "multifamily": {
+      "displayName": {
+        "zh": "Multi Family",
+        "zh-Hant": "Multi Family",
+        "en": "Multi Family",
+        "ja": "Multi Family"
+      },
+      "description": null,
+      "compatibility": "untested",
+      "category": "first_party",
+      "auth": {
+        "type": "bearer",
+        "headerName": "Authorization",
+        "headerFormat": "bearer"
+      },
+      "modelDiscovery": {
+        "enabled": false,
+        "path": "/v1/models",
+        "url": null,
+        "cacheTtlHours": 24,
+        "exampleModels": [],
+        "envelope": null
+      },
+      "balanceDiscovery": null,
+      "urlParams": [
+        {
+          "id": "region",
+          "label": {
+            "zh": "Region",
+            "zh-Hant": "Region",
+            "en": "Region",
+            "ja": ""
+          },
+          "placeholder": null,
+          "pattern": "^[a-z]+$"
+        }
+      ],
+      "endpoints": [
+        {
+          "family": "chat",
+          "transport": "http",
+          "path": "/v1/chat",
+          "protocol": "messages",
+          "api_style": null,
+          "auth": null,
+          "headers": {},
+          "source_url": null,
+          "verified_at": null,
+          "apiStyle": null,
+          "sourceUrl": null,
+          "verifiedAt": null,
+          "exampleModels": [
+            "m1"
+          ]
+        },
+        {
+          "family": "realtime",
+          "transport": "websocket",
+          "path": "/v1/realtime?model={model}",
+          "protocol": "other",
+          "api_style": null,
+          "auth": {
+            "type": "query",
+            "headerName": "key",
+            "headerFormat": "raw"
+          },
+          "headers": {
+            "X-Test": "{api_key}"
+          },
+          "source_url": null,
+          "verified_at": null,
+          "apiStyle": "example_realtime",
+          "sourceUrl": "https://example.com/docs/realtime",
+          "verifiedAt": "2026-12-22",
+          "exampleModels": [
+            "rt-1"
+          ]
+        }
+      ]
     }
   },
   "providerCatalog": {
@@ -325,8 +482,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -356,11 +519,17 @@
         "endpoints": [
           {
             "id": "main",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{region}.partial.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
             "headers": {
               "X-Partial": "1"
-            }
+            },
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "auth": {
@@ -398,7 +567,8 @@
         },
         "exampleModels": [
           "deepseek-v4-pro",
-          "deepseek-v4-flash"
+          "deepseek-v4-flash",
+          "deepseek-flash"
         ],
         "modelDiscovery": {
           "url": "https://api.deepseek.com/models",
@@ -410,7 +580,8 @@
           "cacheTtlHours": 24,
           "exampleModels": [
             "deepseek-v4-pro",
-            "deepseek-v4-flash"
+            "deepseek-v4-flash",
+            "deepseek-flash"
           ]
         }
       }
@@ -444,11 +615,17 @@
           "endpoints": [
             {
               "id": "main",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{region}.partial.example",
-              "messages_path": "/v1/messages",
+              "path": "/v1/messages",
+              "api_style": null,
+              "auth": null,
               "headers": {
                 "X-Partial": "1"
-              }
+              },
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "auth": {
@@ -517,14 +694,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -615,6 +798,187 @@
           ]
         }
       }
+    },
+    {
+      "name": "inline multifamily realtime with query auth and websocket",
+      "config": {
+        "provider": {
+          "id": "multifamily",
+          "display_name": "Multi Family",
+          "auth": {
+            "type": "bearer",
+            "header_name": "Authorization",
+            "header_format": "bearer"
+          },
+          "url_params": [
+            {
+              "id": "region",
+              "label": {
+                "en": "Region"
+              },
+              "pattern": "^[a-z]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "chat",
+              "family": "chat",
+              "transport": "http",
+              "base_url": "https://api.example",
+              "path": "/v1/chat",
+              "api_style": null,
+              "auth": null,
+              "example_models": [
+                "m1"
+              ],
+              "source_url": null,
+              "verified_at": null
+            },
+            {
+              "id": "realtime",
+              "family": "realtime",
+              "transport": "websocket",
+              "base_url": "wss://{region}.rt.example",
+              "path": "/v1/realtime?model={model}",
+              "protocol": "other",
+              "api_style": "example_realtime",
+              "auth": {
+                "type": "query",
+                "header_name": "key",
+                "header_format": "raw"
+              },
+              "example_models": [
+                "rt-1"
+              ],
+              "headers": {
+                "X-Test": "{api_key}"
+              },
+              "source_url": "https://example.com/docs/realtime",
+              "verified_at": "2026-12-22"
+            }
+          ],
+          "model_discovery": {
+            "enabled": false
+          }
+        },
+        "api_key": "mk",
+        "endpoint": "realtime",
+        "model": "rt-1",
+        "params": {
+          "region": "us"
+        }
+      },
+      "expect": {
+        "providerId": "multifamily",
+        "endpointId": "realtime",
+        "family": "realtime",
+        "transport": "websocket",
+        "path": "/v1/realtime?model=rt-1",
+        "authType": "query",
+        "apiStyle": "example_realtime",
+        "protocol": "other",
+        "systemoneWire": "standard",
+        "url": "wss://us.rt.example/v1/realtime?model=rt-1&key=mk",
+        "headers": {
+          "X-Test": "mk",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "rt-1"
+        ],
+        "modelDiscovery": null
+      }
+    },
+    {
+      "name": "deepgram token auth header",
+      "config": {
+        "provider": "deepgram",
+        "api_key": "dg-key",
+        "endpoint": "stt_prerecorded"
+      },
+      "expect": {
+        "providerId": "deepgram",
+        "endpointId": "stt_prerecorded",
+        "family": "speech_to_text",
+        "transport": "http",
+        "path": "/v1/listen",
+        "authType": "header",
+        "apiStyle": "deepgram_listen_rest",
+        "protocol": "other",
+        "systemoneWire": "standard",
+        "url": "https://api.deepgram.com/v1/listen",
+        "headers": {
+          "Authorization": "Token dg-key",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "nova-3",
+          "nova-3-general",
+          "nova-2",
+          "base-general"
+        ],
+        "modelDiscovery": null
+      }
+    },
+    {
+      "name": "fal key auth header",
+      "config": {
+        "provider": "fal",
+        "api_key": "fk-key",
+        "endpoint": "flux2_image_generation"
+      },
+      "expect": {
+        "providerId": "fal",
+        "endpointId": "flux2_image_generation",
+        "family": "image_generation",
+        "transport": "http",
+        "path": "/fal-ai/flux-2",
+        "authType": "header",
+        "apiStyle": "fal_flux2_image",
+        "protocol": "other",
+        "systemoneWire": "standard",
+        "url": "https://fal.run/fal-ai/flux-2",
+        "headers": {
+          "Authorization": "Key fk-key",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "fal-ai/flux-2"
+        ],
+        "modelDiscovery": null
+      }
+    },
+    {
+      "name": "azure_speech realtime auth override",
+      "config": {
+        "provider": "azure_speech",
+        "api_key": "az-key",
+        "endpoint": "realtime_voice_live",
+        "model": "gpt-realtime",
+        "params": {
+          "resource": "myres"
+        }
+      },
+      "expect": {
+        "providerId": "azure_speech",
+        "endpointId": "realtime_voice_live",
+        "family": "realtime",
+        "transport": "websocket",
+        "path": "/voice-live/realtime?api-version=2026-04-10&model=gpt-realtime",
+        "authType": "header",
+        "apiStyle": "azure_voice_live",
+        "protocol": "other",
+        "systemoneWire": "standard",
+        "url": "wss://myres.services.ai.azure.com/voice-live/realtime?api-version=2026-04-10&model=gpt-realtime",
+        "headers": {
+          "api-key": "az-key",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "gpt-realtime"
+        ],
+        "modelDiscovery": null
+      }
     }
   ],
   "connectionErrors": [
@@ -660,14 +1024,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -753,14 +1123,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -858,14 +1234,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -955,14 +1337,20 @@
               "id": "default",
               "label": "Default endpoint",
               "description": "Custom messages endpoint",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://{tenant}.acme.example",
-              "messages_path": "/v1/{model}/messages",
+              "path": "/v1/{model}/messages",
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {
                 "X-Acme-Version": "2026-01-01"
               },
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": "default",
@@ -1044,8 +1432,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://x.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1059,8 +1453,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://x.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1078,8 +1478,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://x.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1097,7 +1503,13 @@
         "endpoints": [
           {
             "id": "default",
-            "messages_path": "/v1/messages"
+            "family": "chat",
+            "transport": "http",
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1115,8 +1527,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://x.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1140,8 +1558,108 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://x.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "endpoint unknown family",
+      "config": {
+        "id": "bad_family",
+        "display_name": "Bad Family",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "family": "video_edit",
+            "transport": "http",
+            "base_url": "https://x.example",
+            "path": "/v1/x",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "endpoint unknown transport",
+      "config": {
+        "id": "bad_transport",
+        "display_name": "Bad Transport",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "family": "chat",
+            "transport": "grpc",
+            "base_url": "https://x.example",
+            "path": "/v1/x",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "endpoint missing path",
+      "config": {
+        "id": "bad_path",
+        "display_name": "Bad Path",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "base_url": "https://x.example"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "endpoint path alias mismatch",
+      "config": {
+        "id": "bad_alias",
+        "display_name": "Bad Alias",
+        "auth": {
+          "type": "api_key",
+          "header_name": "Authorization"
+        },
+        "endpoints": [
+          {
+            "id": "default",
+            "family": "chat",
+            "transport": "http",
+            "base_url": "https://x.example",
+            "path": "/v1/a",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null,
+            "messages_path": "/v1/b"
           }
         ]
       },
@@ -1203,8 +1721,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://x.example",
-              "messages_path": "/v1/messages"
+              "path": "/v1/messages",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         },
@@ -1225,8 +1749,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://x.example",
-              "messages_path": "/v1/messages"
+              "path": "/v1/messages",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         },
@@ -1300,14 +1830,20 @@
             "id": "default",
             "label": "Default endpoint",
             "description": "Custom messages endpoint",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{tenant}.acme.example",
-            "messages_path": "/v1/{model}/messages",
+            "path": "/v1/{model}/messages",
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {
               "X-Acme-Version": "2026-01-01"
             },
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -1395,14 +1931,20 @@
             "id": "default",
             "label": "Default endpoint",
             "description": "Custom messages endpoint",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{tenant}.acme.example",
-            "messages_path": "/v1/{model}/messages",
+            "path": "/v1/{model}/messages",
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {
               "X-Acme-Version": "2026-01-01"
             },
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",

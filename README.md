@@ -4,7 +4,7 @@
 
 开发者只需要传 `provider` + `apiKey`（个别供应商再加 `account_id` 等参数），就能直接拿到：
 
-- 对话/消息请求的完整 URL（已填好 `base_url`、`messages_path`、`url_params` 和 `{model}`）
+- 对话/消息请求的完整 URL（已填好 `base_url`、`path` / 兼容别名 `messages_path`、`url_params` 和 `{model}`）
 - 需要发送的全部请求头（按固定优先级合并，`{api_key}` 等占位符已填好）
 - 模型列表接口的 URL、请求头、响应格式（`openai` / `gemini` / `cloudflare`）
 - 推荐模型名（`example_models`）、模型列表缓存 TTL
@@ -13,8 +13,10 @@
 - 甚至可以直接调用 `listModels` 拉取并解析模型列表
 - 统一的模型调用层：同一份与供应商无关的聊天请求（文本、图片、工具、思考往返、流式）可直接发给任意连接，库自动按 `apiStyle` 准备请求、发送并把响应/流翻译成统一格式
 - 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
-- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 28 家 provider × 60 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
+- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 48 家 provider × 331 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
 - 配置文件读写 API：创建、读取、写入、局部修改连接配置 / 连接目录 / 供应商预设 / 供应商目录 JSON 文件，以及内存中的规范化序列化与 Patch 修改（POSIX 写出文件权限 `0600`）
+- 静态目录服务：目录发布为 GitHub Pages 上的纯静态 JSON；应用启动时 `refreshProviderCatalog()` 拉取最新目录，加模型 / 改端点 / 加供应商不再需要发布新的 routerplus 包
+- 非 chat 端点通用调用：`callEndpoint` 复用解析好的 URL / 认证头发送 embeddings、TTS、STT、图片、视频等 family 自己的 JSON / multipart / 二进制请求，返回原始响应
 
 不用再逐个供应商查文档、拼 URL、记认证头格式。
 
@@ -85,6 +87,49 @@
 
 示例代码与字段映射表见 [docs/config-format.md](docs/config-format.md#3-快速实现自己的配置页面)。
 
+## 静态目录服务（GitHub Pages）
+
+目录同时发布为纯静态服务：<https://eccstartup.github.io/routerplus/catalog.json>。应用启动时调用一次
+`refreshProviderCatalog()`（Python：`refresh_provider_catalog`，Rust：`refresh_provider_catalog`）
+即可用上最新目录；之后 `providers` / `getProvider` / `resolveConnection` / `findModels` / `listModels`
+自动读取新数据，**不用重装 routerplus**。加模型、改 `example_models`、改端点或加供应商，只更新目录
+JSON 并推送即可。
+
+- 站点由 `site/` 发布：`catalog.json`、`manifest.json`（统计 + `catalog_sha256`）、`schemas/` 和只读浏览页 `index.html`；
+- `.github/workflows/pages.yml` 在目录 / schema / 构建脚本变化时自动部署；一次性设置：仓库
+  **Settings → Pages → Build and deployment → Source: GitHub Actions**；
+- 维护者流程：改 `catalog/providers.json` → `ruby scripts/emit-catalog.rb` → push（脚本会同步三语言内置副本并重建 `site/`）；
+- 刷新顺序：本地缓存 TTL（默认 6 小时）→ 带 ETag 的条件请求（304 复用缓存）→ 旧缓存 →
+  当前已安装 / 内置目录。默认永不因刷新失败抛错，返回的 `source` / `stale` / `error` 说明结果；
+  `force: true` 跳过 TTL，`fallback: false` 把失败变成异常；
+- 只允许 HTTPS（localhost 调试除外）；安装前按共享格式完整校验，校验失败不会替换现有目录；响应上限 10 MB；
+- 缓存只存目录内容和 ETag，不含 API Key。目录决定 API Key 发往哪个域名，请保护好目录发布的写权限，详见
+  [docs/static-catalog.md](docs/static-catalog.md)。
+
+```ts
+// TypeScript
+import { refreshProviderCatalog } from 'routerplus';
+const info = await refreshProviderCatalog({ cacheFile: './.routerplus/catalog.json' });
+console.log(info.source, info.stale, info.revision);
+```
+
+```python
+# Python
+from routerplus import refresh_provider_catalog
+info = refresh_provider_catalog(cache_path=".routerplus/catalog.json")
+print(info.source, info.stale, info.revision)
+```
+
+```rust
+// Rust
+use routerplus::{refresh_provider_catalog, RefreshCatalogOptions};
+let info = refresh_provider_catalog(
+    &RefreshCatalogOptions::new().with_cache_path(".routerplus/catalog.json"),
+)?;
+```
+
+完整说明（三语言 API、缓存字段、兼容性与信任边界）见 [docs/static-catalog.md](docs/static-catalog.md)。
+
 ## 创建与修改配置文件
 
 三个库都提供文件 API，直接创建、读取、覆盖写入和局部修改共享格式的配置文件：
@@ -146,40 +191,83 @@ update_connection_config_file(path, &patch)?;
 
 ## 内置目录
 
-内置 **28 个供应商、60 个端点**（`source: routerplus/provider-presets`）：
+内置 **48 个供应商、331 个端点**（`source: routerplus/provider-presets`）：
 
 | 供应商 id | 名称 | 认证类型 | 端点数 | 默认端点 | URL 参数 | 兼容性 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `aiberm` | Aiberm | `api_key` | 2 | `paygo_china` | – | untested |
-| `alibaba` | 阿里云百炼 | `api_key` | 4 | `token_plan_team_beijing` | – | verified |
+| `aiberm` | Aiberm | `api_key` | 7 | `paygo_china` | – | untested |
+| `alibaba` | 阿里云百炼 | `api_key` | 22 | `token_plan_team_beijing` | `workspace_id` | verified |
 | `anthropic` | Anthropic | `api_key` | 1 | `api_paygo` | – | untested |
-| `baidu` | 百度千帆 | `api_key` | 2 | `coding_plan` | – | untested |
-| `cheaperinference` | Cheaper Inference | `api_key` | 1 | `paygo` | – | untested |
-| `cloudflare` | Cloudflare Workers AI | `openai_chat_completions_api_key` | 2 | `direct` | `account_id`、`gateway_id` | partial |
+| `assemblyai` | AssemblyAI | `header` | 5 | `transcript_async` | – | untested |
+| `azure_openai` | Azure OpenAI | `header` | 9 | `chat` | `resource` | untested |
+| `azure_speech` | Azure 语音服务 | `header` | 6 | `tts` | `region`、`resource` | untested |
+| `baidu` | 百度千帆 | `api_key` | 10 | `coding_plan` | – | untested |
+| `black_forest_labs` | Black Forest Labs | `header` | 4 | `flux2_image_generation` | – | untested |
+| `cheaperinference` | Cheaper Inference | `api_key` | 12 | `paygo` | – | untested |
+| `cloudflare` | Cloudflare Workers AI | `openai_chat_completions_api_key` | 12 | `direct` | `account_id`、`gateway_id` | partial |
 | `cloudflare_clef` | Cloudflare Clef | `api_key` | 2 | `direct` | `account_id`、`gateway_id` | verified |
-| `deepseek` | DeepSeek | `api_key` | 1 | `anthropic_endpoint` | – | verified |
-| `fireworks` | Fireworks AI | `api_key` | 2 | `paygo` | – | verified |
-| `google_ai_studio` | Google AI Studio (Gemini) | `gemini_api_key` | 1 | `ai_studio` | – | verified |
-| `google_gemini_interactions` | Google Gemini (Interactions API) | `gemini_interactions_api_key` | 1 | `ai_studio` | – | partial |
+| `cohere` | Cohere | `bearer` | 5 | `chat` | – | untested |
+| `deepgram` | Deepgram | `header` | 4 | `stt_prerecorded` | – | untested |
+| `deepseek` | DeepSeek | `api_key` | 5 | `anthropic_endpoint` | – | verified |
+| `elevenlabs` | ElevenLabs | `header` | 3 | `text_to_dialogue` | – | untested |
+| `fal` | fal | `header` | 7 | `flux2_image_generation` | – | untested |
+| `fireworks` | Fireworks AI | `api_key` | 4 | `paygo` | – | verified |
+| `fish_audio` | Fish Audio | `bearer` | 5 | `tts` | – | untested |
+| `google_ai_studio` | Google AI Studio (Gemini) | `gemini_api_key` | 11 | `ai_studio` | – | verified |
+| `google_gemini_interactions` | Google Gemini (Interactions API) | `gemini_interactions_api_key` | 12 | `ai_studio` | – | partial |
+| `groq` | Groq | `bearer` | 7 | `chat` | – | untested |
+| `jina` | Jina AI | `bearer` | 3 | `embeddings` | – | untested |
 | `kiro` | Kiro (Amazon AWS) | `kiro_oauth` | 3 | `runtime_us_east_1` | – | verified |
-| `minimax` | MiniMax | `api_key` | 4 | `china_coding_plan` | – | untested |
-| `modelscope` | 魔搭 ModelScope | `api_key` | 1 | `api_endpoint` | – | partial |
+| `lmstudio` | LM Studio（本地） | `header` | 4 | `chat` | – | untested |
+| `meshy` | Meshy | `bearer` | 4 | `text_to_3d` | – | untested |
+| `minimax` | MiniMax | `api_key` | 11 | `china_coding_plan` | – | untested |
+| `mistral` | Mistral AI | `bearer` | 9 | `chat` | – | untested |
+| `modelscope` | 魔搭 ModelScope | `api_key` | 2 | `api_endpoint` | – | partial |
 | `moonshot` | Moonshot Kimi | `api_key` | 3 | `cn_endpoint` | – | untested |
-| `ollama` | Ollama | `api_key` | 2 | `localhost` | – | untested |
-| `openai` | OpenAI 官方 API | `openai_responses_api_key` | 1 | `paid` | – | untested |
+| `ollama` | Ollama | `api_key` | 7 | `localhost` | – | untested |
+| `openai` | OpenAI 官方 API | `openai_responses_api_key` | 12 | `paid` | – | untested |
 | `openai_codex` | OpenAI Codex (ChatGPT 订阅) | `chatgpt_oauth` | 1 | `chatgpt_subscription` | – | verified |
-| `openrouter` | OpenRouter | `api_key` | 2 | `paygo` | – | verified |
-| `requesty` | Requesty | `api_key` | 2 | `paygo` | – | verified |
-| `stepfun` | 阶跃星辰 Stepfun | `api_key` | 3 | `step_plan` | – | untested |
-| `tencent` | 腾讯云大模型 | `api_key` | 3 | `token_plan` | – | untested |
+| `openrouter` | OpenRouter | `api_key` | 9 | `paygo` | – | verified |
+| `replicate` | Replicate | `bearer` | 3 | `predictions_image_generation` | – | untested |
+| `requesty` | Requesty | `api_key` | 8 | `paygo` | – | verified |
+| `siliconflow` | 硅基流动 SiliconFlow | `bearer` | 10 | `chat` | – | untested |
+| `stability` | Stability AI | `bearer` | 2 | `stable_audio_3_text_to_audio` | – | untested |
+| `stepfun` | 阶跃星辰 Stepfun | `api_key` | 10 | `step_plan` | – | untested |
+| `tencent` | 腾讯云大模型 | `api_key` | 11 | `token_plan` | – | untested |
+| `together` | Together AI | `bearer` | 9 | `chat` | – | untested |
+| `tripo` | Tripo | `bearer` | 3 | `text_to_model` | – | untested |
 | `typesafe` | TypeSafe | `api_key` | 1 | `default` | – | verified |
-| `ucloud` | 优云智算 UCloud | `api_key` | 3 | `coding_plan` | – | untested |
-| `volcengine` | 火山方舟 | `api_key` | 3 | `coding_plan` | – | untested |
-| `xai` | xAI Grok | `api_key` | 1 | `anthropic_endpoint` | – | untested |
+| `ucloud` | 优云智算 UCloud | `api_key` | 6 | `coding_plan` | – | untested |
+| `volcengine` | 火山方舟 | `api_key` | 15 | `coding_plan` | – | untested |
+| `voyage` | Voyage AI | `bearer` | 2 | `embeddings` | – | untested |
+| `xai` | xAI Grok | `api_key` | 11 | `anthropic_endpoint` | – | untested |
 | `xiaomi` | 小米 MiMo | `api_key` | 4 | `token_plan_cn` | – | verified |
-| `zhipu` | 智谱 GLM | `api_key` | 4 | `cn_endpoint_coding_plan` | – | untested |
+| `zhipu` | 智谱 GLM | `api_key` | 15 | `cn_endpoint_coding_plan` | – | untested |
 
-供应商 id 查找大小写不敏感，`-` 会自动规范成 `_`（例如 `google-ai-studio` → `google_ai_studio`）。每个端点的完整信息（`base_url`、`messages_path`、`region`、`billing`、端点级请求头/示例模型、`protocol`、`systemone_wire`）都在 `catalog/providers.json` 与各语言包内。
+供应商 id 查找大小写不敏感，`-` 会自动规范成 `_`（例如 `google-ai-studio` → `google_ai_studio`）。每个端点的完整信息（`base_url`、`path`（兼容别名 `messages_path`）、`family`、`transport`、`region`、`billing`、端点级请求头/示例模型、`protocol`、`api_style`、`source_url`、`verified_at`）都在 `catalog/providers.json` 与各语言包内。
+
+### 模型 API family 覆盖
+
+同一个供应商可以同时提供多个 family（例如 OpenAI 有 chat / realtime / ASR / TTS / embeddings / image / moderation）。**带 ChatRequest / ChatResponse 类型的 `callModel` / `streamModel` 只用于 chat 的 7 种对话协议**，对非 chat 端点仍抛 `UNSUPPORTED_API_STYLE`；非 chat HTTP 端点改用通用的 **`callEndpoint`**：它复用 `resolveConnection` 算好的 URL、认证头与端点请求头，由应用提供该 family 自己的 JSON / multipart / 二进制请求体，库返回原始 JSON / 二进制响应，不做 family 适配器。WebSocket 端点（`Connection.transport == "websocket"`）由应用拿 `Connection.url` 与 `Connection.headers` 自行连接。这样新增一个非 chat 的 HTTP 端点或模型只需要改目录，不需要等 routerplus 发版。详见 [docs/calling-models.md](docs/calling-models.md#10-非-chat-endpoint通用-callendpoint)。
+
+| family | 用途 | provider 数 | endpoint 数 |
+| --- | --- | --- | --- |
+| `chat` | 文本 / 多模态对话 | 35 | 75 |
+| `realtime` | 实时语音（WebSocket） | 16 | 21 |
+| `speech_to_text` | 语音转文字 ASR | 29 | 38 |
+| `speech_translation` | 语音翻译 | 13 | 15 |
+| `text_to_speech` | 文字转语音 TTS | 28 | 37 |
+| `embeddings` | 文本 / 多模态向量 | 23 | 29 |
+| `rerank` | 重排序 | 11 | 12 |
+| `image_generation` | 文生图 | 22 | 27 |
+| `image_edit` | 图生图 / 图像编辑 | 19 | 21 |
+| `video_generation` | 文生 / 图生视频 | 16 | 19 |
+| `music_generation` | 音乐生成 | 11 | 12 |
+| `moderation` | 内容审核 | 5 | 5 |
+| `ocr` | OCR / 文档解析 | 9 | 10 |
+| `3d_generation` | 3D 模型生成 | 5 | 10 |
+
+每个非 `chat` endpoint 都带 `source_url` 与 `verified_at`（2026-12-22 核对），可在 `catalog/providers.json` 中逐条复查。
 
 ## 目录结构
 
@@ -193,6 +281,11 @@ routerplus/
 ├── docs/calling-models.md              # 统一模型调用层（请求/响应/流式事件/协议支持矩阵）
 ├── scripts/generate.rb                 # 从 provider YAML 生成所有语言目录数据的 Ruby 脚本
 ├── scripts/generate-connection-template.rb # 从 catalog/providers.json 生成内置连接模板
+├── scripts/emit-catalog.rb             # 把 catalog/providers.json 同步到三语言包并重建连接模板
+├── scripts/build-site.rb               # 生成 GitHub Pages 站点（catalog.json / manifest.json / schemas）
+├── site/                               # GitHub Pages 静态目录站点（catalog.json / manifest.json / schemas / index.html）
+├── .github/workflows/pages.yml         # 目录变化时自动部署 site/ 到 GitHub Pages
+├── docs/static-catalog.md              # 静态目录服务：使用 / 发布 / 缓存 / 信任边界
 ├── testdata/cases.json                 # 三语言共享的连接/发现/解析一致性测试夹具
 ├── testdata/config-cases.json          # 三语言共享的配置格式测试夹具
 ├── testdata/connection-catalog-cases.json # 三语言共享的 Connection Catalog 测试夹具
@@ -390,10 +483,10 @@ let response = call_model(&conn, &request)?; // 需要默认的 http feature；�
 模板占位符格式为 `{name}`（`name` 仅含小写字母和下划线）：
 
 - 供应商 `url_params` 声明的参数（如 Cloudflare 的 `account_id`、`gateway_id`）：创建连接时由调用方通过 `params` 传入，会先 `trim`，再按声明的 `pattern` 正则校验。
-- 保留占位符 `{model}`：只允许出现在 `messages_path`（以及 System One / Gemini 认证类型的路径）中；当路径包含 `{model}` 且未提供 `model` 时抛 `MISSING_MODEL`。
+- 保留占位符 `{model}` / `{api_key}`：允许出现在 `path` 与 `base_url` 中；当路径包含 `{model}` 且未提供 `model` 时抛 `MISSING_MODEL`。`{api_key}` 会在路径/查询串里按 Key 填充。
 - 保留占位符 `{api_key}`：只允许出现在请求头值中，创建连接时用 `apiKey` 填充。
 
-只会校验**所选端点实际引用**的参数（扫描 `endpoint.base_url`、`messages_path`、端点 headers、provider `required_headers`、`model_discovery.url`），其余声明的参数会被忽略，也不会出现在 `Connection.params` 里。
+只会校验**所选端点实际引用**的参数（扫描 `endpoint.base_url`、`path` / `messages_path`、端点 headers、provider `required_headers`、`model_discovery.url`），其余声明的参数会被忽略，也不会出现在 `Connection.params` 里。
 
 ### 3. 请求头合并优先级
 
@@ -447,7 +540,7 @@ let response = call_model(&conn, &request)?; // 需要默认的 http feature；�
 - 每个声明的 `url_params` 至少被一个端点使用
 - `default_endpoint` 必须存在于 `endpoints`
 
-内置 28 个供应商全部通过校验（三语言测试均有断言）。
+内置 48 个供应商全部通过校验（三语言测试均有断言）。
 
 ### 7. 错误码（三语言一致）
 
@@ -471,7 +564,7 @@ TypeScript / Python 抛 `ModelConfigError`（带 `code`、`message`），Rust �
 
 ## 协议与安全注意事项
 
-- `Connection.url` 只做 `base_url + messages_path` 拼接与占位符替换，**不会**自动追加 Gemini 的 `?alt=sse`；需要流式调用时请使用 `prepareChatRequest` / `prepare_chat_request` 或直接调用 `callModel` / `streamModel`，它们会按 `apiStyle` 生成正确的上游 URL、请求头与请求体。
+- `Connection.url` 只做 `base_url + path`（`messages_path` 别名）拼接与占位符替换，**不会**自动追加 Gemini 的 `?alt=sse`；需要流式调用时请使用 `prepareChatRequest` / `prepare_chat_request` 或直接调用 `callModel` / `streamModel`，它们会按 `apiStyle` 生成正确的上游 URL、请求头与请求体。
 - `api_key` 认证的普通端点通常就是 Anthropic Messages 透传；非 `api_key` 认证类型由统一调用层按 `apiStyle` 做协议转换（各协议的字段降级与限制见 [docs/calling-models.md](docs/calling-models.md)）。
 - `Connection` 中包含 `apiKey`（用于认证头与占位符）。打印/日志时请注意脱敏。
 - 自定义供应商预设可以直接内联在连接配置的 `provider` 字段中，配合 JSON Schema 在配置页面或后端做校验。
@@ -497,6 +590,10 @@ ROUTERPLUS_PROVIDERS_DIR=/path/to/providers_dir ruby scripts/generate.rb
 4. `rust/data/catalog.json`
    `rust/data/connection-template.json`
 
+`ruby scripts/emit-catalog.rb`（以及 `scripts/generate.rb`）最后会调用 `scripts/build-site.rb`，同步刷新
+`site/catalog.json`、`site/manifest.json` 与 `site/schemas/`；提交后 `.github/workflows/pages.yml`
+会自动把 `site/` 部署到 GitHub Pages。
+
 ## 运行全部测试
 
 ```bash
@@ -512,6 +609,12 @@ cd rust && cargo test --no-default-features
 ```
 
 三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）、`testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表）、`testdata/connection-catalog-cases.json`（Connection Catalog 规范往返、校验、按 id 解析、模型发现、内置模板）、`testdata/config-file-cases.json`（规范序列化、连接创建/Patch、连接目录 Patch、供应商 JSON Merge Patch）与 `testdata/call-cases.json`（请求准备、响应解析、流式解码、System One 调用），保证跨语言行为一致。
+
+此外，三个语言各有远程目录与通用端点调用的测试（如 `typescript/test/remote-catalog.test.ts`、
+`typescript/test/endpoint-call.test.ts`、`python/tests/test_remote_catalog.py`、
+`python/tests/test_endpoint.py`、`rust/tests/remote_catalog.rs`、`rust/tests/endpoint.rs`），
+覆盖目录拉取 / 缓存 / ETag 304 / 回退 / 校验失败不替换，以及 `callEndpoint` 的 JSON、二进制
+body、content-type 覆盖和原始响应解析。
 
 ## 许可证
 

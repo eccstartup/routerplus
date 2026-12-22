@@ -242,7 +242,7 @@ fn build_prepared(
         body: json_dumps(&body_json),
         body_json,
         upstream_stream,
-        api_style: connection.api_style,
+        api_style: connection.api_style.clone(),
         model,
     }
 }
@@ -4053,7 +4053,7 @@ pub fn prepare_protocol_request(
     }
     validate_chat_request(request)?;
     let model = resolve_model(connection, request)?;
-    match connection.api_style {
+    match &connection.api_style {
         ApiStyle::AnthropicMessages => prepare_anthropic(connection, request, &model, stream),
         ApiStyle::OpenaiResponses => prepare_responses(connection, request, &model, stream),
         ApiStyle::OpenaiChatCompletions => {
@@ -4065,6 +4065,9 @@ pub fn prepare_protocol_request(
         ApiStyle::Systemone => Err(ModelConfigError::unsupported_api_style(
             "Connection uses the System One API style; use call_system_one instead of chat calls",
         )),
+        ApiStyle::Other(style) => Err(ModelConfigError::unsupported_api_style(format!(
+            "Endpoint family is not a chat API style: {style}; callModel only handles chat requests. Use call_endpoint for non-chat HTTP endpoints"
+        ))),
     }
 }
 
@@ -4073,7 +4076,7 @@ fn parse_protocol_response_object(
     root: &Map<String, Value>,
 ) -> Result<ChatResponse, ModelConfigError> {
     let fallback_model = connection.model.clone().unwrap_or_default();
-    match connection.api_style {
+    match &connection.api_style {
         ApiStyle::AnthropicMessages => {
             parse_anthropic_response(connection, root, &fallback_model)
         }
@@ -4093,6 +4096,9 @@ fn parse_protocol_response_object(
         ApiStyle::Systemone => Err(ModelConfigError::unsupported_api_style(
             "System One endpoints do not return chat responses; use call_system_one",
         )),
+        ApiStyle::Other(style) => Err(ModelConfigError::unsupported_api_style(format!(
+            "Endpoint family is not a chat API style: {style}; callModel only handles chat requests. Use call_endpoint for non-chat HTTP endpoints"
+        ))),
     }
 }
 
@@ -4124,7 +4130,7 @@ pub fn create_protocol_decoder(
         Some(value) if !value.is_empty() => value.to_string(),
         _ => connection.model.clone().unwrap_or_default(),
     };
-    match connection.api_style {
+    match &connection.api_style {
         ApiStyle::AnthropicMessages => Ok(Box::new(AnthropicDecoder::new(
             connection,
             &fallback_model,
@@ -4149,6 +4155,9 @@ pub fn create_protocol_decoder(
         ApiStyle::Systemone => Err(ModelConfigError::unsupported_api_style(
             "System One endpoints do not return chat streams; use call_system_one",
         )),
+        ApiStyle::Other(style) => Err(ModelConfigError::unsupported_api_style(format!(
+            "Endpoint family is not a chat API style: {style}; callModel only handles chat requests. Use call_endpoint for non-chat HTTP endpoints"
+        ))),
     }
 }
 

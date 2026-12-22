@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://routerplus.app/schema/connection-config.schema.json",
+  "title": "routerplus connection config",
+  "description": "Connection configuration in the shared routerplus format (schema_version 1). Store this document from your own configuration page, then pass it to resolveConnectionFromConfig / resolve_connection_from_config / resolve_connection_from_config. Unknown fields are ignored.",
+  "type": "object",
+  "required": ["provider", "api_key"],
+  "properties": {
+    "provider": {
+      "description": "Built-in provider id, or a complete inline provider preset.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "$ref": "provider-preset.schema.json" }
+      ]
+    },
+    "api_key": {
+      "type": "string",
+      "description": "API key, or an OAuth access token for OAuth providers."
+    },
+    "endpoint": {
+      "type": ["string", "null"],
+      "description": "Endpoint id. Defaults to the provider's default_endpoint, then its first endpoint."
+    },
+    "model": {
+      "type": ["string", "null"],
+      "description": "Model id. Required when the chosen endpoint's messages_path contains {model}."
+    },
+    "params": {
+      "description": "Values for the provider's url_params (for example account_id or tenant).",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "extra_headers": {
+      "description": "Extra outbound headers. Support {api_key} and {url_param} placeholders; the auth header always wins.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+  "additionalProperties": true
+}

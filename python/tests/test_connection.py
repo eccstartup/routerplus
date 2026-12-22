@@ -10,6 +10,7 @@ from routerplus import (
     ProviderEndpoint,
     ResolveOptions,
     params_used,
+    providers,
     require_provider,
     resolve_connection,
 )
@@ -30,16 +31,8 @@ def custom_provider(**overrides):
 
 class ConnectionTests(unittest.TestCase):
     def test_every_endpoint_of_sample_providers_resolves(self) -> None:
-        for provider_id in [
-            "aiberm",
-            "anthropic",
-            "cloudflare",
-            "deepseek",
-            "google_ai_studio",
-            "openrouter",
-            "zhipu",
-        ]:
-            provider = require_provider(provider_id)
+        for provider in providers():
+            provider_id = provider.id
             for endpoint in provider.endpoints:
                 params = {}
                 for param in provider.url_params:

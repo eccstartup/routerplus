@@ -12,8 +12,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -43,14 +49,20 @@
               "ja": ""
             },
             "description": null,
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses",
+            "path": "/v1/responses",
             "region": null,
             "billing": null,
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {},
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": null,
@@ -116,11 +128,15 @@
           {
             "id": "default",
             "description": "Primary endpoint",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{account_id}.fixture.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": "us",
             "billing": "monthly",
             "protocol": "systemone",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "fixture-model-1",
               "fixture-model-2"
@@ -129,13 +145,21 @@
               "X-Fixture": "one",
               "X-Token": "Bearer {api_key}"
             },
-            "systemone_wire": "cloudflare_run"
+            "systemone_wire": "cloudflare_run",
+            "source_url": null,
+            "verified_at": null
           },
           {
             "id": "alt",
             "label": "Alternate",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://alt.fixture.example",
-            "messages_path": "/v2/messages"
+            "path": "/v2/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -257,11 +281,15 @@
               "en": "Primary endpoint",
               "ja": "Primary endpoint"
             },
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{account_id}.fixture.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": "us",
             "billing": "monthly",
             "protocol": "systemone",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "fixture-model-1",
               "fixture-model-2"
@@ -270,7 +298,9 @@
               "X-Fixture": "one",
               "X-Token": "Bearer {api_key}"
             },
-            "systemone_wire": "cloudflare_run"
+            "systemone_wire": "cloudflare_run",
+            "source_url": null,
+            "verified_at": null
           },
           {
             "id": "alt",
@@ -281,14 +311,20 @@
               "ja": "Alternate"
             },
             "description": null,
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://alt.fixture.example",
-            "messages_path": "/v2/messages",
+            "path": "/v2/messages",
             "region": null,
             "billing": null,
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {},
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -351,8 +387,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -371,11 +413,17 @@
             "label": {
               "en": "V2"
             },
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://v2.minimal.example",
-            "messages_path": "/v2/messages",
+            "path": "/v2/messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "minimal-v2"
-            ]
+            ],
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "model_discovery": {
@@ -417,16 +465,22 @@
               "ja": ""
             },
             "description": null,
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://v2.minimal.example",
-            "messages_path": "/v2/messages",
+            "path": "/v2/messages",
             "region": null,
             "billing": null,
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "minimal-v2"
             ],
             "headers": {},
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": null,
@@ -494,11 +548,15 @@
           {
             "id": "default",
             "description": "Primary endpoint",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{account_id}.fixture.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": "us",
             "billing": "monthly",
             "protocol": "systemone",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "fixture-model-1",
               "fixture-model-2"
@@ -507,13 +565,21 @@
               "X-Fixture": "one",
               "X-Token": "Bearer {api_key}"
             },
-            "systemone_wire": "cloudflare_run"
+            "systemone_wire": "cloudflare_run",
+            "source_url": null,
+            "verified_at": null
           },
           {
             "id": "alt",
             "label": "Alternate",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://alt.fixture.example",
-            "messages_path": "/v2/messages"
+            "path": "/v2/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -638,11 +704,15 @@
               "en": "Primary endpoint",
               "ja": "Primary endpoint"
             },
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{account_id}.fixture.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": "us",
             "billing": "monthly",
             "protocol": "systemone",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "fixture-model-1",
               "fixture-model-2"
@@ -651,7 +721,9 @@
               "X-Fixture": "one",
               "X-Token": "Bearer {api_key}"
             },
-            "systemone_wire": "cloudflare_run"
+            "systemone_wire": "cloudflare_run",
+            "source_url": null,
+            "verified_at": null
           },
           {
             "id": "alt",
@@ -662,14 +734,20 @@
               "ja": "Alternate"
             },
             "description": null,
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://alt.fixture.example",
-            "messages_path": "/v2/messages",
+            "path": "/v2/messages",
             "region": null,
             "billing": null,
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {},
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -758,11 +836,15 @@
           {
             "id": "default",
             "description": "Primary endpoint",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://{account_id}.fixture.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": "us",
             "billing": "monthly",
             "protocol": "systemone",
+            "api_style": null,
+            "auth": null,
             "example_models": [
               "fixture-model-1",
               "fixture-model-2"
@@ -771,13 +853,21 @@
               "X-Fixture": "one",
               "X-Token": "Bearer {api_key}"
             },
-            "systemone_wire": "cloudflare_run"
+            "systemone_wire": "cloudflare_run",
+            "source_url": null,
+            "verified_at": null
           },
           {
             "id": "alt",
             "label": "Alternate",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://alt.fixture.example",
-            "messages_path": "/v2/messages"
+            "path": "/v2/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -830,8 +920,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://renamed.example",
-            "messages_path": "/v1/messages"
+            "path": "/v1/messages",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "required_headers": {
@@ -909,14 +1005,20 @@
               "ja": ""
             },
             "description": null,
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://renamed.example",
-            "messages_path": "/v1/messages",
+            "path": "/v1/messages",
             "region": null,
             "billing": null,
             "protocol": "messages",
+            "api_style": null,
+            "auth": null,
             "example_models": [],
             "headers": {},
-            "systemone_wire": "standard"
+            "systemone_wire": "standard",
+            "source_url": null,
+            "verified_at": null
           }
         ],
         "default_endpoint": "default",
@@ -976,8 +1078,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -998,8 +1106,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1020,15 +1134,28 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
       "patch": {
         "endpoints": [
           {
-            "id": "broken"
+            "id": "broken",
+            "family": "chat",
+            "transport": "http",
+            "path": "",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1046,8 +1173,14 @@
         "endpoints": [
           {
             "id": "default",
+            "family": "chat",
+            "transport": "http",
             "base_url": "https://minimal.example",
-            "messages_path": "/v1/responses"
+            "path": "/v1/responses",
+            "api_style": null,
+            "auth": null,
+            "source_url": null,
+            "verified_at": null
           }
         ]
       },
@@ -1073,8 +1206,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         }
@@ -1110,14 +1249,20 @@
                   "ja": ""
                 },
                 "description": null,
+                "family": "chat",
+                "transport": "http",
                 "base_url": "https://minimal.example",
-                "messages_path": "/v1/responses",
+                "path": "/v1/responses",
                 "region": null,
                 "billing": null,
                 "protocol": "messages",
+                "api_style": null,
+                "auth": null,
                 "example_models": [],
                 "headers": {},
-                "systemone_wire": "standard"
+                "systemone_wire": "standard",
+                "source_url": null,
+                "verified_at": null
               }
             ],
             "default_endpoint": null,
@@ -1158,8 +1303,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         }
@@ -1194,14 +1345,20 @@
                   "ja": ""
                 },
                 "description": null,
+                "family": "chat",
+                "transport": "http",
                 "base_url": "https://minimal.example",
-                "messages_path": "/v1/responses",
+                "path": "/v1/responses",
                 "region": null,
                 "billing": null,
                 "protocol": "messages",
+                "api_style": null,
+                "auth": null,
                 "example_models": [],
                 "headers": {},
-                "systemone_wire": "standard"
+                "systemone_wire": "standard",
+                "source_url": null,
+                "verified_at": null
               }
             ],
             "default_endpoint": null,
@@ -1297,8 +1454,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         },
@@ -1331,14 +1494,20 @@
                 "ja": ""
               },
               "description": null,
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses",
+              "path": "/v1/responses",
               "region": null,
               "billing": null,
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {},
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": null,
@@ -1408,8 +1577,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         },
@@ -1442,14 +1617,20 @@
                 "ja": ""
               },
               "description": null,
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses",
+              "path": "/v1/responses",
               "region": null,
               "billing": null,
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {},
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": null,
@@ -1587,8 +1768,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         }
@@ -1604,8 +1791,14 @@
           "endpoints": [
             {
               "id": "default",
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses"
+              "path": "/v1/responses",
+              "api_style": null,
+              "auth": null,
+              "source_url": null,
+              "verified_at": null
             }
           ]
         }
@@ -1637,14 +1830,20 @@
                 "ja": ""
               },
               "description": null,
+              "family": "chat",
+              "transport": "http",
               "base_url": "https://minimal.example",
-              "messages_path": "/v1/responses",
+              "path": "/v1/responses",
               "region": null,
               "billing": null,
               "protocol": "messages",
+              "api_style": null,
+              "auth": null,
               "example_models": [],
               "headers": {},
-              "systemone_wire": "standard"
+              "systemone_wire": "standard",
+              "source_url": null,
+              "verified_at": null
             }
           ],
           "default_endpoint": null,

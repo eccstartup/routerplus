@@ -2,7 +2,11 @@
   "connections": [
     {
       "name": "anthropic default endpoint",
-      "options": { "provider": "anthropic", "apiKey": "sk-ant-test", "model": "claude-sonnet-4-6" },
+      "options": {
+        "provider": "anthropic",
+        "apiKey": "sk-ant-test",
+        "model": "claude-sonnet-4-6"
+      },
       "expect": {
         "providerId": "anthropic",
         "endpointId": "api_paygo",
@@ -26,13 +30,31 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"]
+          "exampleModels": [
+            "claude-opus-4-7",
+            "claude-sonnet-4-6",
+            "claude-haiku-4-5",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-2"
+          ]
         },
-        "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"],
+        "exampleModels": [
+          "claude-opus-4-7",
+          "claude-sonnet-4-6",
+          "claude-haiku-4-5",
+          "claude-opus-5-5",
+          "claude-sonnet-5-5",
+          "claude-haiku-5-5",
+          "claude-fable-5-2"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
-        "serverTools": ["web_search"]
+        "serverTools": [
+          "web_search"
+        ]
       }
     },
     {
@@ -40,7 +62,10 @@
       "options": {
         "provider": "anthropic",
         "apiKey": "sk-ant-test",
-        "extraHeaders": { "x-api-key": "wrong-key", "X-Custom": "{api_key}-suffix" }
+        "extraHeaders": {
+          "x-api-key": "wrong-key",
+          "X-Custom": "{api_key}-suffix"
+        }
       },
       "expect": {
         "providerId": "anthropic",
@@ -67,18 +92,40 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"]
+          "exampleModels": [
+            "claude-opus-4-7",
+            "claude-sonnet-4-6",
+            "claude-haiku-4-5",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-2"
+          ]
         },
-        "exampleModels": ["claude-opus-4-7", "claude-sonnet-4-6", "claude-haiku-4-5"],
+        "exampleModels": [
+          "claude-opus-4-7",
+          "claude-sonnet-4-6",
+          "claude-haiku-4-5",
+          "claude-opus-5-5",
+          "claude-sonnet-5-5",
+          "claude-haiku-5-5",
+          "claude-fable-5-2"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
-        "serverTools": ["web_search"]
+        "serverTools": [
+          "web_search"
+        ]
       }
     },
     {
       "name": "deepseek explicit model discovery url",
-      "options": { "provider": "deepseek", "apiKey": "sk-ds-test", "model": "deepseek-v4-pro" },
+      "options": {
+        "provider": "deepseek",
+        "apiKey": "sk-ds-test",
+        "model": "deepseek-v4-pro"
+      },
       "expect": {
         "providerId": "deepseek",
         "endpointId": "anthropic_endpoint",
@@ -102,13 +149,23 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["deepseek-v4-pro", "deepseek-v4-flash"]
+          "exampleModels": [
+            "deepseek-v4-pro",
+            "deepseek-v4-flash",
+            "deepseek-flash"
+          ]
         },
-        "exampleModels": ["deepseek-v4-pro", "deepseek-v4-flash"],
+        "exampleModels": [
+          "deepseek-v4-pro",
+          "deepseek-v4-flash",
+          "deepseek-flash"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": true,
-        "serverTools": ["web_search"]
+        "serverTools": [
+          "web_search"
+        ]
       }
     },
     {
@@ -117,7 +174,9 @@
         "provider": "cloudflare",
         "apiKey": "cf-token",
         "model": "@cf/openai/gpt-oss-120b",
-        "params": { "account_id": "0123456789abcdef0123456789abcdef" }
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
       },
       "expect": {
         "providerId": "cloudflare",
@@ -135,12 +194,28 @@
         },
         "modelDiscovery": {
           "url": "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/models/search?task=Text%20Generation&per_page=100",
-          "headers": { "Authorization": "Bearer cf-token" },
+          "headers": {
+            "Authorization": "Bearer cf-token"
+          },
           "envelope": "cloudflare",
           "cacheTtlHours": 24,
-          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+          "exampleModels": [
+            "@cf/openai/gpt-oss-120b",
+            "@cf/moonshotai/kimi-k2.7-code",
+            "@cf/zai-org/glm-5.3",
+            "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+            "@cf/google/gemma-4-26b-a4b-it",
+            "@cf/qwen/qwen3.8-27b"
+          ]
         },
-        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exampleModels": [
+          "@cf/openai/gpt-oss-120b",
+          "@cf/moonshotai/kimi-k2.7-code",
+          "@cf/zai-org/glm-5.3",
+          "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+          "@cf/google/gemma-4-26b-a4b-it",
+          "@cf/qwen/qwen3.8-27b"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -154,7 +229,10 @@
         "endpoint": "gateway",
         "apiKey": "cf-token",
         "model": "@cf/openai/gpt-oss-120b",
-        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "my-gw" }
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef",
+          "gateway_id": "my-gw"
+        }
       },
       "expect": {
         "providerId": "cloudflare",
@@ -181,9 +259,23 @@
           },
           "envelope": "cloudflare",
           "cacheTtlHours": 24,
-          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+          "exampleModels": [
+            "@cf/openai/gpt-oss-120b",
+            "@cf/moonshotai/kimi-k2.7-code",
+            "@cf/zai-org/glm-5.3",
+            "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+            "@cf/google/gemma-4-26b-a4b-it",
+            "@cf/qwen/qwen3.8-27b"
+          ]
         },
-        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exampleModels": [
+          "@cf/openai/gpt-oss-120b",
+          "@cf/moonshotai/kimi-k2.7-code",
+          "@cf/zai-org/glm-5.3",
+          "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+          "@cf/google/gemma-4-26b-a4b-it",
+          "@cf/qwen/qwen3.8-27b"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -197,8 +289,14 @@
         "endpoint": "gateway",
         "apiKey": "cf-token",
         "model": "@cf/openai/gpt-oss-120b",
-        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "my-gw" },
-        "extraHeaders": { "CF-AIG-GATEWAY-ID": "override-gw", "cf-aig-authorization": "Bearer other" }
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef",
+          "gateway_id": "my-gw"
+        },
+        "extraHeaders": {
+          "CF-AIG-GATEWAY-ID": "override-gw",
+          "cf-aig-authorization": "Bearer other"
+        }
       },
       "expect": {
         "providerId": "cloudflare",
@@ -225,9 +323,23 @@
           },
           "envelope": "cloudflare",
           "cacheTtlHours": 24,
-          "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"]
+          "exampleModels": [
+            "@cf/openai/gpt-oss-120b",
+            "@cf/moonshotai/kimi-k2.7-code",
+            "@cf/zai-org/glm-5.3",
+            "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+            "@cf/google/gemma-4-26b-a4b-it",
+            "@cf/qwen/qwen3.8-27b"
+          ]
         },
-        "exampleModels": ["@cf/openai/gpt-oss-120b", "@cf/moonshotai/kimi-k2.7-code", "@cf/zai-org/glm-5.3"],
+        "exampleModels": [
+          "@cf/openai/gpt-oss-120b",
+          "@cf/moonshotai/kimi-k2.7-code",
+          "@cf/zai-org/glm-5.3",
+          "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+          "@cf/google/gemma-4-26b-a4b-it",
+          "@cf/qwen/qwen3.8-27b"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -241,7 +353,10 @@
         "endpoint": "gateway",
         "apiKey": "cf-token",
         "model": "clef-flash",
-        "params": { "account_id": "0123456789abcdef0123456789abcdef", "gateway_id": "decide-gw" }
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef",
+          "gateway_id": "decide-gw"
+        }
       },
       "expect": {
         "providerId": "cloudflare_clef",
@@ -260,7 +375,10 @@
           "content-type": "application/json"
         },
         "modelDiscovery": null,
-        "exampleModels": ["clef-flash", "clef"],
+        "exampleModels": [
+          "clef-flash",
+          "clef"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -269,7 +387,11 @@
     },
     {
       "name": "google_ai_studio via hyphenated provider id",
-      "options": { "provider": "google-ai-studio", "apiKey": "AIza-test", "model": "gemini-2.5-flash" },
+      "options": {
+        "provider": "google-ai-studio",
+        "apiKey": "AIza-test",
+        "model": "gemini-2.5-flash"
+      },
       "expect": {
         "providerId": "google_ai_studio",
         "endpointId": "ai_studio",
@@ -286,12 +408,38 @@
         },
         "modelDiscovery": {
           "url": "https://generativelanguage.googleapis.com/v1beta/models",
-          "headers": { "x-goog-api-key": "AIza-test" },
+          "headers": {
+            "x-goog-api-key": "AIza-test"
+          },
           "envelope": "gemini",
           "cacheTtlHours": 168,
-          "exampleModels": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+          "exampleModels": [
+            "gemini-2.5-pro",
+            "gemini-2.5-flash",
+            "gemini-2.5-flash-lite",
+            "gemini-2.0-flash",
+            "gemini-4-carbon",
+            "gemini-4-neon",
+            "gemini-helium",
+            "gemini-4-hydrogen",
+            "gemini-3.8-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-4-argon"
+          ]
         },
-        "exampleModels": ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+        "exampleModels": [
+          "gemini-2.5-pro",
+          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
+          "gemini-2.0-flash",
+          "gemini-4-carbon",
+          "gemini-4-neon",
+          "gemini-helium",
+          "gemini-4-hydrogen",
+          "gemini-3.8-flash",
+          "gemini-3.1-flash-lite",
+          "gemini-4-argon"
+        ],
         "exposeReasoning": true,
         "defaultReasoningEffort": "medium",
         "injectMissingThinkingPlaceholder": false,
@@ -300,7 +448,11 @@
     },
     {
       "name": "google_gemini_interactions fixed path",
-      "options": { "provider": "google_gemini_interactions", "apiKey": "AIza-test", "model": "gemini-3.5-flash" },
+      "options": {
+        "provider": "google_gemini_interactions",
+        "apiKey": "AIza-test",
+        "model": "gemini-3.5-flash"
+      },
       "expect": {
         "providerId": "google_gemini_interactions",
         "endpointId": "ai_studio",
@@ -317,12 +469,34 @@
         },
         "modelDiscovery": {
           "url": "https://generativelanguage.googleapis.com/v1beta/models",
-          "headers": { "x-goog-api-key": "AIza-test" },
+          "headers": {
+            "x-goog-api-key": "AIza-test"
+          },
           "envelope": "gemini",
           "cacheTtlHours": 168,
-          "exampleModels": ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"]
+          "exampleModels": [
+            "gemini-3.5-flash",
+            "gemini-3.1-flash-lite",
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
+            "gemini-4-carbon",
+            "gemini-4-neon",
+            "gemini-4-hydrogen",
+            "gemini-3.8-flash",
+            "gemini-helium"
+          ]
         },
-        "exampleModels": ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-pro"],
+        "exampleModels": [
+          "gemini-3.5-flash",
+          "gemini-3.1-flash-lite",
+          "gemini-2.5-flash",
+          "gemini-2.5-pro",
+          "gemini-4-carbon",
+          "gemini-4-neon",
+          "gemini-4-hydrogen",
+          "gemini-3.8-flash",
+          "gemini-helium"
+        ],
         "exposeReasoning": true,
         "defaultReasoningEffort": "medium",
         "injectMissingThinkingPlaceholder": false,
@@ -331,7 +505,11 @@
     },
     {
       "name": "openai responses api",
-      "options": { "provider": "openai", "apiKey": "sk-openai-test", "model": "gpt-5" },
+      "options": {
+        "provider": "openai",
+        "apiKey": "sk-openai-test",
+        "model": "gpt-5"
+      },
       "expect": {
         "providerId": "openai",
         "endpointId": "paid",
@@ -348,12 +526,52 @@
         },
         "modelDiscovery": {
           "url": "https://api.openai.com/v1/models",
-          "headers": { "Authorization": "Bearer sk-openai-test" },
+          "headers": {
+            "Authorization": "Bearer sk-openai-test"
+          },
           "envelope": "openai",
           "cacheTtlHours": 168,
-          "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o", "o3", "o3-mini"]
+          "exampleModels": [
+            "gpt-5.6-sol",
+            "gpt-5.6-terra",
+            "gpt-5.6-luna",
+            "gpt-5",
+            "gpt-5.1",
+            "gpt-4.1",
+            "gpt-4o",
+            "o3",
+            "o3-mini",
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.1-terra",
+            "gpt-6-luna",
+            "gpt-5.4",
+            "gpt-5.2",
+            "gpt-5-mini",
+            "gpt-5-nano",
+            "gpt-4.1-mini"
+          ]
         },
-        "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5", "gpt-5.1", "gpt-4.1", "gpt-4o", "o3", "o3-mini"],
+        "exampleModels": [
+          "gpt-5.6-sol",
+          "gpt-5.6-terra",
+          "gpt-5.6-luna",
+          "gpt-5",
+          "gpt-5.1",
+          "gpt-4.1",
+          "gpt-4o",
+          "o3",
+          "o3-mini",
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.1-terra",
+          "gpt-6-luna",
+          "gpt-5.4",
+          "gpt-5.2",
+          "gpt-5-mini",
+          "gpt-5-nano",
+          "gpt-4.1-mini"
+        ],
         "exposeReasoning": true,
         "defaultReasoningEffort": "medium",
         "injectMissingThinkingPlaceholder": false,
@@ -362,7 +580,11 @@
     },
     {
       "name": "openai_codex oauth has no generic model discovery",
-      "options": { "provider": "openai_codex", "apiKey": "oauth-access-token", "model": "gpt-5.6-sol" },
+      "options": {
+        "provider": "openai_codex",
+        "apiKey": "oauth-access-token",
+        "model": "gpt-5.6-sol"
+      },
       "expect": {
         "providerId": "openai_codex",
         "endpointId": "chatgpt_subscription",
@@ -381,7 +603,16 @@
           "content-type": "application/json"
         },
         "modelDiscovery": null,
-        "exampleModels": ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"],
+        "exampleModels": [
+          "gpt-5.6-sol",
+          "gpt-5.6-terra",
+          "gpt-5.6-luna",
+          "gpt-5.5",
+          "gpt-6.3-astra",
+          "gpt-6.2-sol",
+          "gpt-6.1-terra",
+          "gpt-6-luna"
+        ],
         "exposeReasoning": true,
         "defaultReasoningEffort": "medium",
         "injectMissingThinkingPlaceholder": false,
@@ -390,7 +621,12 @@
     },
     {
       "name": "kiro oauth non-default endpoint",
-      "options": { "provider": "kiro", "endpoint": "runtime_eu_central_1", "apiKey": "kiro-token", "model": "claude-opus-4.7" },
+      "options": {
+        "provider": "kiro",
+        "endpoint": "runtime_eu_central_1",
+        "apiKey": "kiro-token",
+        "model": "claude-opus-4.7"
+      },
       "expect": {
         "providerId": "kiro",
         "endpointId": "runtime_eu_central_1",
@@ -410,7 +646,20 @@
           "content-type": "application/json"
         },
         "modelDiscovery": null,
-        "exampleModels": ["claude-opus-4.7", "claude-opus-4.6", "claude-opus-4.5", "claude-sonnet-4.6", "claude-sonnet-4.5", "claude-sonnet-4.0", "claude-haiku-4.5", "deepseek-3.2", "minimax-m2.5", "minimax-m2.1", "glm-5", "qwen3-coder-next"],
+        "exampleModels": [
+          "claude-opus-4.7",
+          "claude-opus-4.6",
+          "claude-opus-4.5",
+          "claude-sonnet-4.6",
+          "claude-sonnet-4.5",
+          "claude-sonnet-4.0",
+          "claude-haiku-4.5",
+          "deepseek-3.2",
+          "minimax-m2.5",
+          "minimax-m2.1",
+          "glm-5",
+          "qwen3-coder-next"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -419,7 +668,12 @@
     },
     {
       "name": "openrouter systemone endpoint keeps provider model discovery",
-      "options": { "provider": "openrouter", "endpoint": "systemone", "apiKey": "sk-or-test", "model": "typesafe/jev-1.13" },
+      "options": {
+        "provider": "openrouter",
+        "endpoint": "systemone",
+        "apiKey": "sk-or-test",
+        "model": "typesafe/jev-1.13"
+      },
       "expect": {
         "providerId": "openrouter",
         "endpointId": "systemone",
@@ -449,9 +703,15 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["typesafe/jev-1.13", "cloudflare/clef-flash"]
+          "exampleModels": [
+            "typesafe/jev-1.13",
+            "cloudflare/clef-flash"
+          ]
         },
-        "exampleModels": ["typesafe/jev-1.13", "cloudflare/clef-flash"],
+        "exampleModels": [
+          "typesafe/jev-1.13",
+          "cloudflare/clef-flash"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -460,7 +720,12 @@
     },
     {
       "name": "ollama systemone endpoint uses endpoint example models",
-      "options": { "provider": "ollama", "endpoint": "localhost_systemone", "apiKey": "ollama", "model": "clef-flash" },
+      "options": {
+        "provider": "ollama",
+        "endpoint": "localhost_systemone",
+        "apiKey": "ollama",
+        "model": "clef-flash"
+      },
       "expect": {
         "providerId": "ollama",
         "endpointId": "localhost_systemone",
@@ -477,7 +742,9 @@
           "content-type": "application/json"
         },
         "modelDiscovery": null,
-        "exampleModels": ["clef-flash"],
+        "exampleModels": [
+          "clef-flash"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -486,7 +753,11 @@
     },
     {
       "name": "zhipu base url with path and model discovery path",
-      "options": { "provider": "zhipu", "apiKey": "zhipu-key", "model": "glm-4.6" },
+      "options": {
+        "provider": "zhipu",
+        "apiKey": "zhipu-key",
+        "model": "glm-4.6"
+      },
       "expect": {
         "providerId": "zhipu",
         "endpointId": "cn_endpoint_coding_plan",
@@ -510,9 +781,29 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["glm-4.6", "glm-4-plus"]
+          "exampleModels": [
+            "glm-4.6",
+            "glm-4-plus",
+            "glm-5.4",
+            "glm-5.3",
+            "glm-5.3-flash",
+            "glm-5.2",
+            "glm-5.1",
+            "glm-5",
+            "glm-4.7"
+          ]
         },
-        "exampleModels": ["glm-4.6", "glm-4-plus"],
+        "exampleModels": [
+          "glm-4.6",
+          "glm-4-plus",
+          "glm-5.4",
+          "glm-5.3",
+          "glm-5.3-flash",
+          "glm-5.2",
+          "glm-5.1",
+          "glm-5",
+          "glm-4.7"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -521,7 +812,12 @@
     },
     {
       "name": "moonshot global endpoint keeps explicit cn model discovery url",
-      "options": { "provider": "moonshot", "endpoint": "global_endpoint", "apiKey": "ms-key", "model": "kimi-k2-turbo-preview" },
+      "options": {
+        "provider": "moonshot",
+        "endpoint": "global_endpoint",
+        "apiKey": "ms-key",
+        "model": "kimi-k2-turbo-preview"
+      },
       "expect": {
         "providerId": "moonshot",
         "endpointId": "global_endpoint",
@@ -545,9 +841,33 @@
           },
           "envelope": "openai",
           "cacheTtlHours": 24,
-          "exampleModels": ["kimi-k2-turbo-preview", "kimi-latest", "moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"]
+          "exampleModels": [
+            "kimi-k2-turbo-preview",
+            "kimi-latest",
+            "moonshot-v1-8k",
+            "moonshot-v1-32k",
+            "moonshot-v1-128k",
+            "kimi-k3",
+            "kimi-k3.1-pro",
+            "kimi-k3.1-pro-highspeed",
+            "kimi-k2.7-code",
+            "kimi-k2.7-code-highspeed",
+            "kimi-k2.6"
+          ]
         },
-        "exampleModels": ["kimi-k2-turbo-preview", "kimi-latest", "moonshot-v1-8k", "moonshot-v1-32k", "moonshot-v1-128k"],
+        "exampleModels": [
+          "kimi-k2-turbo-preview",
+          "kimi-latest",
+          "moonshot-v1-8k",
+          "moonshot-v1-32k",
+          "moonshot-v1-128k",
+          "kimi-k3",
+          "kimi-k3.1-pro",
+          "kimi-k3.1-pro-highspeed",
+          "kimi-k2.7-code",
+          "kimi-k2.7-code-highspeed",
+          "kimi-k2.6"
+        ],
         "exposeReasoning": false,
         "defaultReasoningEffort": null,
         "injectMissingThinkingPlaceholder": false,
@@ -558,27 +878,48 @@
   "errors": [
     {
       "name": "unknown provider",
-      "options": { "provider": "does_not_exist", "apiKey": "k" },
+      "options": {
+        "provider": "does_not_exist",
+        "apiKey": "k"
+      },
       "code": "PROVIDER_NOT_FOUND"
     },
     {
       "name": "unknown endpoint",
-      "options": { "provider": "anthropic", "endpoint": "nope", "apiKey": "k" },
+      "options": {
+        "provider": "anthropic",
+        "endpoint": "nope",
+        "apiKey": "k"
+      },
       "code": "ENDPOINT_NOT_FOUND"
     },
     {
       "name": "empty api key",
-      "options": { "provider": "anthropic", "apiKey": "   " },
+      "options": {
+        "provider": "anthropic",
+        "apiKey": "   "
+      },
       "code": "MISSING_API_KEY"
     },
     {
       "name": "missing required url param",
-      "options": { "provider": "cloudflare", "apiKey": "k", "model": "m" },
+      "options": {
+        "provider": "cloudflare",
+        "apiKey": "k",
+        "model": "m"
+      },
       "code": "MISSING_PARAM"
     },
     {
       "name": "invalid url param",
-      "options": { "provider": "cloudflare", "apiKey": "k", "model": "m", "params": { "account_id": "not-hex" } },
+      "options": {
+        "provider": "cloudflare",
+        "apiKey": "k",
+        "model": "m",
+        "params": {
+          "account_id": "not-hex"
+        }
+      },
       "code": "INVALID_PARAM"
     },
     {
@@ -588,13 +929,18 @@
         "endpoint": "gateway",
         "apiKey": "k",
         "model": "m",
-        "params": { "account_id": "0123456789abcdef0123456789abcdef" }
+        "params": {
+          "account_id": "0123456789abcdef0123456789abcdef"
+        }
       },
       "code": "MISSING_PARAM"
     },
     {
       "name": "model placeholder left unfilled",
-      "options": { "provider": "google_ai_studio", "apiKey": "k" },
+      "options": {
+        "provider": "google_ai_studio",
+        "apiKey": "k"
+      },
       "code": "MISSING_MODEL"
     }
   ],
@@ -604,8 +950,14 @@
       "envelope": "openai",
       "body": "{\"data\":[{\"id\":\"m1\",\"display_name\":\"Model One\"},{\"model\":\"m2\"},{\"foo\":\"bar\"}]}",
       "expect": [
-        { "id": "m1", "displayName": "Model One" },
-        { "id": "m2", "displayName": null }
+        {
+          "id": "m1",
+          "displayName": "Model One"
+        },
+        {
+          "id": "m2",
+          "displayName": null
+        }
       ]
     },
     {
@@ -619,8 +971,14 @@
       "envelope": "gemini",
       "body": "{\"models\":[{\"name\":\"models/gemini-2.5-flash\",\"displayName\":\"Gemini 2.5 Flash\",\"supportedGenerationMethods\":[\"generateContent\",\"countTokens\"]},{\"name\":\"models/embedding-001\",\"displayName\":\"Embedding 001\",\"supportedGenerationMethods\":[\"embedContent\"]},{\"name\":\"gemini-2.5-pro\",\"supportedGenerationMethods\":[\"generateContent\"]}]}",
       "expect": [
-        { "id": "gemini-2.5-flash", "displayName": "Gemini 2.5 Flash" },
-        { "id": "gemini-2.5-pro", "displayName": null }
+        {
+          "id": "gemini-2.5-flash",
+          "displayName": "Gemini 2.5 Flash"
+        },
+        {
+          "id": "gemini-2.5-pro",
+          "displayName": null
+        }
       ]
     },
     {
@@ -634,8 +992,14 @@
       "envelope": "cloudflare",
       "body": "{\"result\":[{\"name\":\"@cf/openai/gpt-oss-120b\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/cloudflare/clef\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/cloudflare/clef-flash\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/google/gemma-2b-it-lora\",\"task\":{\"name\":\"Text Generation\"}},{\"name\":\"@cf/baai/bge-m3\",\"task\":{\"name\":\"Text Embeddings\"}},{\"name\":\"@cf/zai-org/glm-5.3\",\"task\":{\"name\":\"Text Generation\"}}],\"success\":true}",
       "expect": [
-        { "id": "@cf/openai/gpt-oss-120b", "displayName": null },
-        { "id": "@cf/zai-org/glm-5.3", "displayName": null }
+        {
+          "id": "@cf/openai/gpt-oss-120b",
+          "displayName": null
+        },
+        {
+          "id": "@cf/zai-org/glm-5.3",
+          "displayName": null
+        }
       ]
     },
     {
@@ -652,7 +1016,15 @@
     }
   ],
   "modelDiscoveryUnavailable": [
-    { "provider": "baidu", "endpoint": null, "apiKey": "k" },
-    { "provider": "kiro", "endpoint": null, "apiKey": "k" }
+    {
+      "provider": "baidu",
+      "endpoint": null,
+      "apiKey": "k"
+    },
+    {
+      "provider": "kiro",
+      "endpoint": null,
+      "apiKey": "k"
+    }
   ]
 }

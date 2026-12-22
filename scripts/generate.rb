@@ -30,8 +30,9 @@ TOP_KEYS = %w[
   server_tools
 ].freeze
 ENDPOINT_KEYS = %w[
-  id label description base_url messages_path region billing protocol
-  example_models headers systemone_wire
+  id label description base_url messages_path path region billing protocol
+  example_models headers systemone_wire family transport api_style auth
+  source_url verified_at
 ].freeze
 MD_KEYS = %w[enabled path url cache_ttl_hours example_models envelope].freeze
 BALANCE_KEYS = %w[enabled url method parser cache_ttl_minutes json].freeze
@@ -103,21 +104,39 @@ end
 def normalize_endpoint(raw, path)
   unknown = raw.keys - ENDPOINT_KEYS
   warn "warning: #{path}: unknown key(s) #{unknown.join(', ')}" unless unknown.empty?
-  %w[id label base_url messages_path].each { |k| fail!("#{path}: missing #{k}") if raw[k].nil? }
+  %w[id label base_url].each { |k| fail!("#{path}: missing #{k}") if raw[k].nil? }
+  endpoint_path = raw['path'].nil? ? raw['messages_path'] : raw['path']
+  fail!("#{path}: missing path") if endpoint_path.nil?
   protocol = raw['protocol'].nil? ? 'messages' : raw['protocol'].to_s
   wire = raw['systemone_wire'].nil? ? 'standard' : raw['systemone_wire'].to_s
+  auth = raw['auth']
+  auth = nil if auth.nil?
+  unless auth.nil?
+    %w[type header_name].each { |k| fail!("#{path}.auth: missing #{k}") if auth[k].nil? }
+    auth = {
+      'type' => auth['type'].to_s,
+      'header_name' => auth['header_name'].to_s,
+      'header_format' => (auth['header_format'] || 'raw').to_s
+    }
+  end
   {
     'id' => raw['id'].to_s,
     'label' => localized(raw['label'], "#{path}.label"),
     'description' => localized(raw['description'], "#{path}.description"),
+    'family' => (raw['family'] || 'chat').to_s,
+    'transport' => (raw['transport'] || 'http').to_s,
     'base_url' => raw['base_url'].to_s,
-    'messages_path' => raw['messages_path'].to_s,
+    'path' => endpoint_path.to_s,
     'region' => raw['region']&.to_s,
     'billing' => raw['billing']&.to_s,
     'protocol' => protocol,
+    'api_style' => raw['api_style']&.to_s,
+    'auth' => auth,
     'example_models' => string_list(raw['example_models'], "#{path}.example_models"),
     'headers' => string_map(raw['headers'], "#{path}.headers"),
-    'systemone_wire' => wire
+    'systemone_wire' => wire,
+    'source_url' => raw['source_url']&.to_s,
+    'verified_at' => raw['verified_at']&.to_s
   }
 end
 
@@ -258,6 +277,9 @@ File.write(File.join(rust_data_dir, 'catalog.json'), catalog_json)
 # Regenerate the built-in Connection Catalog template from the catalog just written.
 template_script = File.join(ROOT, 'scripts', 'generate-connection-template.rb')
 system(RbConfig.ruby, template_script) || fail!('failed to generate connection template')
+
+site_script = File.join(ROOT, 'scripts', 'build-site.rb')
+system(RbConfig.ruby, site_script) || fail!('failed to build the static catalog site')
 
 puts "generated #{providers.length} providers (#{providers.sum { |p| p['endpoints'].length }} endpoints)"
 puts "  catalog/providers.json"

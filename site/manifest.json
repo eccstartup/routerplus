@@ -1,0 +1,28 @@
+{
+  "name": "routerplus-catalog",
+  "schema_version": 1,
+  "source": "routerplus/provider-presets",
+  "catalog": "catalog.json",
+  "catalog_sha256": "e49a6eeb1494d2ee6c706be8f9942e15caf84235272682fc7b204fff85ba3584",
+  "catalog_bytes": 586144,
+  "provider_count": 48,
+  "endpoint_count": 331,
+  "families": {
+    "3d_generation": 10,
+    "chat": 75,
+    "embeddings": 29,
+    "image_edit": 21,
+    "image_generation": 27,
+    "moderation": 5,
+    "music_generation": 12,
+    "ocr": 10,
+    "realtime": 21,
+    "rerank": 12,
+    "speech_to_text": 38,
+    "speech_translation": 15,
+    "text_to_speech": 37,
+    "video_generation": 19
+  },
+  "data_verified_at": "2026-12-22",
+  "generated_by": "scripts/build-site.rb"
+}

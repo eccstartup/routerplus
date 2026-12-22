@@ -11,6 +11,8 @@
 
 > 本层只做“请求准备 + 单次 HTTP 发送 + 协议翻译”，**不包含**重试、限流、工具执行循环或对话状态管理；这些可以由调用方在统一格式之上自行实现。
 
+> **family 范围说明**：Provider Catalog 覆盖 chat / realtime / speech_to_text / speech_translation / text_to_speech / embeddings / rerank / image_generation / image_edit / video_generation / music_generation / moderation / ocr / 3d_generation 共 14 个 family（48 家 provider、331 个 endpoint）。**带 ChatRequest/ChatResponse 类型的 `callModel` / `streamModel` 只用于 chat 的 7 种对话协议**；非 chat endpoint 的 `api_style` 各不相同，不存在一个有意义的统一消息格式，因此不按 family 写适配器（那会永远需要发版）。非 chat 的 HTTP 端点用通用的 **`callEndpoint`** 发送：连接已经解析出 URL / 认证 / 请求头，应用只提供该 family 自己的 JSON / multipart / 二进制请求体，库返回原始 JSON 或二进制响应；WebSocket 端点（`Connection.transport == "websocket"`）由应用拿 `Connection.url` 与 `Connection.headers` 自行连接。对非 chat 连接调用 `callModel` 仍抛 `UNSUPPORTED_API_STYLE`（错误信息会提示改用 `callEndpoint`）。
+
 ---
 
 ## 1. 三语言 API 对照
@@ -29,6 +31,7 @@
 | 非流式调用（自定义传输） | 同上传 `options.transport` | 同上传 `transport=` | `call_model_with(conn, req, &transport)` |
 | 流式调用 | `streamModel(conn, req, { transport? })` | `stream_model(conn, req, transport=None)` | `stream_model(conn, req, on_event)` / `stream_model_with(conn, req, &transport, on_event)` / `stream_model_events_with` |
 | 原始 System One 调用 | `callSystemOne(conn, body, { transport? })` | `call_system_one(conn, body, transport=None)` | `call_system_one(conn, &body)` / `call_system_one_with` / `call_system_one_text_with` |
+| 非 chat HTTP 端点通用发送 | `callEndpoint(conn, { json?, body?, headers?, query?, method? }, { fetch? })` | `call_endpoint(conn, json=..., body=..., headers=..., query=..., fetch=...)` | `call_endpoint(&conn, &EndpointRequest::post().with_json(&value))` / `call_endpoint_with` |
 | 配置驱动（直接传连接配置） | `callModelFromConfig` / `streamModelFromConfig` / `callSystemOneFromConfig` | `call_model_from_config` / `stream_model_from_config` / `call_system_one_from_config` | `call_model_from_config*` / `stream_model_*_from_config*` / `call_system_one_from_config*`（各有 `_with` 变体） |
 | 默认传输 | `defaultTransport`（全局 `fetch`） | `default_transport`（`urllib.request`） | `UreqTransport`（`ureq`，需 `http` feature） |
 
@@ -454,3 +457,80 @@ response = call_model(conn, request, transport=transport)
 - `systemone_errors[]`：4 个错误用例，断言错误码
 
 新增协议行为时，请先补充该夹具，再同步更新三语言实现与测试。
+
+
+---
+
+## 10. 非 chat endpoint：通用 `callEndpoint`
+
+非 chat family 没有统一的请求/响应类型（embeddings 返回向量、TTS 返回音频字节、STT 是
+multipart 上传、图片/视频生成各有自己的 JSON），所以 routerplus **不再等待/不提供 family
+适配器**。它提供一层很薄的通用发送接口：复用 `resolveConnection` 已经算好的 URL、认证头、
+端点请求头与 `api_key`，由调用方给该 family 自己的载荷，库返回原始响应。
+
+- 成功和非 2xx 都会返回 `EndpointResponse`（检查 `ok` / `status`）；网络错误抛/返回 `HTTP_ERROR`。
+- `Connection.headers` 带的是 chat 用的 `content-type: application/json`，通用调用会先去掉它；
+  `json` 会自动设置 JSON content-type，`body` / `headers` 可传任意 multipart 或二进制数据。
+- 只发送一次请求，不做重试、轮询、任务状态管理（异步视频/3D 任务等由应用自己轮询）。
+- 返回 `bytes` 可处理音频/图片等二进制响应；`text()` 解码 UTF-8；`json()` 解析 JSON。
+- WebSocket 端点没有通用实现：用 `resolveConnection` 得到 `Connection.url`（`wss://`）和
+  `Connection.headers` 后交给应用自己的 WebSocket 客户端。
+
+**TypeScript**
+
+```ts
+import { callEndpoint, resolveConnectionFromConfig } from 'routerplus';
+
+const conn = resolveConnectionFromConfig({
+  provider: 'openai', api_key: 'sk-...', endpoint: 'embeddings',
+});
+const res = await callEndpoint(conn, { json: { model: 'text-embedding-3-small', input: 'hello' } });
+if (!res.ok) throw new Error(`HTTP ${res.status}`);
+const data = res.json() as { data: Array<{ embedding: number[] }> };
+
+// 音频：原始二进制请求体 + 自定义 content-type，返回 bytes
+const tts = resolveConnectionFromConfig({
+  provider: 'openai', api_key: 'sk-...', endpoint: 'text_to_speech',
+  model: 'gpt-4o-mini-tts',
+});
+const audio = await callEndpoint(tts, {
+  json: { model: tts.model, input: '你好', voice: 'alloy' },
+});
+// audio.bytes 是 MP3 字节（可交给 Buffer.from / Blob / 写文件）
+```
+
+**Python**
+
+```python
+from routerplus import call_endpoint, resolve_connection_from_config
+
+conn = resolve_connection_from_config(
+    {"provider": "openai", "api_key": "sk-...", "endpoint": "embeddings"}
+)
+res = call_endpoint(conn, json={"model": "text-embedding-3-small", "input": "hello"})
+if not res.ok:
+    raise RuntimeError(f"HTTP {res.status}")
+data = res.json()
+
+# multipart / 二进制：自己组装 body 字节并设 Content-Type（例如 STT 的 multipart）
+# res = call_endpoint(conn, body=multipart_bytes, headers={"Content-Type": "multipart/form-data; boundary=..."})
+```
+
+**Rust**
+
+```rust
+use serde_json::json;
+use routerplus::{call_endpoint, parse_connection_config, resolve_connection_from_config, EndpointRequest};
+
+let config = parse_connection_config(r#"{"provider":"openai","api_key":"sk-...","endpoint":"embeddings"}"#)?;
+let conn = resolve_connection_from_config(&config)?;
+let res = call_endpoint(&conn, &EndpointRequest::post().with_json(&json!({
+    "model": "text-embedding-3-small", "input": "hello"
+})))?;
+if !res.ok() { return Err(routerplus::ModelConfigError::http_error(format!("HTTP {}", res.status))); }
+let data = res.json()?;
+```
+
+`call_endpoint` 需要默认的 `http` feature；关闭后仍可用 `prepare_endpoint_request`（只组装
+`EndpointHttpRequest`）与 `call_endpoint_with`（注入传输层）。`EndpointRequest` 提供
+`with_json` / `with_body` / `with_text` / `with_header` / `with_query` 等构造器。
