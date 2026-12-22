@@ -3,7 +3,8 @@
 routerplus 的 TypeScript、Python、Rust 三个库提供一致的 API，用于：
 
 - 把内存中的配置规范化为共享 snake_case JSON（`schema_version: 1`）
-- 创建、读取、写入、局部修改三种配置文件：Provider Preset、Provider Catalog、Connection Config
+- 创建、读取、写入、局部修改四种配置文件：Provider Preset、Provider Catalog、Connection Config、Connection Catalog
+- 从内置 Provider Catalog 生成的 Connection Catalog 模板创建文件、只追加缺失模板项
 - 在不手写整份 JSON 的前提下，对连接配置做字段级修改，对供应商预设做 JSON Merge Patch
 
 三语言行为由同一份测试夹具 [`testdata/config-file-cases.json`](../testdata/config-file-cases.json) 校验。共享格式的字段定义见 [docs/config-format.md](config-format.md)。
@@ -17,6 +18,7 @@ routerplus 的 TypeScript、Python、Rust 三个库提供一致的 API，用于�
 - 所有默认值都会被补全，`LocalizedText` 统一展开为 `{ "zh", "zh-Hant", "en", "ja" }`
 - 供应商目录输出固定结构：`schema_version`、可选 `source`（为 `null` 时省略）、`providers`
 - 连接配置只输出实际设置的字段：`provider`、`api_key`，以及非空的 `endpoint`、`model`、`params`、`extra_headers`；`params` / `extra_headers` 为空对象时省略
+- 连接目录输出固定结构：`schema_version: 1`、`connections`；每条输出 `id`、可选 `label`、`provider`、`api_key`，以及实际设置的 `endpoint` / 非空 `params` / 非空 `extra_headers`。**没有 `model` 字段**（输入里的 `model` 被忽略）
 - 输入会先经过校验；非法输入报 `INVALID_PROVIDER`
 
 | 能力 | TypeScript | Python | Rust |
@@ -24,6 +26,7 @@ routerplus 的 TypeScript、Python、Rust 三个库提供一致的 API，用于�
 | 规范化供应商预设 | `providerToJson(input)` | `provider_to_json(input)` | `provider_to_value(&provider)` |
 | 规范化供应商目录 | `providerCatalogToJson(providers, options?)` | `provider_catalog_to_json(providers, *, source=None)` | `provider_catalog_to_value(&providers, source)` |
 | 规范化连接配置 | `connectionConfigToJson(input)` | `connection_config_to_json(input)` | `connection_config_to_value(&config)` |
+| 规范化连接目录 | `connectionCatalogToJson(entries)` | `connection_catalog_to_json(entries)` | `connection_catalog_to_value(&entries)` |
 
 说明：
 
@@ -224,12 +227,21 @@ let provider = update_provider_config(
 | 目录中插入/替换供应商 | `setProviderInCatalogFile(path, provider, options?)` | `set_provider_in_catalog_file(path, provider, *, pretty=True, create_directories=True)` | `set_provider_in_catalog_file(&path, &provider)` / `_with` |
 | 目录中修改供应商 | `updateProviderInCatalogFile(path, providerId, patch, options?)` | `update_provider_in_catalog_file(path, provider_id, patch, *, pretty=True, create_directories=True)` | `update_provider_in_catalog_file(&path, provider_id, &patch)` / `_with` |
 | 目录中删除供应商 | `removeProviderFromCatalogFile(path, providerId, options?)` | `remove_provider_from_catalog_file(path, provider_id, *, pretty=True, create_directories=True)` | `remove_provider_from_catalog_file(&path, provider_id)` / `_with` |
+| 读取连接目录 | `readConnectionCatalogFile(path)` | `read_connection_catalog_file(path)` | `read_connection_catalog_file(&path)` |
+| 创建连接目录 | `createConnectionCatalogFile(path, entries, options?)` | `create_connection_catalog_file(path, entries, *, overwrite=False, pretty=True, create_directories=True)` | `create_connection_catalog_file(&path, &entries)` / `_with` |
+| 覆盖写入连接目录 | `writeConnectionCatalogFile(path, entries, options?)` | `write_connection_catalog_file(path, entries, *, pretty=True, create_directories=True)` | `write_connection_catalog_file(&path, &entries)` / `_with` |
+| 连接目录中插入/替换连接 | `setConnectionInCatalogFile(path, entry, options?)` | `set_connection_in_catalog_file(path, entry, *, pretty=True, create_directories=True)` | `set_connection_in_catalog_file(&path, &entry)` / `_with` |
+| 连接目录中修改连接 | `updateConnectionInCatalogFile(path, id, patch, options?)` | `update_connection_in_catalog_file(path, id, patch, *, pretty=True, create_directories=True)` | `update_connection_in_catalog_file(&path, id, &patch)` / `_with` |
+| 连接目录中删除连接 | `removeConnectionFromCatalogFile(path, id, options?)` | `remove_connection_from_catalog_file(path, id, *, pretty=True, create_directories=True)` | `remove_connection_from_catalog_file(&path, id)` / `_with` |
+| 模板建文件（缺失才建） | `ensureConnectionCatalogFile(path, options?)` | `ensure_connection_catalog_file(path, *, pretty=True, create_directories=True)` | `ensure_connection_catalog_file(&path)` / `_with` |
+| 只追加缺失模板项 | `syncConnectionCatalogFileWithTemplate(path, options?)` | `sync_connection_catalog_file_with_template(path, *, ids=None, pretty=True, create_directories=True)` | `sync_connection_catalog_file_with_template(&path)` / `_with` |
 
 返回值：
 
 - 连接配置 API 返回校验后的 `ConnectionConfig`
 - 供应商预设 API 返回校验后的 `Provider`
 - 供应商目录 API 返回更新后的供应商列表（TypeScript `readonly Provider[]`、Python `Tuple[Provider, ...]`、Rust `Vec<Provider>`）
+- 连接目录 API 返回更新后的连接列表（TypeScript `readonly ConnectionCatalogEntry[]`、Python `Tuple[ConnectionCatalogEntry, ...]`、Rust `Vec<ConnectionCatalogEntry>`）
 
 TypeScript 的文件 API 放在子路径 `routerplus/config-file`，主入口 `routerplus` 不引用 `node:fs` / `node:path`，因此主入口仍可在浏览器等环境打包使用：
 
@@ -244,6 +256,10 @@ import {
   setProviderInCatalogFile,
   updateProviderInCatalogFile,
   removeProviderFromCatalogFile,
+  readConnectionCatalogFile,
+  createConnectionCatalogFile,
+  ensureConnectionCatalogFile,
+  syncConnectionCatalogFileWithTemplate,
 } from 'routerplus/config-file';
 ```
 
@@ -263,6 +279,7 @@ import {
 - `update*`：读取 → 应用 Patch → 校验 → 写回；校验或 Patch 失败时不会改动磁盘上的原文件
 - 文件读取失败、写入失败或创建父目录失败统一报 `IO_ERROR`
 - 读取任意配置文件时，非法 JSON / 缺字段 / 类型错误报 `INVALID_PROVIDER`；只有目录文件的「`providerId` 找不到」使用 `PROVIDER_NOT_FOUND`
+- macOS / Linux 上新创建和覆盖写出的配置文件权限为 `0600`（`writeText` 以 `0o600` 创建并在覆盖后 `chmod` / `set_permissions`，Windows 忽略）——配置文件可能含明文 `api_key`
 - Rust 的 `_with` 版本接收 `&WriteOptions` 或 `&CreateOptions`（用 `CreateOptions { overwrite: true, ..Default::default() }` 或 `WriteOptions::new()` 设置）；不带 `_with` 的便捷函数使用默认选项
 
 ### 4.3 供应商目录文件的特殊规则
@@ -276,7 +293,25 @@ import {
 - 按 `id` 修改/删除时若找不到该供应商，报 `PROVIDER_NOT_FOUND`
 - TypeScript / Python 传入非字符串 `providerId` / `provider_id` 时报 `INVALID_PROVIDER`
 
-### 4.4 示例
+### 4.4 连接目录（Connection Catalog）文件的特殊规则
+
+- 连接目录文件没有 `model` / `models`；只有 `connections`（每条带 `id` / 可选 `label` 的 Connection Config）。完整格式、字段与模板见 [docs/config-format.md](config-format.md#14-连接目录connection-catalog)。
+- 创建/写入总是规范对象 `{ "schema_version": 1, "connections": [...] }`；读取与修改 API 兼容裸数组，修改后重写为对象。
+- `setConnectionInCatalogFile` / `set_connection_in_catalog_file`：按 `id` upsert（存在则替换，不存在则追加）
+- `updateConnectionInCatalogFile` / `update_connection_in_catalog_file`：对指定 `id` 的 connection 应用现有 Provider Catalog 同款 JSON Merge Patch（`null` 删除字段、对象递归合并、数组/标量替换）。**`id` 不允许改**，Patch 带不同 `id` 报 `INVALID_PROVIDER`
+- `removeConnectionFromCatalogFile` / `remove_connection_from_catalog_file`：按 `id` 删除；修改/删除找不到 id 报 `PROVIDER_NOT_FOUND`；TypeScript / Python 传入非字符串 id 报 `INVALID_PROVIDER`
+- 文件含明文 Key：POSIX 上新建或覆盖写出后权限必须为 `0600`（三语言文件 API 都已统一）
+- 并发暂不做文件锁；建议应用只通过 `set* / update* / remove*` 做读改写，而不是整份重写
+
+模板 API：
+
+- `listConnectionCatalogTemplate()` / `list_connection_catalog_template()` 返回内置模板（冻结数组 / `tuple` / `&'static [ConnectionCatalogEntry]`）：60 条，`id` 为 `<provider>-<endpoint>`，`api_key` 全空、`params` 全空、没有 model。
+- `ensureConnectionCatalogFile(path)`：文件不存在时按模板全量创建；文件已存在时直接读取返回，**不会**自动追加缺失模板。
+- `syncConnectionCatalogFileWithTemplate(path, options?)`：只追加文件里没有的模板项，按 `id` 匹配；**永不覆盖**已填 Key 和用户改过的字段；不删用户自己的 connection。`options.ids` / Python `ids=` / Rust `ConnectionCatalogTemplateSyncOptions.ids` 可只同步选中的模板 id；未知模板 id 报 `INVALID_PROVIDER`。没有新增项且文件已存在时不会重写文件（幂等）。
+- 这些 API 只在显式调用时合并；普通 `read*` / `set*` 不会把模板加回来。
+- 模板 ids 与内置 Provider Catalog 一一对应（28 providers × 60 endpoints）；数据源仍是 `catalog/providers.json`，构建脚本同时生成 `catalog/connection-template.json` 与三语言包内数据。
+
+### 4.5 示例
 
 #### TypeScript
 
@@ -448,7 +483,7 @@ fn main() -> Result<(), routerplus::ModelConfigError> {
 | 错误码 | 典型场景 |
 | --- | --- |
 | `INVALID_PROVIDER` | 配置 JSON 非法、字段/类型校验失败、Patch 不是对象或字段非法、目录文件 JSON 非法、非字符串 `providerId` |
-| `PROVIDER_NOT_FOUND` | 修改/删除目录文件时指定的 `id` 不存在 |
+| `PROVIDER_NOT_FOUND` | 修改/删除/解析目录文件时指定的 `id` 不存在（包括连接目录的 connection id） |
 
 完整错误码列表（13 个）见 [docs/calling-models.md](calling-models.md#8-传输层与错误处理) 与 [docs/config-format.md](config-format.md#校验与错误码)。
 
@@ -464,5 +499,9 @@ fn main() -> Result<(), routerplus::ModelConfigError> {
 - `connectionSerialization`：仅 id、完整连接、空可选字段省略、内联预设
 - `connectionCreate`：TypeScript camelCase 输入与 Python/Rust snake_case 输入的创建用例
 - `connectionPatches` / `connectionPatchErrors`：同时提供 snake_case `patch` 与 TypeScript 用的 `patch_ts`，覆盖映射合并、`null` 清空、内联预设替换与错误用例
+- `connectionCatalogSerialization`：连接目录规范序列化（对象/裸数组、`model` 与未知字段丢弃、空 Key 补成 `""`）
+- `connectionCatalogPatches` / `connectionCatalogPatchErrors`：连接目录条目的 JSON Merge Patch（`label` / `api_key` / `endpoint` 清空、`params` / `extra_headers` 合并、`id` 不允许改）
 
-文件读写、父目录创建、`overwrite` / `FILE_EXISTS`、`IO_ERROR`、`source` 保留和目录增删改由三语言各自的文件生命周期测试覆盖。
+[`testdata/connection-catalog-cases.json`](../testdata/connection-catalog-cases.json) 覆盖连接目录的规范往返、裸数组、重复/缺 id、非法 id、空/缺省 `api_key`、内联 Preset 自定义 `base_url`、`params` / `extra_headers`、未知字段忽略、`schema_version: 2` 报错、`model` 字段忽略、按 id 解析连接、空 Key 的 `MISSING_API_KEY`、模型发现与内置模板。
+
+文件读写、父目录创建、`0600` 权限、`overwrite` / `FILE_EXISTS`、`IO_ERROR`、`source` 保留、目录增删改、连接目录文件增删改和模板 `ensure` / `sync` 由三语言各自的文件生命周期测试覆盖。

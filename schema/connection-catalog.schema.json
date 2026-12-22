@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://routerplus.app/schema/connection-catalog.schema.json",
+  "title": "routerplus connection catalog",
+  "description": "Named model API base connections in the shared routerplus format (schema_version 1). A connection catalog stores provider / endpoint / api_key / params / extra_headers only: there is no model field and no model list. Models are discovered from the endpoint with listModelsFromCatalog / list_models_from_catalog; the application stores its own model choices and model parameters. Unknown fields are ignored. A bare array of connections is also accepted by the parsers.",
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/$defs/connection" } },
+    {
+      "type": "object",
+      "required": ["connections"],
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "description": "Configuration format version."
+        },
+        "connections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/connection" }
+        }
+      },
+      "additionalProperties": true
+    }
+  ],
+  "$defs": {
+    "connection": {
+      "type": "object",
+      "required": ["id", "provider"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+          "description": "Stable, unique connection id referenced by the application's own config."
+        },
+        "label": {
+          "type": ["string", "null"],
+          "description": "Optional display name."
+        },
+        "provider": {
+          "description": "Built-in provider id, or a complete inline provider preset.",
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "$ref": "provider-preset.schema.json" }
+          ]
+        },
+        "endpoint": {
+          "type": ["string", "null"],
+          "description": "Endpoint id. Defaults to the provider's default_endpoint, then its first endpoint."
+        },
+        "api_key": {
+          "type": "string",
+          "default": "",
+          "description": "API key (or OAuth access token). May be omitted or empty as an unfilled placeholder; resolving an empty key raises MISSING_API_KEY."
+        },
+        "params": {
+          "description": "Values for the provider's url_params (for example account_id or gateway_id).",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "extra_headers": {
+          "description": "Extra outbound headers. Support {api_key} and {url_param} placeholders; the auth header always wins.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

@@ -13,7 +13,8 @@
 - 甚至可以直接调用 `listModels` 拉取并解析模型列表
 - 统一的模型调用层：同一份与供应商无关的聊天请求（文本、图片、工具、思考往返、流式）可直接发给任意连接，库自动按 `apiStyle` 准备请求、发送并把响应/流翻译成统一格式
 - 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
-- 配置文件读写 API：创建、读取、写入、局部修改连接配置 / 供应商预设 / 供应商目录 JSON 文件，以及内存中的规范化序列化与 Patch 修改
+- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 28 家 provider × 60 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
+- 配置文件读写 API：创建、读取、写入、局部修改连接配置 / 连接目录 / 供应商预设 / 供应商目录 JSON 文件，以及内存中的规范化序列化与 Patch 修改（POSIX 写出文件权限 `0600`）
 
 不用再逐个供应商查文档、拼 URL、记认证头格式。
 
@@ -24,6 +25,7 @@
 - **Provider Preset**：单个供应商预设，字段与 [`catalog/providers.json`](catalog/providers.json) 中元素一致
 - **Provider Catalog**：`{ "schema_version": 1, "source": "...", "providers": [...] }`（也接受裸数组）
 - **Connection Config**：`{ "provider": "<id>" | <provider preset>, "api_key": "...", "endpoint"?: "...", "model"?: "...", "params"?: {...}, "extra_headers"?: {...} }`
+- **Connection Catalog**：`{ "schema_version": 1, "connections": [ /* 带 id / 可选 label 的 Connection Config */ ] }`（也接受裸数组）。**配置项里没有 `model` / `models`**：模型通过 endpoint 动态发现，应用自己保存 `(connection id, model, reasoningEffort, temperature, ...)`。同一个 provider 的多把 Key 写成多条不同 `id` 的 connection
 
 同一份连接配置 JSON 可以直接交给 TypeScript、Python、Rust 任意一个库解析并建立连接：
 
@@ -45,11 +47,14 @@
 | 解析供应商预设 | `parseProviderConfig` | `parse_provider_config` | `parse_provider_config` |
 | 解析供应商目录 | `parseProviderCatalog` | `parse_provider_catalog` | `parse_provider_catalog` |
 | 解析连接配置 | `parseConnectionConfig` | `parse_connection_config` | `parse_connection_config` |
+| 解析连接目录 | `parseConnectionCatalog` / `connectionCatalogToJson` | `parse_connection_catalog` / `connection_catalog_to_json` | `parse_connection_catalog` / `connection_catalog_to_value` |
+| 内置连接目录模板 | `listConnectionCatalogTemplate` / `ensureConnectionCatalogFile` / `syncConnectionCatalogFileWithTemplate` | `list_connection_catalog_template` / `ensure_connection_catalog_file` / `sync_connection_catalog_file_with_template` | `list_connection_catalog_template` / `ensure_connection_catalog_file` / `sync_connection_catalog_file_with_template` |
 | 规范化配置 JSON | `providerToJson` / `providerCatalogToJson` / `connectionConfigToJson` | `provider_to_json` / `provider_catalog_to_json` / `connection_config_to_json` | `provider_to_value` / `provider_catalog_to_value` / `connection_config_to_value` |
 | 创建/修改配置（内存） | `createConnectionConfig` / `updateConnectionConfig` / `updateProviderConfig` | `create_connection_config` / `update_connection_config` / `update_provider_config` | `ConnectionConfig` builder / `update_connection_config` / `update_provider_config` |
 | 创建/修改配置文件 | `createConnectionConfigFile` 等（`routerplus/config-file`） | `create_connection_config_file` 等 | `create_connection_config_file` 等 |
 | 解析连接 | `resolveConnectionFromConfig` | `resolve_connection_from_config` | `resolve_connection_from_config` |
 | 拉取模型列表 | `listModelsFromConfig` | `list_models_from_config` | `list_models_from_config` |
+| 从连接目录解析连接 / 拉取模型 | `resolveConnectionFromCatalog` / `listModelsFromCatalog` | `resolve_connection_from_catalog` / `list_models_from_catalog` | `resolve_connection_from_catalog` / `list_models_from_catalog` |
 | 解析统一聊天请求 | `parseChatRequest` | `parse_chat_request` | `parse_chat_request` |
 | 准备上游请求 | `prepareChatRequest` | `prepare_chat_request` | `prepare_chat_request` |
 | 调用模型（非流式） | `callModel` | `call_model` | `call_model` / `call_model_with` |
@@ -61,8 +66,9 @@
 - [`schema/provider-preset.schema.json`](schema/provider-preset.schema.json)
 - [`schema/provider-catalog.schema.json`](schema/provider-catalog.schema.json)
 - [`schema/connection-config.schema.json`](schema/connection-config.schema.json)
+- [`schema/connection-catalog.schema.json`](schema/connection-catalog.schema.json)
 
-完整的字段表、默认值、本地化回退规则、校验规则，以及**如何快速搭建自己的配置页面**，见 [docs/config-format.md](docs/config-format.md)。配置文件创建、写入、局部修改与目录增删改 API 见 [docs/config-files.md](docs/config-files.md)。统一模型调用层（请求/响应/流式事件格式、7 种 API 协议的调用方式与限制、System One 原始调用、传输层与错误处理）见 [docs/calling-models.md](docs/calling-models.md)。
+完整的字段表、默认值、本地化回退规则、校验规则、Connection Catalog 与内置模板说明，以及**如何快速搭建自己的配置页面**，见 [docs/config-format.md](docs/config-format.md)。配置文件创建、写入、局部修改、目录增删改、连接目录文件 API 与 `0600` 权限见 [docs/config-files.md](docs/config-files.md)。统一模型调用层（请求/响应/流式事件格式、7 种 API 协议的调用方式与限制、System One 原始调用、传输层与错误处理）见 [docs/calling-models.md](docs/calling-models.md)。
 
 ### 自带元数据，轻松做自己的配置页面
 
@@ -84,6 +90,7 @@
 三个库都提供文件 API，直接创建、读取、覆盖写入和局部修改共享格式的配置文件：
 
 - 连接配置：`readConnectionConfigFile` / `createConnectionConfigFile` / `writeConnectionConfigFile` / `updateConnectionConfigFile`
+- 连接目录（推荐）：`readConnectionCatalogFile` / `createConnectionCatalogFile` / `writeConnectionCatalogFile` / `setConnectionInCatalogFile` / `updateConnectionInCatalogFile` / `removeConnectionFromCatalogFile`，以及模板 `ensureConnectionCatalogFile` / `syncConnectionCatalogFileWithTemplate`
 - 供应商预设：`readProviderConfigFile` / `createProviderConfigFile` / `writeProviderConfigFile` / `updateProviderConfigFile`
 - 供应商目录：`readProviderCatalogFile` / `createProviderCatalogFile` / `writeProviderCatalogFile` / `setProviderInCatalogFile` / `updateProviderInCatalogFile` / `removeProviderFromCatalogFile`
 
@@ -132,6 +139,8 @@ update_connection_config_file(path, &patch)?;
 - 连接配置 Patch：省略字段不变；`endpoint` / `model` 设为 `null` 清除；`params` / `extra_headers` 设为 `null` 清空，传对象按键合并且值为 `null` 的键被删除
 - 供应商预设 Patch：JSON Merge Patch（RFC 7396），对象递归合并、`null` 删除字段、数组/标量替换
 - 供应商目录操作会自动保留原有 `source`，按 `id` 插入/替换/修改/删除，找不到时报 `PROVIDER_NOT_FOUND`
+- 连接目录按 `id` upsert / JSON Merge Patch（`id` 不允许改）/ 删除；`ensure*` 文件不存在时按内置模板全量创建，`sync*` 只追加缺失模板项、永不覆盖已填 Key 与用户改动、不删自定义 connection
+- 配置文件可能含明文 `api_key`：POSIX 上新建/覆盖写出的文件权限统一为 `0600`
 - 默认输出两空格缩进 + 末尾换行（`pretty: false` 为紧凑单行），默认自动创建父目录；`create*` 目标已存在时报 `FILE_EXISTS`，除非开启 `overwrite`
 - 完整 API 表、选项、示例与错误说明见 [docs/config-files.md](docs/config-files.md)
 
@@ -177,13 +186,16 @@ update_connection_config_file(path, &patch)?;
 ```text
 routerplus/
 ├── catalog/providers.json              # 规范目录数据（snake_case，唯一事实来源产物）
-├── schema/                             # 三份 JSON Schema（预设 / 目录 / 连接配置）
+├── catalog/connection-template.json    # 内置常用连接模板（providers × endpoints，空 Key，无 model）
+├── schema/                             # 四份 JSON Schema（预设 / 目录 / 连接配置 / 连接目录）
 ├── docs/config-format.md               # 共享配置格式与配置页面实现指南
 ├── docs/config-files.md                # 配置文件创建/读取/写入/修改 API 指南
 ├── docs/calling-models.md              # 统一模型调用层（请求/响应/流式事件/协议支持矩阵）
 ├── scripts/generate.rb                 # 从 provider YAML 生成所有语言目录数据的 Ruby 脚本
+├── scripts/generate-connection-template.rb # 从 catalog/providers.json 生成内置连接模板
 ├── testdata/cases.json                 # 三语言共享的连接/发现/解析一致性测试夹具
 ├── testdata/config-cases.json          # 三语言共享的配置格式测试夹具
+├── testdata/connection-catalog-cases.json # 三语言共享的 Connection Catalog 测试夹具
 ├── testdata/config-file-cases.json     # 三语言共享的配置序列化/创建/Patch 测试夹具
 ├── testdata/call-cases.json            # 三语言共享的模型调用（请求/响应/流/System One）测试夹具
 ├── typescript/                         # npm 包 routerplus（零运行时依赖，ESM + CJS）
@@ -191,11 +203,12 @@ routerplus/
 └── rust/                               # crate routerplus（serde + regex，可选 ureq HTTP）
 ```
 
-三份目录数据内容一致：
+各语言包内的目录数据与内置连接模板数据内容一致：
 
 - `typescript/src/generated/catalog.ts`（`CATALOG_CONFIG`，共享 snake_case 格式，运行时由 `parseProviderCatalog` 解析）
 - `python/src/routerplus/catalog.json`
 - `rust/data/catalog.json`（`include_str!` 编译进二进制）
+- `catalog/connection-template.json`（及 `typescript/src/generated/connection-template.ts`、`python/src/routerplus/connection_template.json`、`rust/data/connection-template.json`）：由 `catalog/providers.json` 生成的 Connection Catalog 模板
 
 ## 快速开始
 
@@ -476,9 +489,13 @@ ROUTERPLUS_PROVIDERS_DIR=/path/to/providers_dir ruby scripts/generate.rb
 脚本会读取该目录下的 `*.yaml`，归一化默认值、校验本地化文案（zh / zh-Hant / en / ja 齐全）、统一品牌为 `routerplus` 并移除图标数据，排序后写出：
 
 1. `catalog/providers.json`
+   `catalog/connection-template.json`（内置 Connection Catalog 模板）
 2. `typescript/src/generated/catalog.ts`（共享 snake_case 格式的 `CATALOG_CONFIG`）
+   `typescript/src/generated/connection-template.ts`（内置连接模板数据）
 3. `python/src/routerplus/catalog.json`
+   `python/src/routerplus/connection_template.json`
 4. `rust/data/catalog.json`
+   `rust/data/connection-template.json`
 
 ## 运行全部测试
 
@@ -494,7 +511,7 @@ cd rust && cargo test
 cd rust && cargo test --no-default-features
 ```
 
-三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）、`testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表）、`testdata/config-file-cases.json`（规范序列化、连接创建/Patch、供应商 JSON Merge Patch）与 `testdata/call-cases.json`（请求准备、响应解析、流式解码、System One 调用），保证跨语言行为一致。
+三套测试都会读取并验证 `testdata/cases.json`（连接解析、错误码、模型响应解析、模型发现不可用）、`testdata/config-cases.json`（共享配置格式、默认值、本地化回退、内联预设、模型列表）、`testdata/connection-catalog-cases.json`（Connection Catalog 规范往返、校验、按 id 解析、模型发现、内置模板）、`testdata/config-file-cases.json`（规范序列化、连接创建/Patch、连接目录 Patch、供应商 JSON Merge Patch）与 `testdata/call-cases.json`（请求准备、响应解析、流式解码、System One 调用），保证跨语言行为一致。
 
 ## 许可证
 

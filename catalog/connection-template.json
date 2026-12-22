@@ -1,0 +1,545 @@
+{
+  "schema_version": 1,
+  "connections": [
+    {
+      "id": "aiberm-paygo_china",
+      "label": "Aiberm · China · Pay-as-you-go API",
+      "provider": "aiberm",
+      "endpoint": "paygo_china",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "aiberm-paygo",
+      "label": "Aiberm · Global · Pay-as-you-go API",
+      "provider": "aiberm",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "alibaba-token_plan_team_beijing",
+      "label": "Alibaba Cloud Model Studio · China · Token Plan (Team)",
+      "provider": "alibaba",
+      "endpoint": "token_plan_team_beijing",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "alibaba-dashscope_beijing",
+      "label": "Alibaba Cloud Model Studio · China · Pay-as-you-go API",
+      "provider": "alibaba",
+      "endpoint": "dashscope_beijing",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "alibaba-dashscope_singapore",
+      "label": "Alibaba Cloud Model Studio · International · Pay-as-you-go API · Singapore",
+      "provider": "alibaba",
+      "endpoint": "dashscope_singapore",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "alibaba-coding_plan",
+      "label": "Alibaba Cloud Model Studio · China · Coding Plan subscription",
+      "provider": "alibaba",
+      "endpoint": "coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "anthropic-api_paygo",
+      "label": "Anthropic · Official · Pay-as-you-go API",
+      "provider": "anthropic",
+      "endpoint": "api_paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "baidu-coding_plan",
+      "label": "Baidu AI Cloud Qianfan · China · Coding Plan",
+      "provider": "baidu",
+      "endpoint": "coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "baidu-pay_as_you_go_baidu",
+      "label": "Baidu AI Cloud Qianfan · China · Pay-as-you-go API",
+      "provider": "baidu",
+      "endpoint": "pay_as_you_go_baidu",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "cheaperinference-paygo",
+      "label": "Cheaper Inference · Global · Pay-as-you-go API",
+      "provider": "cheaperinference",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "cloudflare-direct",
+      "label": "Cloudflare Workers AI · Workers AI (direct)",
+      "provider": "cloudflare",
+      "endpoint": "direct",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "cloudflare-gateway",
+      "label": "Cloudflare Workers AI · Through AI Gateway",
+      "provider": "cloudflare",
+      "endpoint": "gateway",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "cloudflare_clef-direct",
+      "label": "Cloudflare Clef · Direct · System One",
+      "provider": "cloudflare_clef",
+      "endpoint": "direct",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "cloudflare_clef-gateway",
+      "label": "Cloudflare Clef · Through AI Gateway · System One",
+      "provider": "cloudflare_clef",
+      "endpoint": "gateway",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "deepseek-anthropic_endpoint",
+      "label": "DeepSeek · China · Pay-as-you-go API",
+      "provider": "deepseek",
+      "endpoint": "anthropic_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "fireworks-paygo",
+      "label": "Fireworks AI · Global · Pay-as-you-go API",
+      "provider": "fireworks",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "fireworks-subscription_fire_pass",
+      "label": "Fireworks AI · Global · Coding Plan subscription · Fire Pass",
+      "provider": "fireworks",
+      "endpoint": "subscription_fire_pass",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "google_ai_studio-ai_studio",
+      "label": "Google AI Studio (Gemini) · Google AI Studio · Official",
+      "provider": "google_ai_studio",
+      "endpoint": "ai_studio",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "google_gemini_interactions-ai_studio",
+      "label": "Google Gemini (Interactions API) · Google AI Studio · Interactions",
+      "provider": "google_gemini_interactions",
+      "endpoint": "ai_studio",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "kiro-runtime_us_east_1",
+      "label": "Kiro (Amazon AWS) · Kiro Runtime · US East (new endpoint · recommended)",
+      "provider": "kiro",
+      "endpoint": "runtime_us_east_1",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "kiro-runtime_eu_central_1",
+      "label": "Kiro (Amazon AWS) · Kiro Runtime · EU Central (new endpoint)",
+      "provider": "kiro",
+      "endpoint": "runtime_eu_central_1",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "kiro-codewhisperer",
+      "label": "Kiro (Amazon AWS) · Kiro CodeWhisperer · US East (legacy endpoint · retired after 2026-05-15)",
+      "provider": "kiro",
+      "endpoint": "codewhisperer",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "minimax-china_coding_plan",
+      "label": "MiniMax · China · Coding Plan subscription",
+      "provider": "minimax",
+      "endpoint": "china_coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "minimax-global_coding_plan",
+      "label": "MiniMax · International · Coding Plan subscription",
+      "provider": "minimax",
+      "endpoint": "global_coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "minimax-china_paygo",
+      "label": "MiniMax · China · Pay-as-you-go API",
+      "provider": "minimax",
+      "endpoint": "china_paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "minimax-global_paygo",
+      "label": "MiniMax · International · Pay-as-you-go API",
+      "provider": "minimax",
+      "endpoint": "global_paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "modelscope-api_endpoint",
+      "label": "Alibaba ModelScope · Pay-as-you-go API",
+      "provider": "modelscope",
+      "endpoint": "api_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "moonshot-cn_endpoint_subscription",
+      "label": "Moonshot Kimi · China · Coding Plan subscription",
+      "provider": "moonshot",
+      "endpoint": "cn_endpoint_subscription",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "moonshot-cn_endpoint",
+      "label": "Moonshot Kimi · China · Pay-as-you-go API",
+      "provider": "moonshot",
+      "endpoint": "cn_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "moonshot-global_endpoint",
+      "label": "Moonshot Kimi · International · Pay-as-you-go API",
+      "provider": "moonshot",
+      "endpoint": "global_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "ollama-localhost",
+      "label": "Ollama · Local · Default port",
+      "provider": "ollama",
+      "endpoint": "localhost",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "ollama-localhost_systemone",
+      "label": "Ollama · Local · System One (decision models)",
+      "provider": "ollama",
+      "endpoint": "localhost_systemone",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "openai-paid",
+      "label": "OpenAI API · OpenAI · Official (paid)",
+      "provider": "openai",
+      "endpoint": "paid",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "openai_codex-chatgpt_subscription",
+      "label": "OpenAI Codex (ChatGPT subscription) · ChatGPT Plus/Pro · Codex",
+      "provider": "openai_codex",
+      "endpoint": "chatgpt_subscription",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "openrouter-paygo",
+      "label": "OpenRouter · Global · Pay-as-you-go API",
+      "provider": "openrouter",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "openrouter-systemone",
+      "label": "OpenRouter · Global · System One (decision models)",
+      "provider": "openrouter",
+      "endpoint": "systemone",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "requesty-paygo",
+      "label": "Requesty · Global · Pay-as-you-go API",
+      "provider": "requesty",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "requesty-paygo_eu",
+      "label": "Requesty · Europe · Pay-as-you-go API",
+      "provider": "requesty",
+      "endpoint": "paygo_eu",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "stepfun-step_plan",
+      "label": "StepFun · China · Step Plan · subscription plan",
+      "provider": "stepfun",
+      "endpoint": "step_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "stepfun-api_endpoint",
+      "label": "StepFun · Pay-as-you-go API",
+      "provider": "stepfun",
+      "endpoint": "api_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "stepfun-step_plan_global",
+      "label": "StepFun · International · Step Plan · subscription plan",
+      "provider": "stepfun",
+      "endpoint": "step_plan_global",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "tencent-token_plan",
+      "label": "Tencent Cloud TokenHub · China · Token Plan subscription",
+      "provider": "tencent",
+      "endpoint": "token_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "tencent-tokenhub_cn",
+      "label": "Tencent Cloud TokenHub · China · TokenHub pay-as-you-go",
+      "provider": "tencent",
+      "endpoint": "tokenhub_cn",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "tencent-tokenhub_intl",
+      "label": "Tencent Cloud TokenHub · International · TokenHub pay-as-you-go",
+      "provider": "tencent",
+      "endpoint": "tokenhub_intl",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "typesafe-default",
+      "label": "TypeSafe · Global · System One",
+      "provider": "typesafe",
+      "endpoint": "default",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "ucloud-coding_plan",
+      "label": "UCloud Compshare · China · Coding Plan subscription",
+      "provider": "ucloud",
+      "endpoint": "coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "ucloud-paygo_cn",
+      "label": "UCloud Compshare · China · Pay-as-you-go API",
+      "provider": "ucloud",
+      "endpoint": "paygo_cn",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "ucloud-paygo_global",
+      "label": "UCloud Compshare · International · Pay-as-you-go API",
+      "provider": "ucloud",
+      "endpoint": "paygo_global",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "volcengine-coding_plan",
+      "label": "Volcengine Ark · China · Coding Plan subscription",
+      "provider": "volcengine",
+      "endpoint": "coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "volcengine-agent_plan",
+      "label": "Volcengine Ark · China · Agent Plan subscription",
+      "provider": "volcengine",
+      "endpoint": "agent_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "volcengine-paygo",
+      "label": "Volcengine Ark · China · Pay-as-you-go API",
+      "provider": "volcengine",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "xai-anthropic_endpoint",
+      "label": "xAI Grok · International · Pay-as-you-go API",
+      "provider": "xai",
+      "endpoint": "anthropic_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "xiaomi-token_plan_cn",
+      "label": "Xiaomi MiMo · China · Token Plan · China cluster",
+      "provider": "xiaomi",
+      "endpoint": "token_plan_cn",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "xiaomi-paygo",
+      "label": "Xiaomi MiMo · Pay-as-you-go API",
+      "provider": "xiaomi",
+      "endpoint": "paygo",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "xiaomi-token_plan_sgp",
+      "label": "Xiaomi MiMo · International · Token Plan · Singapore cluster",
+      "provider": "xiaomi",
+      "endpoint": "token_plan_sgp",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "xiaomi-token_plan_ams",
+      "label": "Xiaomi MiMo · Europe · Token Plan · Europe cluster",
+      "provider": "xiaomi",
+      "endpoint": "token_plan_ams",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "zhipu-cn_endpoint_coding_plan",
+      "label": "Zhipu GLM · China · Coding Plan subscription",
+      "provider": "zhipu",
+      "endpoint": "cn_endpoint_coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "zhipu-cn_endpoint",
+      "label": "Zhipu GLM · China · Pay-as-you-go API",
+      "provider": "zhipu",
+      "endpoint": "cn_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "zhipu-intl_endpoint_coding_plan",
+      "label": "Zhipu GLM · International · Coding Plan subscription",
+      "provider": "zhipu",
+      "endpoint": "intl_endpoint_coding_plan",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "zhipu-intl_endpoint",
+      "label": "Zhipu GLM · International · Pay-as-you-go API",
+      "provider": "zhipu",
+      "endpoint": "intl_endpoint",
+      "api_key": "",
+      "params": {
+      }
+    }
+  ]
+}

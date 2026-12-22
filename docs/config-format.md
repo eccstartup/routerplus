@@ -4,7 +4,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 
 本文档包括：
 
-1. 三类配置文档：供应商预设、供应商目录、连接配置
+1. 四类配置文档：供应商预设、供应商目录、连接配置、连接目录（Connection Catalog）
 2. JSON Schema 与解析 API
 3. 如何利用配置中的元数据快速实现自己的配置页面
 4. 配置文件创建、读取、写入与修改 API（另有专篇 [docs/config-files.md](config-files.md)）
@@ -14,12 +14,13 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 - [`schema/provider-preset.schema.json`](../schema/provider-preset.schema.json)
 - [`schema/provider-catalog.schema.json`](../schema/provider-catalog.schema.json)
 - [`schema/connection-config.schema.json`](../schema/connection-config.schema.json)
+- [`schema/connection-catalog.schema.json`](../schema/connection-catalog.schema.json)
 
-内置目录见 [`catalog/providers.json`](../catalog/providers.json)，三语言实现共用同一批测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json)。创建、写入与修改配置文件（连接配置、供应商预设、供应商目录）的 API 见 [docs/config-files.md](config-files.md)。
+内置目录见 [`catalog/providers.json`](../catalog/providers.json)，三语言实现共用同一批测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 与 [`testdata/connection-catalog-cases.json`](../testdata/connection-catalog-cases.json)。创建、写入与修改配置文件（连接配置、供应商预设、供应商目录、连接目录）的 API 见 [docs/config-files.md](config-files.md)。
 
 ---
 
-## 1. 三种配置文档
+## 1. 四类配置文档
 
 ### 1.1 供应商预设（Provider Preset）
 
@@ -98,7 +99,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 | 字段 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `id` | 是 | – | 供应商唯一标识，建议小写字母、数字、下划线 |
-| `display_name` | 是 | – | 本地化名称（见 1.4） |
+| `display_name` | 是 | – | 本地化名称（见 1.5） |
 | `description` | 否 | `null` | 本地化简介 |
 | `homepage` | 否 | `null` | 官网地址 |
 | `docs_url` | 否 | `null` | 文档地址 |
@@ -256,7 +257,101 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 - URL 参数会先 `trim()`，再按 `pattern` 校验；缺少参数报 `MISSING_PARAM`，不匹配报 `INVALID_PARAM`。
 - 请求头合并优先级（从低到高，大小写不敏感）：`required_headers` → `endpoint.headers` → `extra_headers` → `auth.header_name`。认证头永远最高优先级；消息请求最后附加 `content-type: application/json`。
 
-### 1.4 本地化文本（LocalizedText）
+### 1.4 连接目录（Connection Catalog）
+
+连接目录是应用的「模型 API 基础配置」清单：一个文件里放多条带 `id` 的连接，供应用按 `id` 引用。它是新的推荐配置格式，和上面的单条 `Connection Config` 一样只描述连接，**不保存模型选择，也不保存模型参数**。
+
+典型位置是 `~/.config/routerplus/config.json`：
+
+```json
+{
+  "schema_version": 1,
+  "connections": [
+    {
+      "id": "deepseek-personal",
+      "label": "DeepSeek · 个人",
+      "provider": "deepseek",
+      "endpoint": "anthropic_endpoint",
+      "api_key": "sk-…",
+      "params": {},
+      "extra_headers": {}
+    },
+    {
+      "id": "deepseek-work",
+      "label": "DeepSeek · 工作",
+      "provider": "deepseek",
+      "endpoint": "anthropic_endpoint",
+      "api_key": "sk-…"
+    },
+    {
+      "id": "anthropic",
+      "label": "Anthropic",
+      "provider": "anthropic",
+      "api_key": ""
+    }
+  ]
+}
+```
+
+连接目录文档也可以写成裸数组 `[ ... ]`；解析器接受对象文档、裸数组或它们的 JSON 字符串。写出总是规范对象 `{ schema_version: 1, connections: [...] }`。
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `schema_version` | 否 | 出现时必须为 `1` |
+| `connections` | 是 | 连接数组（必须是数组，不能是对象） |
+| `connections[].id` | 是 | 唯一、稳定，匹配 `^[A-Za-z0-9][A-Za-z0-9_-]*$`；应用 config 用它引用 |
+| `connections[].label` | 否 | 展示名（字符串） |
+| `connections[].provider` | 是 | 内置供应商 id，或完整的 Provider Preset（自定义 URL 走内联预设） |
+| `connections[].endpoint` | 否 | 端点 id，规则同 Connection Config |
+| `connections[].api_key` | 否 | 字符串；可以省略或空字符串（尚未填 Key 的占位）。空 Key 可以解析出连接配置信息，但真正解析连接会报 `MISSING_API_KEY` |
+| `connections[].params` | 否 | `url_params` 的字符串键值对（同 Connection Config） |
+| `connections[].extra_headers` | 否 | 额外请求头（同 Connection Config） |
+
+关键约定：
+
+- **配置项里没有 `model` 字段，也没有 `models` 数组**。输入里即使出现 `model` 也会被忽略；模型由应用在调用时从 endpoint 动态发现。
+- 没有模型能力、上下文窗口、价格、temperature、thinking 等字段；这些属于各应用自己的 config。
+- 未知字段被忽略，写出时丢弃；`params` / `extra_headers` 为空时省略（解析后默认为空映射）。
+- 同一个模型的多把 Key = 同一个 `provider`（+ `endpoint`）写多条不同 `id` / `label` / `api_key` 的 connection；应用按 `id` 选。多个应用也可以引用同一个 `id` 共用一把 Key。
+- routerplus 不新增模型选择 / 思考程度的类型、常量、命名或值域约定；`callModel` / `streamModel` 的 `model`、`reasoningEffort` 等参数保持原样，存到哪个字段由应用自己决定。
+
+#### 内置常用模板
+
+routerplus 内置一份 Connection Catalog 模板（`catalog/connection-template.json` 及各语言包内的同一份数据），由内置 `catalog/providers.json` 生成：28 家 provider、60 个 endpoint，每个 endpoint 一条模板：
+
+```json
+{
+  "id": "deepseek-anthropic_endpoint",
+  "label": "DeepSeek · China · Pay-as-you-go API",
+  "provider": "deepseek",
+  "endpoint": "anthropic_endpoint",
+  "api_key": "",
+  "params": {}
+}
+```
+
+- `id` 固定为 `<provider id>-<endpoint id>`，升级不会改变已有项的 id。
+- 所有模板 `api_key` 都是空字符串、`params` 为空对象，**没有 `model`**。
+- 带必填 `url_params` 的 provider（如 Cloudflare 的 `account_id` / `gateway_id`）模板里 `params` 为空，应用应从 `getProvider(...).urlParams` 读取提示让用户补全。
+- 三语言 API：`listConnectionCatalogTemplate()` / `list_connection_catalog_template()`、`ensureConnectionCatalogFile(path)` / `ensure_connection_catalog_file(path)`、`syncConnectionCatalogFileWithTemplate(path, options?)` / `sync_connection_catalog_file_with_template(path, ids=...)`。
+  - `ensure...`：文件不存在时按模板全量创建（空 Key）；文件已存在时原样读取，不自动追加模板。
+  - `sync...`：只按 `id` 追加文件里没有的模板项；**永不覆盖**已填的 `api_key` 和用户改过的字段，不删用户自己的 connection；默认只在显式调用时运行。可以用 `ids` / `options.ids` 限定要补充的模板项。
+  - 应用首次启动可调用 `ensure...`，已有文件时用 `listConnectionCatalogTemplate()` 做「加载常用 API」勾选，或 `sync...` 只追加缺失项。
+
+#### 内存 API 与模型发现
+
+| 能力 | TypeScript | Python | Rust |
+| --- | --- | --- | --- |
+| 解析连接目录 | `parseConnectionCatalog(input)` | `parse_connection_catalog(input)` | `parse_connection_catalog(&str)` |
+| 规范化连接目录 JSON | `connectionCatalogToJson(entries)` | `connection_catalog_to_json(entries)` | `connection_catalog_to_value(&entries)` |
+| 按 `id` 解析连接（可带模型） | `resolveConnectionFromCatalog(entries, id, model?)` | `resolve_connection_from_catalog(entries, id, model=None)` | `resolve_connection_from_catalog(&entries, id, model)` |
+| 按 `id` 拉取模型列表 | `listModelsFromCatalog(entries, id, fetch?)` | `list_models_from_catalog(entries, id, fetch_impl=None)` | `list_models_from_catalog(&entries, id)`（`http` feature） |
+
+`ConnectionCatalogEntry` 继承/扩展 Connection Config，并带 `id` 与可选 `label`；TypeScript 返回冻结的只读数组，Python 返回冻结 dataclass 的 `tuple`，Rust 返回 `Vec<ConnectionCatalogEntry>`。`listModelsFromCatalog` 内部就是对该条 connection 调现有 `listModelsFromConfig`（使用其 provider / endpoint / params / api_key）；空 Key 仍按现有行为报 `MISSING_API_KEY`。应用拿到模型列表后在界面上让用户选，并把 `(connection id, model)` 以及 temperature、thinking 等模型参数存进自己的 config，然后再调用 `resolveConnectionFromCatalog` 解析连接或把模型传给 `callModel` / `streamModel`。
+
+校验错误统一为 `INVALID_PROVIDER` 并带路径（例如 `connections[2].provider`、`connections[1].id`）；按 `id` 找不到 connection 报 `PROVIDER_NOT_FOUND`。共享夹具见 [`testdata/connection-catalog-cases.json`](../testdata/connection-catalog-cases.json)。
+
+### 1.5 本地化文本（LocalizedText）
 
 `display_name`、`description`、`label`、`placeholder` 等字段既可以是一个字符串，也可以是对象：
 
@@ -274,14 +369,19 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 | 解析单个预设 | `parseProviderConfig(input)` | `parse_provider_config(input)` | `parse_provider_config(&str)` |
 | 解析目录（对象或数组） | `parseProviderCatalog(input)` | `parse_provider_catalog(input)` | `parse_provider_catalog(&str)` |
 | 解析连接配置 | `parseConnectionConfig(input)` | `parse_connection_config(input)` | `parse_connection_config(&str)` |
+| 解析连接目录 | `parseConnectionCatalog(input)` | `parse_connection_catalog(input)` | `parse_connection_catalog(&str)` |
+| 列出内置连接模板 | `listConnectionCatalogTemplate()` | `list_connection_catalog_template()` | `list_connection_catalog_template()` |
 | 规范化供应商预设 JSON | `providerToJson(input)` | `provider_to_json(input)` | `provider_to_value(&provider)` |
 | 规范化供应商目录 JSON | `providerCatalogToJson(providers, options?)` | `provider_catalog_to_json(providers, *, source=None)` | `provider_catalog_to_value(&providers, source)` |
 | 规范化连接配置 JSON | `connectionConfigToJson(input)` | `connection_config_to_json(input)` | `connection_config_to_value(&config)` |
+| 规范化连接目录 JSON | `connectionCatalogToJson(entries)` | `connection_catalog_to_json(entries)` | `connection_catalog_to_value(&entries)` |
 | 创建连接配置（内存） | `createConnectionConfig(input)` | `create_connection_config(provider, api_key, ...)` | `ConnectionConfig` builder（`from_provider_id` / `from_provider`） |
 | 修改连接配置 / 供应商预设（内存） | `updateConnectionConfig(input, patch)` / `updateProviderConfig(input, patch)` | `update_connection_config(config, patch)` / `update_provider_config(input, patch)` | `update_connection_config(&config, &patch)` / `update_provider_config(&provider, &patch)` |
 | 创建 / 读取 / 修改配置文件 | `routerplus/config-file` 子路径（`createConnectionConfigFile` 等） | `create_connection_config_file` 等 | `create_connection_config_file` 等 |
 | 解析连接 | `resolveConnectionFromConfig(input)` | `resolve_connection_from_config(input)` | `resolve_connection_from_config(&config)` |
 | 拉取模型列表 | `listModelsFromConfig(input, fetch?)` | `list_models_from_config(input, fetch_impl=None)` | `list_models_from_config(&config)`（`http` feature） |
+| 从连接目录解析连接 | `resolveConnectionFromCatalog(entries, id, model?)` | `resolve_connection_from_catalog(entries, id, model=None)` | `resolve_connection_from_catalog(&entries, id, model)` |
+| 从连接目录拉取模型列表 | `listModelsFromCatalog(entries, id, fetch?)` | `list_models_from_catalog(entries, id, fetch_impl=None)` | `list_models_from_catalog(&entries, id)`（`http` feature） |
 
 说明：
 
@@ -458,8 +558,8 @@ except ModelConfigError as exc:
 
 | 错误码 | 典型触发场景 |
 | --- | --- |
-| `INVALID_PROVIDER` | 配置文档 JSON 非法、缺字段、类型/枚举错误、`schema_version` 非 1、没有端点、Patch/Patch 字段非法 |
-| `PROVIDER_NOT_FOUND` | `provider` 字符串不是内置供应商 id，或目录文件中找不到要修改/删除的供应商 id |
+| `INVALID_PROVIDER` | 配置文档 JSON 非法、缺字段、类型/枚举错误、`schema_version` 非 1、没有端点、Patch/Patch 字段非法、连接目录 `id` 重复或格式不合法 |
+| `PROVIDER_NOT_FOUND` | `provider` 字符串不是内置供应商 id，目录文件中找不到要修改/删除的供应商 id，或连接目录中找不到指定 connection `id` |
 | `ENDPOINT_NOT_FOUND` | `endpoint` 不存在 |
 | `MISSING_API_KEY` | `api_key` 为空或仅空白 |
 | `MISSING_MODEL` | 端点路径需要 `{model}` 但未提供 |
@@ -477,5 +577,6 @@ except ModelConfigError as exc:
 ## 4. 与内置目录的关系
 
 - 三语言包内置的目录由同一份 [`catalog/providers.json`](../catalog/providers.json) 生成，运行时都通过同一套共享格式解析器加载（TypeScript 的 `catalog.ts` 调用 `parseProviderCatalog`，Python 与 Rust 反序列化同一份 JSON）。
+- 内置 Connection Catalog 模板由同一份目录生成：`catalog/connection-template.json` 及各语言包内嵌的 `connection-template.json` / `connection-template.ts`；模板里的 provider、endpoint、展示名都来自 `catalog/providers.json`，不再维护另一份列表。
 - 重新生成目录后，`parseProviderCatalog` 的解析结果就是库中 `providers()` / `providers` / `get_provider` 使用的数据，不存在第二套字段命名。
-- 测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 同时被三语言测试读取，覆盖默认值、本地化回退、错误码、内联预设和模型列表拉取；[`testdata/config-file-cases.json`](../testdata/config-file-cases.json) 覆盖规范序列化、连接创建/Patch、供应商 JSON Merge Patch，保证跨语言行为一致。
+- 测试夹具 [`testdata/config-cases.json`](../testdata/config-cases.json) 同时被三语言测试读取，覆盖默认值、本地化回退、错误码、内联预设和模型列表拉取；[`testdata/connection-catalog-cases.json`](../testdata/connection-catalog-cases.json) 覆盖连接目录的规范往返、裸数组、校验错误、空 Key、`model` 忽略、内联预设、解析与模型发现、内置模板；[`testdata/config-file-cases.json`](../testdata/config-file-cases.json) 覆盖规范序列化、连接创建/Patch、连接目录 Patch、供应商 JSON Merge Patch，保证跨语言行为一致。

@@ -33,6 +33,10 @@ export {
   parseProviderConfig,
   parseProviderCatalog,
   parseConnectionConfig,
+  parseConnectionCatalog,
+  connectionCatalogToJson,
+  resolveConnectionFromCatalog,
+  listModelsFromCatalog,
   resolveConnectionFromConfig,
   listModelsFromConfig,
   providerToJson,
@@ -45,7 +49,9 @@ export {
   type ConnectionConfigInput,
   type ConnectionConfigPatch,
   type ProviderCatalogJsonOptions,
+  type ConnectionCatalogEntry,
 } from './config.js';
+export { listConnectionCatalogTemplate } from './connection-template.js';
 export {
   parseChatRequest,
   validateChatRequest,

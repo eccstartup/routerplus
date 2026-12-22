@@ -6,11 +6,13 @@
  * main `routerplus` entry point stays browser-safe.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 import {
+  connectionCatalogToJson,
   connectionConfigToJson,
+  parseConnectionCatalog,
   parseConnectionConfig,
   parseProviderCatalog,
   parseProviderConfig,
@@ -18,11 +20,15 @@ import {
   providerToJson,
   updateConnectionConfig,
   updateProviderConfig,
+  type ConnectionCatalogEntry,
   type ConnectionConfig,
   type ConnectionConfigPatch,
 } from './config.js';
+import { listConnectionCatalogTemplate } from './connection-template.js';
 import { ModelConfigError } from './errors.js';
 import type { Provider } from './types.js';
+
+export { listConnectionCatalogTemplate };
 
 /** Options accepted by `write*File` and `update*File` helpers. */
 export interface WriteConfigFileOptions {
@@ -73,7 +79,9 @@ function writeText(filePath: string, text: string, createDirectories: boolean): 
         mkdirSync(dir, { recursive: true });
       }
     }
-    writeFileSync(filePath, text, 'utf8');
+    // Config files may contain a plaintext api_key: create and overwrite with 0600.
+    writeFileSync(filePath, text, { encoding: 'utf8', mode: 0o600 });
+    if (process.platform !== 'win32') chmodSync(filePath, 0o600);
   } catch (error) {
     ioError('write', filePath, error);
   }
@@ -348,4 +356,200 @@ export function removeProviderFromCatalogFile(
   }
   const providers = document.providers.filter((_, itemIndex) => itemIndex !== index);
   return writeCatalogFile(filePath, providers, document.source, options);
+}
+
+/** Read and parse a Connection Catalog file (object document or bare array). */
+export function readConnectionCatalogFile(filePath: string): readonly ConnectionCatalogEntry[] {
+  return parseConnectionCatalog(readText(filePath));
+}
+
+/**
+ * Create a Connection Catalog file (`schema_version: 1`). Fails with
+ * `FILE_EXISTS` when the target exists unless `overwrite: true`.
+ */
+export function createConnectionCatalogFile(
+  filePath: string,
+  entries: unknown,
+  options: CreateConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  const json = connectionCatalogToJson(entries);
+  const normalized = parseConnectionCatalog(json);
+  ensureCreateTarget(filePath, options.overwrite ?? false);
+  writeText(
+    filePath,
+    formatJson(json, prettyOption(options)),
+    createDirectoriesOption(options),
+  );
+  return normalized;
+}
+
+/** Create or replace a Connection Catalog file (`schema_version: 1`). */
+export function writeConnectionCatalogFile(
+  filePath: string,
+  entries: unknown,
+  options: WriteConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  const json = connectionCatalogToJson(entries);
+  const normalized = parseConnectionCatalog(json);
+  writeText(
+    filePath,
+    formatJson(json, prettyOption(options)),
+    createDirectoriesOption(options),
+  );
+  return normalized;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function mergeEntryPatch(target: unknown, patch: Record<string, unknown>): unknown {
+  const result: Record<string, unknown> = isRecord(target) ? { ...target } : {};
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null) delete result[key];
+    else if (isRecord(value)) result[key] = mergeEntryPatch(result[key], value);
+    else result[key] = value;
+  }
+  return result;
+}
+
+function updateCatalogEntry(entry: ConnectionCatalogEntry, patch: unknown): ConnectionCatalogEntry {
+  if (!isRecord(patch)) {
+    throw new ModelConfigError('INVALID_PROVIDER', 'patch: must be an object');
+  }
+  if (
+    Object.prototype.hasOwnProperty.call(patch, 'id') &&
+    patch.id !== undefined &&
+    patch.id !== entry.id
+  ) {
+    throw new ModelConfigError('INVALID_PROVIDER', 'patch.id: connection id cannot be changed');
+  }
+  const document = connectionCatalogToJson([entry]) as {
+    connections: Record<string, unknown>[];
+  };
+  const merged = mergeEntryPatch(document.connections[0], patch);
+  return parseConnectionCatalog([merged])[0];
+}
+
+/**
+ * Insert or replace a connection (matched by `id`) in a Connection Catalog
+ * file. Returns the updated connection list.
+ */
+export function setConnectionInCatalogFile(
+  filePath: string,
+  entry: unknown,
+  options: WriteConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  const current = readConnectionCatalogFile(filePath);
+  const normalized = parseConnectionCatalog([entry])[0];
+  const entries = [...current];
+  const index = entries.findIndex((item) => item.id === normalized.id);
+  if (index === -1) entries.push(normalized);
+  else entries[index] = normalized;
+  return writeConnectionCatalogFile(filePath, entries, options);
+}
+
+/**
+ * Apply a JSON Merge Patch to one connection (matched by `id`) in a Connection
+ * Catalog file. `null` deletes a field; the connection `id` cannot be changed.
+ */
+export function updateConnectionInCatalogFile(
+  filePath: string,
+  connectionId: string,
+  patch: Record<string, unknown>,
+  options: WriteConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  if (typeof connectionId !== 'string') {
+    throw new ModelConfigError('INVALID_PROVIDER', 'connectionId: must be a string');
+  }
+  const current = readConnectionCatalogFile(filePath);
+  const index = current.findIndex((item) => item.id === connectionId);
+  if (index === -1) {
+    throw new ModelConfigError(
+      'PROVIDER_NOT_FOUND',
+      `Connection "${connectionId}" was not found in catalog file ${filePath}`,
+    );
+  }
+  const entries = [...current];
+  entries[index] = updateCatalogEntry(entries[index], patch);
+  return writeConnectionCatalogFile(filePath, entries, options);
+}
+
+/** Remove a connection (matched by `id`) from a Connection Catalog file. */
+export function removeConnectionFromCatalogFile(
+  filePath: string,
+  connectionId: string,
+  options: WriteConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  if (typeof connectionId !== 'string') {
+    throw new ModelConfigError('INVALID_PROVIDER', 'connectionId: must be a string');
+  }
+  const current = readConnectionCatalogFile(filePath);
+  if (!current.some((item) => item.id === connectionId)) {
+    throw new ModelConfigError(
+      'PROVIDER_NOT_FOUND',
+      `Connection "${connectionId}" was not found in catalog file ${filePath}`,
+    );
+  }
+  return writeConnectionCatalogFile(
+    filePath,
+    current.filter((item) => item.id !== connectionId),
+    options,
+  );
+}
+
+/** Options accepted by `syncConnectionCatalogFileWithTemplate`. */
+export interface ConnectionCatalogTemplateSyncOptions extends WriteConfigFileOptions {
+  /** Restrict the append operation to these template ids (default: all). */
+  readonly ids?: readonly string[];
+}
+
+/**
+ * Ensure a Connection Catalog file exists. When missing, create it from the
+ * built-in provider/endpoint template with empty API keys. When present, read
+ * and return it unchanged (templates are never appended automatically).
+ */
+export function ensureConnectionCatalogFile(
+  filePath: string,
+  options: WriteConfigFileOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  if (existsSync(filePath)) return readConnectionCatalogFile(filePath);
+  return writeConnectionCatalogFile(filePath, listConnectionCatalogTemplate(), options);
+}
+
+/**
+ * Append built-in template connections whose `id` is not yet present in the
+ * file. Existing entries are never overwritten (their filled `api_key` and
+ * user edits stay intact), user-own connections are kept, and nothing is
+ * removed. Existing entries are not re-written when there is nothing to add.
+ */
+export function syncConnectionCatalogFileWithTemplate(
+  filePath: string,
+  options: ConnectionCatalogTemplateSyncOptions = {},
+): readonly ConnectionCatalogEntry[] {
+  const template = listConnectionCatalogTemplate();
+  let selected = template;
+  if (options.ids !== undefined) {
+    if (!Array.isArray(options.ids) || options.ids.some((id) => typeof id !== 'string')) {
+      throw new ModelConfigError('INVALID_PROVIDER', 'options.ids: must be an array of strings');
+    }
+    const known = new Set(template.map((item) => item.id));
+    for (const id of options.ids) {
+      if (!known.has(id)) {
+        throw new ModelConfigError(
+          'INVALID_PROVIDER',
+          `options.ids: unknown connection template id "${id}"`,
+        );
+      }
+    }
+    const wanted = new Set(options.ids);
+    selected = template.filter((item) => wanted.has(item.id));
+  }
+  const existed = existsSync(filePath);
+  const existing = existed ? readConnectionCatalogFile(filePath) : [];
+  const present = new Set(existing.map((item) => item.id));
+  const additions = selected.filter((item) => !present.has(item.id));
+  if (additions.length === 0 && existed) return existing;
+  return writeConnectionCatalogFile(filePath, [...existing, ...additions], options);
 }

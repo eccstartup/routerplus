@@ -32,6 +32,7 @@ pub mod catalog;
 pub mod config;
 pub mod config_file;
 pub mod connection;
+pub mod connection_template;
 pub mod discovery;
 pub mod error;
 pub mod model;
@@ -70,25 +71,37 @@ pub use catalog::{
     require_provider, ModelMatch,
 };
 pub use config::{
-    connection_config_to_value, parse_connection_config, parse_connection_config_patch,
-    parse_provider_catalog, parse_provider_config, provider_catalog_to_value, provider_to_value,
-    resolve_connection_from_config, update_connection_config, update_provider_config,
-    ConnectionConfig, ConnectionConfigPatch, ConnectionProvider,
+    connection_catalog_to_value, connection_config_to_value, parse_connection_catalog,
+    parse_connection_config, parse_connection_config_patch, parse_provider_catalog,
+    parse_provider_config, provider_catalog_to_value, provider_to_value,
+    resolve_connection_from_catalog, resolve_connection_from_config, update_connection_config,
+    update_provider_config, ConnectionCatalogEntry, ConnectionConfig, ConnectionConfigPatch,
+    ConnectionProvider,
 };
 pub use config_file::{
+    create_connection_catalog_file, create_connection_catalog_file_with,
     create_connection_config_file, create_connection_config_file_with,
     create_provider_catalog_file, create_provider_catalog_file_with,
-    create_provider_config_file, create_provider_config_file_with, read_connection_config_file,
-    read_provider_catalog_file, read_provider_config_file, remove_provider_from_catalog_file,
-    remove_provider_from_catalog_file_with, set_provider_in_catalog_file,
-    set_provider_in_catalog_file_with, update_connection_config_file,
-    update_connection_config_file_with, update_provider_config_file,
+    create_provider_config_file, create_provider_config_file_with,
+    ensure_connection_catalog_file, ensure_connection_catalog_file_with,
+    read_connection_catalog_file, read_connection_config_file, read_provider_catalog_file,
+    read_provider_config_file, remove_connection_from_catalog_file,
+    remove_connection_from_catalog_file_with, remove_provider_from_catalog_file,
+    remove_provider_from_catalog_file_with, set_connection_in_catalog_file,
+    set_connection_in_catalog_file_with, set_provider_in_catalog_file,
+    set_provider_in_catalog_file_with, sync_connection_catalog_file_with_template,
+    sync_connection_catalog_file_with_template_with, update_connection_config_file,
+    update_connection_config_file_with, update_connection_in_catalog_file,
+    update_connection_in_catalog_file_with, update_provider_config_file,
     update_provider_config_file_with, update_provider_in_catalog_file,
-    update_provider_in_catalog_file_with, write_connection_config_file,
+    update_provider_in_catalog_file_with, write_connection_catalog_file,
+    write_connection_catalog_file_with, write_connection_config_file,
     write_connection_config_file_with, write_provider_catalog_file,
     write_provider_catalog_file_with, write_provider_config_file,
-    write_provider_config_file_with, CreateOptions, WriteOptions,
+    write_provider_config_file_with, ConnectionCatalogTemplateSyncOptions, CreateOptions,
+    WriteOptions,
 };
+pub use connection_template::list_connection_catalog_template;
 pub use connection::{
     api_style_for, auth_header_value, connect, default_models_path, params_used,
     resolve_connection, resolve_models_envelope, Connection, ModelDiscoveryTarget, ResolveOptions,
@@ -107,7 +120,10 @@ pub use template::{
 pub use validate::{validate_json_path, validate_provider};
 
 #[cfg(feature = "http")]
-pub use config::{list_models_from_config, list_models_from_config_with};
+pub use config::{
+    list_models_from_catalog, list_models_from_catalog_with, list_models_from_config,
+    list_models_from_config_with,
+};
 #[cfg(feature = "http")]
 pub use discovery::{
     fetch_models, list_models, list_models_from_connection, list_models_from_connection_with,

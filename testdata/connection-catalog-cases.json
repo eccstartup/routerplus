@@ -1,0 +1,1574 @@
+{
+  "catalog": {
+    "schema_version": 1,
+    "connections": [
+      {
+        "id": "deepseek-personal",
+        "label": "DeepSeek · 个人",
+        "provider": "deepseek",
+        "endpoint": "anthropic_endpoint",
+        "api_key": "sk-personal",
+        "params": {},
+        "extra_headers": {
+          "X-Trace": "personal"
+        },
+        "unknown_field": "ignored",
+        "model": "should-be-ignored"
+      },
+      {
+        "id": "deepseek-work",
+        "label": "DeepSeek · 工作",
+        "provider": "deepseek",
+        "endpoint": "anthropic_endpoint",
+        "api_key": "sk-work"
+      },
+      {
+        "id": "acme-inline",
+        "label": "Acme inline",
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "en": "Acme AI",
+            "zh": "Acme 智能"
+          },
+          "description": "Custom provider for tests",
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "en": "Test provider"
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "en": "Tenant",
+                "zh": "租户"
+              },
+              "placeholder": "tenant-id",
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": "Default endpoint",
+              "description": "Custom messages endpoint",
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "endpoint": "default",
+        "api_key": "sk-acme",
+        "params": {
+          "tenant": "tenant1"
+        },
+        "extra_headers": {
+          "X-Trace": "{api_key}/trace"
+        }
+      },
+      {
+        "id": "anthropic-placeholder",
+        "label": "Anthropic (empty key)",
+        "provider": "anthropic",
+        "api_key": ""
+      }
+    ]
+  },
+  "canonical": {
+    "schema_version": 1,
+    "connections": [
+      {
+        "id": "deepseek-personal",
+        "label": "DeepSeek · 个人",
+        "provider": "deepseek",
+        "api_key": "sk-personal",
+        "endpoint": "anthropic_endpoint",
+        "extra_headers": {
+          "X-Trace": "personal"
+        }
+      },
+      {
+        "id": "deepseek-work",
+        "label": "DeepSeek · 工作",
+        "provider": "deepseek",
+        "api_key": "sk-work",
+        "endpoint": "anthropic_endpoint"
+      },
+      {
+        "id": "acme-inline",
+        "label": "Acme inline",
+        "provider": {
+          "id": "acme",
+          "display_name": {
+            "zh": "Acme 智能",
+            "zh-Hant": "Acme AI",
+            "en": "Acme AI",
+            "ja": ""
+          },
+          "description": {
+            "zh": "Custom provider for tests",
+            "zh-Hant": "Custom provider for tests",
+            "en": "Custom provider for tests",
+            "ja": "Custom provider for tests"
+          },
+          "homepage": "https://acme.example",
+          "docs_url": "https://acme.example/docs",
+          "api_key_url": "https://acme.example/keys",
+          "compatibility": "verified",
+          "compatibility_notes": {
+            "zh": "Test provider",
+            "zh-Hant": "Test provider",
+            "en": "Test provider",
+            "ja": ""
+          },
+          "category": "first_party",
+          "url_params": [
+            {
+              "id": "tenant",
+              "label": {
+                "zh": "租户",
+                "zh-Hant": "Tenant",
+                "en": "Tenant",
+                "ja": ""
+              },
+              "placeholder": {
+                "zh": "tenant-id",
+                "zh-Hant": "tenant-id",
+                "en": "tenant-id",
+                "ja": "tenant-id"
+              },
+              "pattern": "^[a-z0-9]+$"
+            }
+          ],
+          "endpoints": [
+            {
+              "id": "default",
+              "label": {
+                "zh": "Default endpoint",
+                "zh-Hant": "Default endpoint",
+                "en": "Default endpoint",
+                "ja": "Default endpoint"
+              },
+              "description": {
+                "zh": "Custom messages endpoint",
+                "zh-Hant": "Custom messages endpoint",
+                "en": "Custom messages endpoint",
+                "ja": "Custom messages endpoint"
+              },
+              "base_url": "https://{tenant}.acme.example",
+              "messages_path": "/v1/{model}/messages",
+              "region": null,
+              "billing": null,
+              "protocol": "messages",
+              "example_models": [],
+              "headers": {
+                "X-Acme-Version": "2026-01-01"
+              },
+              "systemone_wire": "standard"
+            }
+          ],
+          "default_endpoint": "default",
+          "auth": {
+            "type": "api_key",
+            "header_name": "X-Acme-Key",
+            "header_format": "raw"
+          },
+          "required_headers": {
+            "X-Required": "yes"
+          },
+          "forward_headers": [
+            "X-Forward"
+          ],
+          "model_discovery": {
+            "enabled": true,
+            "path": "/v1/models",
+            "url": null,
+            "cache_ttl_hours": 12,
+            "example_models": [
+              "acme-large",
+              "acme-small"
+            ],
+            "envelope": "openai"
+          },
+          "balance_discovery": {
+            "enabled": true,
+            "url": "https://acme.example/balance",
+            "method": "GET",
+            "parser": "json",
+            "cache_ttl_minutes": 5,
+            "json": {
+              "remaining": "$.remaining",
+              "used": "$.used",
+              "available": null,
+              "divisor": 100.0,
+              "unit": "USD",
+              "low_below": 5.0
+            }
+          },
+          "expose_reasoning": true,
+          "default_reasoning_effort": "medium",
+          "inject_missing_thinking_placeholder": false,
+          "server_tools": [
+            "web_search"
+          ]
+        },
+        "api_key": "sk-acme",
+        "endpoint": "default",
+        "params": {
+          "tenant": "tenant1"
+        },
+        "extra_headers": {
+          "X-Trace": "{api_key}/trace"
+        }
+      },
+      {
+        "id": "anthropic-placeholder",
+        "label": "Anthropic (empty key)",
+        "provider": "anthropic",
+        "api_key": ""
+      }
+    ]
+  },
+  "serialization": [
+    {
+      "name": "canonical document roundtrip ignores unknown fields and model",
+      "input": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "endpoint": "anthropic_endpoint",
+            "api_key": "sk-personal",
+            "params": {},
+            "extra_headers": {
+              "X-Trace": "personal"
+            },
+            "unknown_field": "ignored",
+            "model": "should-be-ignored"
+          },
+          {
+            "id": "deepseek-work",
+            "label": "DeepSeek · 工作",
+            "provider": "deepseek",
+            "endpoint": "anthropic_endpoint",
+            "api_key": "sk-work"
+          },
+          {
+            "id": "acme-inline",
+            "label": "Acme inline",
+            "provider": {
+              "id": "acme",
+              "display_name": {
+                "en": "Acme AI",
+                "zh": "Acme 智能"
+              },
+              "description": "Custom provider for tests",
+              "homepage": "https://acme.example",
+              "docs_url": "https://acme.example/docs",
+              "api_key_url": "https://acme.example/keys",
+              "compatibility": "verified",
+              "compatibility_notes": {
+                "en": "Test provider"
+              },
+              "category": "first_party",
+              "url_params": [
+                {
+                  "id": "tenant",
+                  "label": {
+                    "en": "Tenant",
+                    "zh": "租户"
+                  },
+                  "placeholder": "tenant-id",
+                  "pattern": "^[a-z0-9]+$"
+                }
+              ],
+              "endpoints": [
+                {
+                  "id": "default",
+                  "label": "Default endpoint",
+                  "description": "Custom messages endpoint",
+                  "base_url": "https://{tenant}.acme.example",
+                  "messages_path": "/v1/{model}/messages",
+                  "protocol": "messages",
+                  "example_models": [],
+                  "headers": {
+                    "X-Acme-Version": "2026-01-01"
+                  },
+                  "systemone_wire": "standard"
+                }
+              ],
+              "default_endpoint": "default",
+              "auth": {
+                "type": "api_key",
+                "header_name": "X-Acme-Key",
+                "header_format": "raw"
+              },
+              "required_headers": {
+                "X-Required": "yes"
+              },
+              "forward_headers": [
+                "X-Forward"
+              ],
+              "model_discovery": {
+                "enabled": true,
+                "path": "/v1/models",
+                "cache_ttl_hours": 12,
+                "example_models": [
+                  "acme-large",
+                  "acme-small"
+                ],
+                "envelope": "openai"
+              },
+              "balance_discovery": {
+                "enabled": true,
+                "url": "https://acme.example/balance",
+                "method": "GET",
+                "parser": "json",
+                "cache_ttl_minutes": 5,
+                "json": {
+                  "remaining": "$.remaining",
+                  "used": "$.used",
+                  "available": null,
+                  "divisor": 100.0,
+                  "unit": "USD",
+                  "low_below": 5.0
+                }
+              },
+              "expose_reasoning": true,
+              "default_reasoning_effort": "medium",
+              "inject_missing_thinking_placeholder": false,
+              "server_tools": [
+                "web_search"
+              ]
+            },
+            "endpoint": "default",
+            "api_key": "sk-acme",
+            "params": {
+              "tenant": "tenant1"
+            },
+            "extra_headers": {
+              "X-Trace": "{api_key}/trace"
+            }
+          },
+          {
+            "id": "anthropic-placeholder",
+            "label": "Anthropic (empty key)",
+            "provider": "anthropic",
+            "api_key": ""
+          }
+        ]
+      },
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "api_key": "sk-personal",
+            "endpoint": "anthropic_endpoint",
+            "extra_headers": {
+              "X-Trace": "personal"
+            }
+          },
+          {
+            "id": "deepseek-work",
+            "label": "DeepSeek · 工作",
+            "provider": "deepseek",
+            "api_key": "sk-work",
+            "endpoint": "anthropic_endpoint"
+          },
+          {
+            "id": "acme-inline",
+            "label": "Acme inline",
+            "provider": {
+              "id": "acme",
+              "display_name": {
+                "zh": "Acme 智能",
+                "zh-Hant": "Acme AI",
+                "en": "Acme AI",
+                "ja": ""
+              },
+              "description": {
+                "zh": "Custom provider for tests",
+                "zh-Hant": "Custom provider for tests",
+                "en": "Custom provider for tests",
+                "ja": "Custom provider for tests"
+              },
+              "homepage": "https://acme.example",
+              "docs_url": "https://acme.example/docs",
+              "api_key_url": "https://acme.example/keys",
+              "compatibility": "verified",
+              "compatibility_notes": {
+                "zh": "Test provider",
+                "zh-Hant": "Test provider",
+                "en": "Test provider",
+                "ja": ""
+              },
+              "category": "first_party",
+              "url_params": [
+                {
+                  "id": "tenant",
+                  "label": {
+                    "zh": "租户",
+                    "zh-Hant": "Tenant",
+                    "en": "Tenant",
+                    "ja": ""
+                  },
+                  "placeholder": {
+                    "zh": "tenant-id",
+                    "zh-Hant": "tenant-id",
+                    "en": "tenant-id",
+                    "ja": "tenant-id"
+                  },
+                  "pattern": "^[a-z0-9]+$"
+                }
+              ],
+              "endpoints": [
+                {
+                  "id": "default",
+                  "label": {
+                    "zh": "Default endpoint",
+                    "zh-Hant": "Default endpoint",
+                    "en": "Default endpoint",
+                    "ja": "Default endpoint"
+                  },
+                  "description": {
+                    "zh": "Custom messages endpoint",
+                    "zh-Hant": "Custom messages endpoint",
+                    "en": "Custom messages endpoint",
+                    "ja": "Custom messages endpoint"
+                  },
+                  "base_url": "https://{tenant}.acme.example",
+                  "messages_path": "/v1/{model}/messages",
+                  "region": null,
+                  "billing": null,
+                  "protocol": "messages",
+                  "example_models": [],
+                  "headers": {
+                    "X-Acme-Version": "2026-01-01"
+                  },
+                  "systemone_wire": "standard"
+                }
+              ],
+              "default_endpoint": "default",
+              "auth": {
+                "type": "api_key",
+                "header_name": "X-Acme-Key",
+                "header_format": "raw"
+              },
+              "required_headers": {
+                "X-Required": "yes"
+              },
+              "forward_headers": [
+                "X-Forward"
+              ],
+              "model_discovery": {
+                "enabled": true,
+                "path": "/v1/models",
+                "url": null,
+                "cache_ttl_hours": 12,
+                "example_models": [
+                  "acme-large",
+                  "acme-small"
+                ],
+                "envelope": "openai"
+              },
+              "balance_discovery": {
+                "enabled": true,
+                "url": "https://acme.example/balance",
+                "method": "GET",
+                "parser": "json",
+                "cache_ttl_minutes": 5,
+                "json": {
+                  "remaining": "$.remaining",
+                  "used": "$.used",
+                  "available": null,
+                  "divisor": 100.0,
+                  "unit": "USD",
+                  "low_below": 5.0
+                }
+              },
+              "expose_reasoning": true,
+              "default_reasoning_effort": "medium",
+              "inject_missing_thinking_placeholder": false,
+              "server_tools": [
+                "web_search"
+              ]
+            },
+            "api_key": "sk-acme",
+            "endpoint": "default",
+            "params": {
+              "tenant": "tenant1"
+            },
+            "extra_headers": {
+              "X-Trace": "{api_key}/trace"
+            }
+          },
+          {
+            "id": "anthropic-placeholder",
+            "label": "Anthropic (empty key)",
+            "provider": "anthropic",
+            "api_key": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "bare array of connections",
+      "input": [
+        {
+          "id": "deepseek-personal",
+          "label": "DeepSeek · 个人",
+          "provider": "deepseek",
+          "endpoint": "anthropic_endpoint",
+          "api_key": "sk-personal",
+          "params": {},
+          "extra_headers": {
+            "X-Trace": "personal"
+          },
+          "unknown_field": "ignored",
+          "model": "should-be-ignored"
+        },
+        {
+          "id": "deepseek-work",
+          "label": "DeepSeek · 工作",
+          "provider": "deepseek",
+          "endpoint": "anthropic_endpoint",
+          "api_key": "sk-work"
+        },
+        {
+          "id": "acme-inline",
+          "label": "Acme inline",
+          "provider": {
+            "id": "acme",
+            "display_name": {
+              "en": "Acme AI",
+              "zh": "Acme 智能"
+            },
+            "description": "Custom provider for tests",
+            "homepage": "https://acme.example",
+            "docs_url": "https://acme.example/docs",
+            "api_key_url": "https://acme.example/keys",
+            "compatibility": "verified",
+            "compatibility_notes": {
+              "en": "Test provider"
+            },
+            "category": "first_party",
+            "url_params": [
+              {
+                "id": "tenant",
+                "label": {
+                  "en": "Tenant",
+                  "zh": "租户"
+                },
+                "placeholder": "tenant-id",
+                "pattern": "^[a-z0-9]+$"
+              }
+            ],
+            "endpoints": [
+              {
+                "id": "default",
+                "label": "Default endpoint",
+                "description": "Custom messages endpoint",
+                "base_url": "https://{tenant}.acme.example",
+                "messages_path": "/v1/{model}/messages",
+                "protocol": "messages",
+                "example_models": [],
+                "headers": {
+                  "X-Acme-Version": "2026-01-01"
+                },
+                "systemone_wire": "standard"
+              }
+            ],
+            "default_endpoint": "default",
+            "auth": {
+              "type": "api_key",
+              "header_name": "X-Acme-Key",
+              "header_format": "raw"
+            },
+            "required_headers": {
+              "X-Required": "yes"
+            },
+            "forward_headers": [
+              "X-Forward"
+            ],
+            "model_discovery": {
+              "enabled": true,
+              "path": "/v1/models",
+              "cache_ttl_hours": 12,
+              "example_models": [
+                "acme-large",
+                "acme-small"
+              ],
+              "envelope": "openai"
+            },
+            "balance_discovery": {
+              "enabled": true,
+              "url": "https://acme.example/balance",
+              "method": "GET",
+              "parser": "json",
+              "cache_ttl_minutes": 5,
+              "json": {
+                "remaining": "$.remaining",
+                "used": "$.used",
+                "available": null,
+                "divisor": 100.0,
+                "unit": "USD",
+                "low_below": 5.0
+              }
+            },
+            "expose_reasoning": true,
+            "default_reasoning_effort": "medium",
+            "inject_missing_thinking_placeholder": false,
+            "server_tools": [
+              "web_search"
+            ]
+          },
+          "endpoint": "default",
+          "api_key": "sk-acme",
+          "params": {
+            "tenant": "tenant1"
+          },
+          "extra_headers": {
+            "X-Trace": "{api_key}/trace"
+          }
+        },
+        {
+          "id": "anthropic-placeholder",
+          "label": "Anthropic (empty key)",
+          "provider": "anthropic",
+          "api_key": ""
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "api_key": "sk-personal",
+            "endpoint": "anthropic_endpoint",
+            "extra_headers": {
+              "X-Trace": "personal"
+            }
+          },
+          {
+            "id": "deepseek-work",
+            "label": "DeepSeek · 工作",
+            "provider": "deepseek",
+            "api_key": "sk-work",
+            "endpoint": "anthropic_endpoint"
+          },
+          {
+            "id": "acme-inline",
+            "label": "Acme inline",
+            "provider": {
+              "id": "acme",
+              "display_name": {
+                "zh": "Acme 智能",
+                "zh-Hant": "Acme AI",
+                "en": "Acme AI",
+                "ja": ""
+              },
+              "description": {
+                "zh": "Custom provider for tests",
+                "zh-Hant": "Custom provider for tests",
+                "en": "Custom provider for tests",
+                "ja": "Custom provider for tests"
+              },
+              "homepage": "https://acme.example",
+              "docs_url": "https://acme.example/docs",
+              "api_key_url": "https://acme.example/keys",
+              "compatibility": "verified",
+              "compatibility_notes": {
+                "zh": "Test provider",
+                "zh-Hant": "Test provider",
+                "en": "Test provider",
+                "ja": ""
+              },
+              "category": "first_party",
+              "url_params": [
+                {
+                  "id": "tenant",
+                  "label": {
+                    "zh": "租户",
+                    "zh-Hant": "Tenant",
+                    "en": "Tenant",
+                    "ja": ""
+                  },
+                  "placeholder": {
+                    "zh": "tenant-id",
+                    "zh-Hant": "tenant-id",
+                    "en": "tenant-id",
+                    "ja": "tenant-id"
+                  },
+                  "pattern": "^[a-z0-9]+$"
+                }
+              ],
+              "endpoints": [
+                {
+                  "id": "default",
+                  "label": {
+                    "zh": "Default endpoint",
+                    "zh-Hant": "Default endpoint",
+                    "en": "Default endpoint",
+                    "ja": "Default endpoint"
+                  },
+                  "description": {
+                    "zh": "Custom messages endpoint",
+                    "zh-Hant": "Custom messages endpoint",
+                    "en": "Custom messages endpoint",
+                    "ja": "Custom messages endpoint"
+                  },
+                  "base_url": "https://{tenant}.acme.example",
+                  "messages_path": "/v1/{model}/messages",
+                  "region": null,
+                  "billing": null,
+                  "protocol": "messages",
+                  "example_models": [],
+                  "headers": {
+                    "X-Acme-Version": "2026-01-01"
+                  },
+                  "systemone_wire": "standard"
+                }
+              ],
+              "default_endpoint": "default",
+              "auth": {
+                "type": "api_key",
+                "header_name": "X-Acme-Key",
+                "header_format": "raw"
+              },
+              "required_headers": {
+                "X-Required": "yes"
+              },
+              "forward_headers": [
+                "X-Forward"
+              ],
+              "model_discovery": {
+                "enabled": true,
+                "path": "/v1/models",
+                "url": null,
+                "cache_ttl_hours": 12,
+                "example_models": [
+                  "acme-large",
+                  "acme-small"
+                ],
+                "envelope": "openai"
+              },
+              "balance_discovery": {
+                "enabled": true,
+                "url": "https://acme.example/balance",
+                "method": "GET",
+                "parser": "json",
+                "cache_ttl_minutes": 5,
+                "json": {
+                  "remaining": "$.remaining",
+                  "used": "$.used",
+                  "available": null,
+                  "divisor": 100.0,
+                  "unit": "USD",
+                  "low_below": 5.0
+                }
+              },
+              "expose_reasoning": true,
+              "default_reasoning_effort": "medium",
+              "inject_missing_thinking_placeholder": false,
+              "server_tools": [
+                "web_search"
+              ]
+            },
+            "api_key": "sk-acme",
+            "endpoint": "default",
+            "params": {
+              "tenant": "tenant1"
+            },
+            "extra_headers": {
+              "X-Trace": "{api_key}/trace"
+            }
+          },
+          {
+            "id": "anthropic-placeholder",
+            "label": "Anthropic (empty key)",
+            "provider": "anthropic",
+            "api_key": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty api_key is canonicalized to a string and no model is stored",
+      "input": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "missing-key",
+            "provider": "deepseek",
+            "model": "ignored"
+          }
+        ]
+      },
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "missing-key",
+            "provider": "deepseek",
+            "api_key": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "params and extra_headers are preserved",
+      "input": [
+        {
+          "id": "with-maps",
+          "label": "With maps",
+          "provider": "deepseek",
+          "endpoint": "anthropic_endpoint",
+          "api_key": "sk-maps",
+          "params": {
+            "region": "cn"
+          },
+          "extra_headers": {
+            "X-Trace": "v1"
+          }
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "with-maps",
+            "label": "With maps",
+            "provider": "deepseek",
+            "api_key": "sk-maps",
+            "endpoint": "anthropic_endpoint",
+            "params": {
+              "region": "cn"
+            },
+            "extra_headers": {
+              "X-Trace": "v1"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "name": "duplicate id",
+      "input": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "same",
+            "provider": "deepseek"
+          },
+          {
+            "id": "same",
+            "provider": "anthropic"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "missing id",
+      "input": {
+        "connections": [
+          {
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "empty id",
+      "input": {
+        "connections": [
+          {
+            "id": "",
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "id starting with hyphen",
+      "input": {
+        "connections": [
+          {
+            "id": "-bad",
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "id containing a space",
+      "input": {
+        "connections": [
+          {
+            "id": "has space",
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "id containing a dot",
+      "input": {
+        "connections": [
+          {
+            "id": "has.dot",
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "schema_version 2",
+      "input": {
+        "schema_version": 2,
+        "connections": []
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "schema_version true",
+      "input": {
+        "schema_version": true,
+        "connections": []
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "connections not an array",
+      "input": {
+        "connections": {}
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "entry not an object",
+      "input": {
+        "connections": [
+          42
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "label not a string",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-label",
+            "label": 7,
+            "provider": "deepseek"
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "api_key not a string",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-key",
+            "provider": "deepseek",
+            "api_key": 7
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "params values must be strings",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-params",
+            "provider": "deepseek",
+            "params": {
+              "region": 7
+            }
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "extra_headers values must be strings",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-headers",
+            "provider": "deepseek",
+            "extra_headers": {
+              "X-N": 7
+            }
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "provider must be a string or preset",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-provider",
+            "provider": 42
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "inline provider must validate",
+      "input": {
+        "connections": [
+          {
+            "id": "bad-inline",
+            "provider": {
+              "id": "broken"
+            }
+          }
+        ]
+      },
+      "code": "INVALID_PROVIDER"
+    }
+  ],
+  "invalidJson": [
+    "{not json"
+  ],
+  "resolve": [
+    {
+      "name": "deepseek-personal with an explicit model",
+      "id": "deepseek-personal",
+      "model": "deepseek-v4-pro",
+      "expect": {
+        "providerId": "deepseek",
+        "endpointId": "anthropic_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "X-Trace": "personal",
+          "Authorization": "Bearer sk-personal",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "deepseek-v4-pro",
+          "deepseek-v4-flash"
+        ],
+        "modelDiscovery": {
+          "url": "https://api.deepseek.com/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "X-Trace": "personal",
+            "Authorization": "Bearer sk-personal"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": [
+            "deepseek-v4-pro",
+            "deepseek-v4-flash"
+          ]
+        }
+      }
+    },
+    {
+      "name": "deepseek-work resolves a second key for the same provider",
+      "id": "deepseek-work",
+      "model": "deepseek-chat",
+      "expect": {
+        "providerId": "deepseek",
+        "endpointId": "anthropic_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "Authorization": "Bearer sk-work",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "deepseek-v4-pro",
+          "deepseek-v4-flash"
+        ],
+        "modelDiscovery": {
+          "url": "https://api.deepseek.com/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "Authorization": "Bearer sk-work"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": [
+            "deepseek-v4-pro",
+            "deepseek-v4-flash"
+          ]
+        }
+      }
+    },
+    {
+      "name": "deepseek without model when the endpoint path does not need one",
+      "id": "deepseek-personal",
+      "expect": {
+        "providerId": "deepseek",
+        "endpointId": "anthropic_endpoint",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://api.deepseek.com/anthropic/v1/messages",
+        "headers": {
+          "anthropic-version": "2023-06-01",
+          "X-Trace": "personal",
+          "Authorization": "Bearer sk-personal",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "deepseek-v4-pro",
+          "deepseek-v4-flash"
+        ],
+        "modelDiscovery": {
+          "url": "https://api.deepseek.com/models",
+          "headers": {
+            "anthropic-version": "2023-06-01",
+            "X-Trace": "personal",
+            "Authorization": "Bearer sk-personal"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 24,
+          "exampleModels": [
+            "deepseek-v4-pro",
+            "deepseek-v4-flash"
+          ]
+        }
+      }
+    },
+    {
+      "name": "inline provider preset with custom base_url",
+      "id": "acme-inline",
+      "model": "acme-large",
+      "expect": {
+        "providerId": "acme",
+        "endpointId": "default",
+        "authType": "api_key",
+        "apiStyle": "anthropic_messages",
+        "protocol": "messages",
+        "systemoneWire": "standard",
+        "url": "https://tenant1.acme.example/v1/acme-large/messages",
+        "headers": {
+          "X-Required": "yes",
+          "X-Acme-Version": "2026-01-01",
+          "X-Trace": "sk-acme/trace",
+          "X-Acme-Key": "sk-acme",
+          "content-type": "application/json"
+        },
+        "exampleModels": [
+          "acme-large",
+          "acme-small"
+        ],
+        "modelDiscovery": {
+          "url": "https://tenant1.acme.example/v1/models",
+          "headers": {
+            "X-Required": "yes",
+            "X-Acme-Version": "2026-01-01",
+            "X-Trace": "sk-acme/trace",
+            "X-Acme-Key": "sk-acme"
+          },
+          "envelope": "openai",
+          "cacheTtlHours": 12,
+          "exampleModels": [
+            "acme-large",
+            "acme-small"
+          ]
+        }
+      }
+    }
+  ],
+  "resolveErrors": [
+    {
+      "name": "missing connection id",
+      "id": "missing-connection",
+      "model": "deepseek-chat",
+      "code": "PROVIDER_NOT_FOUND"
+    },
+    {
+      "name": "empty api key placeholder still requires a key",
+      "id": "anthropic-placeholder",
+      "model": "claude-sonnet-4-5",
+      "code": "MISSING_API_KEY"
+    },
+    {
+      "name": "inline provider needs params",
+      "catalog": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "acme-no-params",
+            "provider": {
+              "id": "acme",
+              "display_name": {
+                "en": "Acme AI",
+                "zh": "Acme 智能"
+              },
+              "description": "Custom provider for tests",
+              "homepage": "https://acme.example",
+              "docs_url": "https://acme.example/docs",
+              "api_key_url": "https://acme.example/keys",
+              "compatibility": "verified",
+              "compatibility_notes": {
+                "en": "Test provider"
+              },
+              "category": "first_party",
+              "url_params": [
+                {
+                  "id": "tenant",
+                  "label": {
+                    "en": "Tenant",
+                    "zh": "租户"
+                  },
+                  "placeholder": "tenant-id",
+                  "pattern": "^[a-z0-9]+$"
+                }
+              ],
+              "endpoints": [
+                {
+                  "id": "default",
+                  "label": "Default endpoint",
+                  "description": "Custom messages endpoint",
+                  "base_url": "https://{tenant}.acme.example",
+                  "messages_path": "/v1/{model}/messages",
+                  "protocol": "messages",
+                  "example_models": [],
+                  "headers": {
+                    "X-Acme-Version": "2026-01-01"
+                  },
+                  "systemone_wire": "standard"
+                }
+              ],
+              "default_endpoint": "default",
+              "auth": {
+                "type": "api_key",
+                "header_name": "X-Acme-Key",
+                "header_format": "raw"
+              },
+              "required_headers": {
+                "X-Required": "yes"
+              },
+              "forward_headers": [
+                "X-Forward"
+              ],
+              "model_discovery": {
+                "enabled": true,
+                "path": "/v1/models",
+                "cache_ttl_hours": 12,
+                "example_models": [
+                  "acme-large",
+                  "acme-small"
+                ],
+                "envelope": "openai"
+              },
+              "balance_discovery": {
+                "enabled": true,
+                "url": "https://acme.example/balance",
+                "method": "GET",
+                "parser": "json",
+                "cache_ttl_minutes": 5,
+                "json": {
+                  "remaining": "$.remaining",
+                  "used": "$.used",
+                  "available": null,
+                  "divisor": 100.0,
+                  "unit": "USD",
+                  "low_below": 5.0
+                }
+              },
+              "expose_reasoning": true,
+              "default_reasoning_effort": "medium",
+              "inject_missing_thinking_placeholder": false,
+              "server_tools": [
+                "web_search"
+              ]
+            },
+            "endpoint": "default",
+            "api_key": "sk-acme"
+          }
+        ]
+      },
+      "id": "acme-no-params",
+      "model": "acme-large",
+      "code": "MISSING_PARAM"
+    },
+    {
+      "name": "model stored in an entry is ignored (acme path still needs the model argument)",
+      "catalog": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "endpoint": "anthropic_endpoint",
+            "api_key": "sk-personal",
+            "params": {},
+            "extra_headers": {
+              "X-Trace": "personal"
+            },
+            "unknown_field": "ignored",
+            "model": "should-be-ignored"
+          },
+          {
+            "id": "deepseek-work",
+            "label": "DeepSeek · 工作",
+            "provider": "deepseek",
+            "endpoint": "anthropic_endpoint",
+            "api_key": "sk-work"
+          },
+          {
+            "id": "acme-inline",
+            "label": "Acme inline",
+            "provider": {
+              "id": "acme",
+              "display_name": {
+                "en": "Acme AI",
+                "zh": "Acme 智能"
+              },
+              "description": "Custom provider for tests",
+              "homepage": "https://acme.example",
+              "docs_url": "https://acme.example/docs",
+              "api_key_url": "https://acme.example/keys",
+              "compatibility": "verified",
+              "compatibility_notes": {
+                "en": "Test provider"
+              },
+              "category": "first_party",
+              "url_params": [
+                {
+                  "id": "tenant",
+                  "label": {
+                    "en": "Tenant",
+                    "zh": "租户"
+                  },
+                  "placeholder": "tenant-id",
+                  "pattern": "^[a-z0-9]+$"
+                }
+              ],
+              "endpoints": [
+                {
+                  "id": "default",
+                  "label": "Default endpoint",
+                  "description": "Custom messages endpoint",
+                  "base_url": "https://{tenant}.acme.example",
+                  "messages_path": "/v1/{model}/messages",
+                  "protocol": "messages",
+                  "example_models": [],
+                  "headers": {
+                    "X-Acme-Version": "2026-01-01"
+                  },
+                  "systemone_wire": "standard"
+                }
+              ],
+              "default_endpoint": "default",
+              "auth": {
+                "type": "api_key",
+                "header_name": "X-Acme-Key",
+                "header_format": "raw"
+              },
+              "required_headers": {
+                "X-Required": "yes"
+              },
+              "forward_headers": [
+                "X-Forward"
+              ],
+              "model_discovery": {
+                "enabled": true,
+                "path": "/v1/models",
+                "cache_ttl_hours": 12,
+                "example_models": [
+                  "acme-large",
+                  "acme-small"
+                ],
+                "envelope": "openai"
+              },
+              "balance_discovery": {
+                "enabled": true,
+                "url": "https://acme.example/balance",
+                "method": "GET",
+                "parser": "json",
+                "cache_ttl_minutes": 5,
+                "json": {
+                  "remaining": "$.remaining",
+                  "used": "$.used",
+                  "available": null,
+                  "divisor": 100.0,
+                  "unit": "USD",
+                  "low_below": 5.0
+                }
+              },
+              "expose_reasoning": true,
+              "default_reasoning_effort": "medium",
+              "inject_missing_thinking_placeholder": false,
+              "server_tools": [
+                "web_search"
+              ]
+            },
+            "endpoint": "default",
+            "api_key": "sk-acme",
+            "params": {
+              "tenant": "tenant1"
+            },
+            "extra_headers": {
+              "X-Trace": "{api_key}/trace"
+            },
+            "model": "acme-large"
+          },
+          {
+            "id": "anthropic-placeholder",
+            "label": "Anthropic (empty key)",
+            "provider": "anthropic",
+            "api_key": ""
+          }
+        ]
+      },
+      "id": "acme-inline",
+      "code": "MISSING_MODEL"
+    }
+  ],
+  "modelList": {
+    "id": "deepseek-personal",
+    "response": {
+      "object": "list",
+      "data": [
+        {
+          "id": "deepseek-v4-pro"
+        },
+        {
+          "id": "deepseek-v4-flash"
+        },
+        {
+          "id": "deepseek-chat"
+        }
+      ]
+    },
+    "expectedUrl": "https://api.deepseek.com/models",
+    "expectedHeaders": {
+      "anthropic-version": "2023-06-01",
+      "X-Trace": "personal",
+      "Authorization": "Bearer sk-personal"
+    },
+    "expectedIds": [
+      "deepseek-v4-pro",
+      "deepseek-v4-flash",
+      "deepseek-chat"
+    ]
+  },
+  "modelListErrors": [
+    {
+      "name": "empty api key",
+      "id": "anthropic-placeholder",
+      "code": "MISSING_API_KEY"
+    }
+  ],
+  "template": {
+    "count": 60,
+    "first": {
+      "id": "aiberm-paygo_china",
+      "label": "Aiberm · China · Pay-as-you-go API",
+      "provider": "aiberm",
+      "endpoint": "paygo_china",
+      "api_key": ""
+    },
+    "last": {
+      "id": "zhipu-intl_endpoint",
+      "label": "Zhipu GLM · International · Pay-as-you-go API",
+      "provider": "zhipu",
+      "endpoint": "intl_endpoint",
+      "api_key": ""
+    },
+    "cloudflareIds": [
+      "cloudflare-direct",
+      "cloudflare-gateway"
+    ],
+    "urlParamProviderTemplates": [
+      "cloudflare-direct",
+      "cloudflare-gateway",
+      "cloudflare_clef-direct",
+      "cloudflare_clef-gateway"
+    ]
+  }
+}

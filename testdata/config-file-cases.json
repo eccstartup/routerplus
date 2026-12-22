@@ -1748,5 +1748,172 @@
       ],
       "code": "INVALID_PROVIDER"
     }
+  ],
+  "connectionCatalogSerialization": [
+    {
+      "name": "canonical connection catalog document",
+      "input": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "endpoint": "anthropic_endpoint",
+            "api_key": "sk-personal",
+            "params": {},
+            "extra_headers": {
+              "X-Trace": "v1"
+            },
+            "unknown": "ignored",
+            "model": "ignored"
+          },
+          {
+            "id": "anthropic",
+            "label": "Anthropic",
+            "provider": "anthropic"
+          }
+        ]
+      },
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "deepseek-personal",
+            "label": "DeepSeek · 个人",
+            "provider": "deepseek",
+            "api_key": "sk-personal",
+            "endpoint": "anthropic_endpoint",
+            "extra_headers": {
+              "X-Trace": "v1"
+            }
+          },
+          {
+            "id": "anthropic",
+            "label": "Anthropic",
+            "provider": "anthropic",
+            "api_key": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "bare array connection catalog",
+      "input": [
+        {
+          "id": "bare-one",
+          "provider": "deepseek",
+          "api_key": "sk-bare"
+        }
+      ],
+      "expected": {
+        "schema_version": 1,
+        "connections": [
+          {
+            "id": "bare-one",
+            "provider": "deepseek",
+            "api_key": "sk-bare"
+          }
+        ]
+      }
+    }
+  ],
+  "connectionCatalogPatches": [
+    {
+      "name": "update label, api key, endpoint and maps",
+      "base": {
+        "id": "deepseek-personal",
+        "label": "DeepSeek · 个人",
+        "provider": "deepseek",
+        "endpoint": "anthropic_endpoint",
+        "api_key": "sk-personal",
+        "params": {
+          "region": "cn"
+        },
+        "extra_headers": {
+          "X-Trace": "v1"
+        }
+      },
+      "patch": {
+        "label": "DeepSeek · 新",
+        "api_key": "sk-updated",
+        "endpoint": null,
+        "params": {
+          "region": null,
+          "tenant": "t1"
+        },
+        "extra_headers": {
+          "X-New": "2"
+        },
+        "model": "ignored"
+      },
+      "expected": {
+        "id": "deepseek-personal",
+        "label": "DeepSeek · 新",
+        "provider": "deepseek",
+        "api_key": "sk-updated",
+        "params": {
+          "tenant": "t1"
+        },
+        "extra_headers": {
+          "X-Trace": "v1",
+          "X-New": "2"
+        }
+      }
+    },
+    {
+      "name": "null label and api_key",
+      "base": {
+        "id": "deepseek-work",
+        "label": "DeepSeek · 工作",
+        "provider": "deepseek",
+        "api_key": "sk-work"
+      },
+      "patch": {
+        "label": null,
+        "api_key": null
+      },
+      "expected": {
+        "id": "deepseek-work",
+        "provider": "deepseek",
+        "api_key": ""
+      }
+    }
+  ],
+  "connectionCatalogPatchErrors": [
+    {
+      "name": "id cannot be changed",
+      "base": {
+        "id": "deepseek",
+        "provider": "deepseek",
+        "api_key": "sk"
+      },
+      "patch": {
+        "id": "other"
+      },
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "patch must be an object",
+      "base": {
+        "id": "deepseek",
+        "provider": "deepseek",
+        "api_key": "sk"
+      },
+      "patch": "not-an-object",
+      "code": "INVALID_PROVIDER"
+    },
+    {
+      "name": "api_key patch must be a string",
+      "base": {
+        "id": "deepseek",
+        "provider": "deepseek",
+        "api_key": "sk"
+      },
+      "patch": {
+        "api_key": 7
+      },
+      "code": "INVALID_PROVIDER"
+    }
   ]
 }

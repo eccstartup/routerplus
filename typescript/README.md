@@ -33,12 +33,14 @@ conn.exampleModels;   // ['deepseek-v4-pro', 'deepseek-v4-flash']
 
 ## 共享配置格式
 
-TypeScript / Python / Rust 三个库共享同一份 snake_case JSON 配置格式（`schema_version: 1`）：provider preset、provider catalog 与 connection config。JSON Schema 位于仓库 [`schema/`](../schema/)，字段说明与配置页面实现指南见 [`docs/config-format.md`](../docs/config-format.md)。
+TypeScript / Python / Rust 三个库共享同一份 snake_case JSON 配置格式（`schema_version: 1`）：provider preset、provider catalog、connection config 与 connection catalog。JSON Schema 位于仓库 [`schema/`](../schema/)，字段说明与配置页面实现指南见 [`docs/config-format.md`](../docs/config-format.md)。
 
 ```ts
 import {
   parseProviderConfig, parseProviderCatalog, parseConnectionConfig,
   resolveConnectionFromConfig, listModelsFromConfig,
+  parseConnectionCatalog, connectionCatalogToJson,
+  listConnectionCatalogTemplate, resolveConnectionFromCatalog, listModelsFromCatalog,
 } from 'routerplus';
 
 // 解析共享格式的单个 provider preset 或目录（对象、裸数组或 JSON 字符串）
@@ -63,9 +65,22 @@ const models = await listModelsFromConfig(config);
 
 // 也可以直接把原始 snake_case 对象或 JSON 字符串传给 resolveConnectionFromConfig
 resolveConnectionFromConfig(JSON.stringify({ provider: 'deepseek', api_key: 'sk-...' }));
+
+// Connection Catalog：多条带 id 的基础连接（没有 model；模型动态发现）
+const connections = parseConnectionCatalog({
+  schema_version: 1,
+  connections: [
+    { id: 'deepseek-personal', label: 'DeepSeek · 个人', provider: 'deepseek', endpoint: 'anthropic_endpoint', api_key: 'sk-...' },
+    { id: 'anthropic', provider: 'anthropic', api_key: '' },
+  ],
+});
+const catalogModels = await listModelsFromCatalog(connections, 'deepseek-personal');
+const catalogConn = resolveConnectionFromCatalog(connections, 'deepseek-personal', 'deepseek-v4-pro');
+connectionCatalogToJson(connections);
+listConnectionCatalogTemplate(); // 内置 60 条 provider × endpoint 空 Key 模板
 ```
 
-`ConnectionConfig` 是解码后的 camelCase 接口（`provider`、`apiKey`、`endpoint`、`model`、`params`、`extraHeaders`），可直接传给 `resolveConnectionFromConfig` / `listModelsFromConfig`。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
+`ConnectionConfig` 是解码后的 camelCase 接口（`provider`、`apiKey`、`endpoint`、`model`、`params`、`extraHeaders`），可直接传给 `resolveConnectionFromConfig` / `listModelsFromConfig`。`ConnectionCatalogEntry` 在其上增加 `id` 与可选 `label`；配置文件里的每条 connection 没有 `model` 字段（输入里出现会被忽略）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
 
 ### 创建与修改配置文件
 
@@ -91,6 +106,14 @@ import {
   setProviderInCatalogFile,
   updateProviderInCatalogFile,
   removeProviderFromCatalogFile,
+  readConnectionCatalogFile,
+  createConnectionCatalogFile,
+  writeConnectionCatalogFile,
+  setConnectionInCatalogFile,
+  updateConnectionInCatalogFile,
+  removeConnectionFromCatalogFile,
+  ensureConnectionCatalogFile,
+  syncConnectionCatalogFileWithTemplate,
 } from 'routerplus/config-file';
 
 // 创建配置文件（默认自动创建父目录；目标已存在抛 FILE_EXISTS，可用 overwrite: true 覆盖）
@@ -118,12 +141,22 @@ setProviderInCatalogFile('config/providers.json', revisedProvider);
 updateProviderInCatalogFile('config/providers.json', 'acme', { homepage: 'https://acme.example' });
 removeProviderFromCatalogFile('config/providers.json', 'acme');
 
+// Connection Catalog：首次按内置模板（全部空 Key）建文件，只追加缺失模板且不覆盖已填 Key
+const catalogPath = 'config/routerplus.json';
+const catalog = ensureConnectionCatalogFile(catalogPath);
+setConnectionInCatalogFile(catalogPath, {
+  id: 'deepseek-personal', provider: 'deepseek', endpoint: 'anthropic_endpoint', api_key: 'sk-...',
+});
+syncConnectionCatalogFileWithTemplate(catalogPath, { ids: ['cloudflare-direct'] });
+
 // 紧凑输出、不自动创建目录
 writeConnectionConfigFile('out/compact.json', updated, { pretty: false, createDirectories: false });
 ```
 
 - 写入 UTF-8 JSON：默认两空格缩进 + 末尾换行，`pretty: false` 为紧凑单行；`createDirectories` 默认 `true`
 - 文件 API 另有 `readProviderConfigFile` / `createProviderConfigFile` / `writeProviderConfigFile` / `readProviderCatalogFile` / `writeProviderCatalogFile`
+- Connection Catalog 文件按 `id` upsert / JSON Merge Patch（`id` 不允许改）/ 删除；`ensureConnectionCatalogFile` 仅在文件缺失时按模板创建，`syncConnectionCatalogFileWithTemplate` 只追加缺失项
+- POSIX 上新建/覆盖写出的配置文件权限为 `0600`
 - 读写失败抛 `IO_ERROR`；`create*` 目标已存在抛 `FILE_EXISTS`；目录修改/删除找不到 id 抛 `PROVIDER_NOT_FOUND`
 - 完整 API 表、选项与共享夹具说明见 [docs/config-files.md](../docs/config-files.md)
 

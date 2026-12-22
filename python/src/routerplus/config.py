@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from types import MappingProxyType
@@ -38,6 +39,22 @@ class ConnectionConfig:
     model: Optional[str] = None
     params: Mapping[str, str] = field(default_factory=lambda: _EMPTY)
     extra_headers: Mapping[str, str] = field(default_factory=lambda: _EMPTY)
+
+
+@dataclass(frozen=True)
+class ConnectionCatalogEntry(ConnectionConfig):
+    """A named shared ConnectionConfig: adds a stable ``id`` and optional ``label``.
+
+    Catalog entries never store a model. The application chooses
+    ``(connection id, model)`` in its own config and passes the model explicitly
+    to :func:`resolve_connection_from_catalog` / :func:`list_models_from_catalog`.
+    """
+
+    id: str = ""
+    label: Optional[str] = None
+
+
+_CONNECTION_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
 
 def _decode_json(input: Any, what: str) -> Any:
@@ -176,6 +193,177 @@ def list_models_from_config(
     """Resolve a shared connection config and fetch the provider's model list."""
     config = _coerce_connection_config(input)
     return list_models(_options_from_config(config), fetch_impl)
+
+
+def _decode_catalog_provider(value: Any, path: str) -> Union[str, Provider]:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, Provider):
+        return value
+    if isinstance(value, Mapping):
+        try:
+            return provider_from_json(dict(value))
+        except (ValueError, TypeError, KeyError) as exc:
+            raise _invalid("%s: %s" % (path, exc)) from exc
+    raise _invalid(
+        "%s: must be a provider id string or a provider config object" % path
+    )
+
+
+def _connection_catalog_entry_to_json(entry: ConnectionCatalogEntry) -> Dict[str, Any]:
+    out: Dict[str, Any] = {"id": entry.id}
+    if entry.label is not None:
+        out["label"] = entry.label
+    if isinstance(entry.provider, str):
+        out["provider"] = entry.provider
+    elif isinstance(entry.provider, Provider):
+        out["provider"] = _canonical_provider_json(entry.provider)
+    else:
+        raise _invalid(
+            "connections.provider: must be a provider id string or a provider config object"
+        )
+    out["api_key"] = entry.api_key
+    if entry.endpoint is not None:
+        out["endpoint"] = entry.endpoint
+    params = entry.params or {}
+    if len(params) > 0:
+        out["params"] = dict(params)
+    extra_headers = entry.extra_headers or {}
+    if len(extra_headers) > 0:
+        out["extra_headers"] = dict(extra_headers)
+    return out
+
+
+def _decode_connection_catalog_entry(value: Any, path: str) -> ConnectionCatalogEntry:
+    if isinstance(value, ConnectionCatalogEntry):
+        value = _connection_catalog_entry_to_json(value)
+    if not isinstance(value, Mapping):
+        raise _invalid("%s: must be an object" % path)
+    connection_id = value.get("id", _MISSING)
+    if not isinstance(connection_id, str):
+        raise _invalid("%s.id: must be a string" % path)
+    if _CONNECTION_ID_PATTERN.fullmatch(connection_id) is None:
+        raise _invalid(
+            "%s.id: must match ^[A-Za-z0-9][A-Za-z0-9_-]*$" % path
+        )
+    label = value.get("label")
+    if label is not None and not isinstance(label, str):
+        raise _invalid("%s.label: must be a string" % path)
+    provider = _decode_catalog_provider(
+        value.get("provider", _MISSING), "%s.provider" % path
+    )
+    if "api_key" in value:
+        api_key = value["api_key"]
+        if not isinstance(api_key, str):
+            raise _invalid("%s.api_key: must be a string" % path)
+    else:
+        api_key = ""
+    endpoint = _optional_str(value, "endpoint", path)
+    params = _string_map(value, "params", path)
+    extra_headers = _string_map(value, "extra_headers", path)
+    return ConnectionCatalogEntry(
+        id=connection_id,
+        label=label,
+        provider=provider,
+        api_key=api_key,
+        endpoint=endpoint,
+        model=None,
+        params=params,
+        extra_headers=extra_headers,
+    )
+
+
+def parse_connection_catalog(input: Any) -> Tuple[ConnectionCatalogEntry, ...]:
+    """Parse a Connection Catalog document, bare array, or JSON string.
+
+    Accepts ``{schema_version: 1, connections: [...]}`` or a bare array of
+    connections. A connection entry has no ``model`` field (any supplied
+    ``model`` is ignored); ``api_key`` may be omitted or empty. Unknown fields
+    are ignored. Duplicate or malformed ids raise ``INVALID_PROVIDER``.
+    """
+    raw = _decode_json(input, "connection catalog")
+    if isinstance(raw, (list, tuple)):
+        items: Any = raw
+    elif isinstance(raw, Mapping):
+        if "schema_version" in raw:
+            version = raw["schema_version"]
+            if isinstance(version, bool) or version != 1:
+                raise _invalid(
+                    "connection_catalog.schema_version: unsupported version %r"
+                    % (version,)
+                )
+        connections = raw.get("connections", _MISSING)
+        if not isinstance(connections, (list, tuple)):
+            raise _invalid("connection_catalog.connections: must be an array")
+        items = connections
+    else:
+        raise _invalid("connection_catalog: must be an object or an array")
+    seen = set()
+    entries = []
+    for index, item in enumerate(items):
+        path = "connections[%d]" % index
+        entry = _decode_connection_catalog_entry(item, path)
+        if entry.id in seen:
+            raise _invalid("%s.id: duplicate id %r" % (path, entry.id))
+        seen.add(entry.id)
+        entries.append(entry)
+    return tuple(entries)
+
+
+def connection_catalog_to_json(entries: Any) -> Dict[str, Any]:
+    """Serialize a Connection Catalog to canonical ``schema_version 1`` JSON."""
+    parsed = parse_connection_catalog(entries)
+    return {
+        "schema_version": 1,
+        "connections": [_connection_catalog_entry_to_json(entry) for entry in parsed],
+    }
+
+
+def _find_connection_entry(
+    entries: Tuple[ConnectionCatalogEntry, ...], connection_id: str
+) -> ConnectionCatalogEntry:
+    if not isinstance(connection_id, str):
+        raise _invalid("id: must be a string")
+    for entry in entries:
+        if entry.id == connection_id:
+            return entry
+    raise ModelConfigError(
+        "PROVIDER_NOT_FOUND",
+        'Connection "%s" was not found in connection catalog' % connection_id,
+    )
+
+
+def _catalog_resolve_options(
+    entry: ConnectionCatalogEntry, model: Optional[str] = None
+) -> ResolveOptions:
+    return ResolveOptions(
+        provider=entry.provider,
+        api_key=entry.api_key,
+        endpoint=entry.endpoint,
+        model=model,
+        params=entry.params,
+        extra_headers=entry.extra_headers,
+    )
+
+
+def resolve_connection_from_catalog(
+    entries: Any, connection_id: str, model: Optional[str] = None
+) -> Any:
+    """Resolve one catalog entry by id, with the application-chosen model."""
+    catalog = parse_connection_catalog(entries)
+    entry = _find_connection_entry(catalog, connection_id)
+    return resolve_connection(_catalog_resolve_options(entry, model))
+
+
+def list_models_from_catalog(
+    entries: Any,
+    connection_id: str,
+    fetch_impl: Optional[FetchLike] = None,
+) -> List[ModelInfo]:
+    """Fetch the model list for one catalog entry (empty key -> MISSING_API_KEY)."""
+    catalog = parse_connection_catalog(entries)
+    entry = _find_connection_entry(catalog, connection_id)
+    return list_models(_catalog_resolve_options(entry), fetch_impl)
 
 
 def _canonical_provider_json(provider: Provider) -> Dict[str, Any]:
@@ -499,15 +687,20 @@ def update_provider_config(input: Any, patch: Mapping[str, Any]) -> Provider:
 
 __all__ = [
     "ConnectionConfig",
+    "ConnectionCatalogEntry",
     "parse_provider_config",
     "parse_provider_catalog",
     "parse_connection_config",
+    "parse_connection_catalog",
     "provider_to_json",
     "provider_catalog_to_json",
     "connection_config_to_json",
+    "connection_catalog_to_json",
     "create_connection_config",
     "update_connection_config",
     "update_provider_config",
     "resolve_connection_from_config",
     "list_models_from_config",
+    "resolve_connection_from_catalog",
+    "list_models_from_catalog",
 ]

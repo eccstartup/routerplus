@@ -794,21 +794,36 @@ export function updateProviderConfig(input: unknown, patch: Record<string, unkno
 /** Parse a shared snake_case connection config object (or its JSON string). */
 export function parseConnectionConfig(input: unknown): ConnectionConfig {
   const raw = parseJsonInput(input, 'connection config');
-  const obj = expectRecord(raw, 'config');
+  return decodeConnectionConfigAt(expectRecord(raw, 'config'), 'config');
+}
+
+function decodeConnectionProvider(value: unknown, path: string): string | Provider {
+  if (typeof value === 'string') return value;
+  if (isDecodedProvider(value)) return coerceDecodedProvider(value);
+  if (isRecord(value)) return decodeProvider(value, path);
+  invalid(path, 'must be a provider id string or a provider config object');
+}
+
+function decodeConnectionConfigAt(
+  obj: Record<string, unknown>,
+  path: string,
+): ConnectionConfig {
   let provider: string | Provider;
   const rawProvider = obj.provider;
   if (typeof rawProvider === 'string') {
     provider = rawProvider;
+  } else if (isDecodedProvider(rawProvider)) {
+    provider = coerceDecodedProvider(rawProvider);
   } else if (isRecord(rawProvider)) {
-    provider = decodeProvider(rawProvider, 'config.provider');
+    provider = decodeProvider(rawProvider, `${path}.provider`);
   } else {
-    invalid('config.provider', 'must be a provider id string or a provider config object');
+    invalid(`${path}.provider`, 'must be a provider id string or a provider config object');
   }
-  const apiKey = requiredString(obj, 'api_key', 'config');
-  const endpoint = optionalString(obj, 'endpoint', 'config');
-  const model = optionalString(obj, 'model', 'config');
-  const params = decodeOptionalStringMap(obj, 'params', 'config');
-  const extraHeaders = decodeOptionalStringMap(obj, 'extra_headers', 'config');
+  const apiKey = requiredString(obj, 'api_key', path);
+  const endpoint = optionalString(obj, 'endpoint', path);
+  const model = optionalString(obj, 'model', path);
+  const params = decodeOptionalStringMap(obj, 'params', path);
+  const extraHeaders = decodeOptionalStringMap(obj, 'extra_headers', path);
   return Object.freeze({
     provider,
     apiKey,
@@ -862,4 +877,186 @@ export async function listModelsFromConfig(
   fetchImpl?: FetchLike,
 ): Promise<ModelInfo[]> {
   return listModels(optionsFromConfig(coerceConnectionConfig(input)), fetchImpl);
+}
+
+/**
+ * One named connection in the Connection Catalog: a shared
+ * {@link ConnectionConfig} plus a stable `id` and optional display `label`.
+ *
+ * Catalog entries never store a model; callers choose `(connection, model)` in
+ * their own application config and pass the model explicitly when resolving or
+ * calling a model.
+ */
+export interface ConnectionCatalogEntry extends ConnectionConfig {
+  readonly id: string;
+  readonly label?: string;
+}
+
+const CONNECTION_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+
+function catalogEntryInputToRaw(value: unknown): unknown {
+  if (
+    !isRecord(value) ||
+    Object.prototype.hasOwnProperty.call(value, 'api_key') ||
+    typeof (value as { apiKey?: unknown }).apiKey !== 'string'
+  ) {
+    return value;
+  }
+  const raw: Record<string, unknown> = { ...value };
+  raw.api_key = raw.apiKey;
+  delete raw.apiKey;
+  if ('extraHeaders' in raw) {
+    raw.extra_headers = raw.extraHeaders;
+    delete raw.extraHeaders;
+  }
+  return raw;
+}
+
+function decodeConnectionCatalogEntry(value: unknown, path: string): ConnectionCatalogEntry {
+  const obj = expectRecord(catalogEntryInputToRaw(value), path);
+  const id = requiredString(obj, 'id', path);
+  if (!CONNECTION_ID_PATTERN.test(id)) {
+    invalid(`${path}.id`, 'must match ^[A-Za-z0-9][A-Za-z0-9_-]*$');
+  }
+  let label: string | undefined;
+  if (has(obj, 'label') && obj.label !== null) {
+    if (typeof obj.label !== 'string') invalid(`${path}.label`, 'must be a string');
+    label = obj.label;
+  }
+  const provider = decodeConnectionProvider(obj.provider, `${path}.provider`);
+  let apiKey = '';
+  if (has(obj, 'api_key') && obj.api_key !== undefined) {
+    if (typeof obj.api_key !== 'string') invalid(`${path}.api_key`, 'must be a string');
+    apiKey = obj.api_key;
+  }
+  const endpoint = optionalString(obj, 'endpoint', path);
+  const params = decodeOptionalStringMap(obj, 'params', path);
+  const extraHeaders = decodeOptionalStringMap(obj, 'extra_headers', path);
+  const entry: ConnectionCatalogEntry = {
+    id,
+    ...(label !== undefined ? { label } : {}),
+    provider,
+    apiKey,
+    ...(endpoint !== null ? { endpoint } : {}),
+    params,
+    extraHeaders,
+  };
+  return Object.freeze(entry);
+}
+
+/**
+ * Parse a Connection Catalog document (`{ schema_version: 1, connections: [...] }`),
+ * a bare array of catalog entries, or its JSON string.
+ *
+ * A catalog entry has no `model` field: a `model` supplied in the input is
+ * ignored. `api_key` may be omitted or empty (empty keys are valid as unfilled
+ * placeholders; resolving them still raises `MISSING_API_KEY`).
+ */
+export function parseConnectionCatalog(input: unknown): readonly ConnectionCatalogEntry[] {
+  const raw = parseJsonInput(input, 'connection catalog');
+  let items: unknown[];
+  if (Array.isArray(raw)) {
+    items = raw;
+  } else {
+    const obj = expectRecord(raw, 'connection_catalog');
+    if (has(obj, 'schema_version') && obj.schema_version !== 1) {
+      invalid(
+        'connection_catalog.schema_version',
+        `unsupported version ${String(obj.schema_version)}`,
+      );
+    }
+    if (!Array.isArray(obj.connections)) {
+      invalid('connection_catalog.connections', 'must be an array');
+    }
+    items = obj.connections;
+  }
+  const seen = new Set<string>();
+  return Object.freeze(
+    items.map((item, index) => {
+      const path = `connections[${index}]`;
+      const entry = decodeConnectionCatalogEntry(item, path);
+      if (seen.has(entry.id)) invalid(`${path}.id`, `duplicate id "${entry.id}"`);
+      seen.add(entry.id);
+      return entry;
+    }),
+  );
+}
+
+function connectionCatalogEntryToJson(entry: ConnectionCatalogEntry): Record<string, unknown> {
+  const base = connectionConfigObject(entry);
+  delete base.model;
+  const out: Record<string, unknown> = { id: entry.id };
+  if (entry.label !== undefined) out.label = entry.label;
+  Object.assign(out, base);
+  return out;
+}
+
+/**
+ * Serialize a Connection Catalog (parsed entries, a raw catalog document, or a
+ * JSON string) to the canonical `{ schema_version: 1, connections: [...] }`
+ * snake_case format. Unknown fields, `model`, and empty map fields are dropped.
+ */
+export function connectionCatalogToJson(entries: unknown): Record<string, unknown> {
+  const parsed = parseConnectionCatalog(entries);
+  return {
+    schema_version: 1,
+    connections: parsed.map(connectionCatalogEntryToJson),
+  };
+}
+
+function findConnectionCatalogEntry(
+  catalog: readonly ConnectionCatalogEntry[],
+  id: string,
+): ConnectionCatalogEntry {
+  if (typeof id !== 'string') invalid('id', 'must be a string');
+  const entry = catalog.find((item) => item.id === id);
+  if (!entry) {
+    throw new ModelConfigError(
+      'PROVIDER_NOT_FOUND',
+      `Connection "${id}" was not found in connection catalog`,
+    );
+  }
+  return entry;
+}
+
+function connectionCatalogResolveOptions(
+  entry: ConnectionCatalogEntry,
+  model?: string,
+): ResolveOptions {
+  return {
+    provider: entry.provider,
+    apiKey: entry.apiKey,
+    ...(entry.endpoint !== undefined ? { endpoint: entry.endpoint } : {}),
+    ...(model !== undefined ? { model } : {}),
+    ...(entry.params !== undefined ? { params: entry.params } : {}),
+    ...(entry.extraHeaders !== undefined ? { extraHeaders: entry.extraHeaders } : {}),
+  };
+}
+
+/**
+ * Resolve one Connection Catalog entry by `id`, optionally supplying the model
+ * chosen by the application. The catalog entry itself never stores a model.
+ */
+export function resolveConnectionFromCatalog(
+  entries: unknown,
+  id: string,
+  model?: string,
+): Connection {
+  const catalog = parseConnectionCatalog(entries);
+  const entry = findConnectionCatalogEntry(catalog, id);
+  return resolveConnection(connectionCatalogResolveOptions(entry, model));
+}
+
+/**
+ * Fetch the model list for one Connection Catalog entry using its provider /
+ * endpoint / params / api_key. An empty key raises `MISSING_API_KEY`.
+ */
+export async function listModelsFromCatalog(
+  entries: unknown,
+  id: string,
+  fetchImpl?: FetchLike,
+): Promise<ModelInfo[]> {
+  const catalog = parseConnectionCatalog(entries);
+  const entry = findConnectionCatalogEntry(catalog, id);
+  return listModels(connectionCatalogResolveOptions(entry), fetchImpl);
 }

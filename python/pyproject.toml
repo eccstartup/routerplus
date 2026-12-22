@@ -28,4 +28,4 @@ package-dir = { "" = "src" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-routerplus = ["catalog.json"]
+routerplus = ["catalog.json", "connection_template.json"]

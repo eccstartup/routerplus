@@ -255,8 +255,13 @@ rust_data_dir = File.join(ROOT, 'rust', 'data')
 FileUtils.mkdir_p(rust_data_dir)
 File.write(File.join(rust_data_dir, 'catalog.json'), catalog_json)
 
+# Regenerate the built-in Connection Catalog template from the catalog just written.
+template_script = File.join(ROOT, 'scripts', 'generate-connection-template.rb')
+system(RbConfig.ruby, template_script) || fail!('failed to generate connection template')
+
 puts "generated #{providers.length} providers (#{providers.sum { |p| p['endpoints'].length }} endpoints)"
 puts "  catalog/providers.json"
 puts "  typescript/src/generated/catalog.ts"
 puts "  python/src/routerplus/catalog.json"
 puts "  rust/data/catalog.json"
+puts "  catalog/connection-template.json (+ per-language connection template data)"

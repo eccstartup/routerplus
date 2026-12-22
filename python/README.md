@@ -31,12 +31,15 @@ conn.model_discovery  # ModelDiscoveryTarget(url='https://api.deepseek.com/model
 
 ## 共享配置格式
 
-TypeScript / Python / Rust 三个库共享同一份 snake_case JSON 配置格式（`schema_version: 1`）：provider preset、provider catalog 与 connection config。JSON Schema 位于仓库 [`schema/`](../schema/)，字段说明与配置页面实现指南见 [`docs/config-format.md`](../docs/config-format.md)。
+TypeScript / Python / Rust 三个库共享同一份 snake_case JSON 配置格式（`schema_version: 1`）：provider preset、provider catalog、connection config 与 connection catalog。JSON Schema 位于仓库 [`schema/`](../schema/)，字段说明与配置页面实现指南见 [`docs/config-format.md`](../docs/config-format.md)。
 
 ```python
 from routerplus import (
     parse_provider_config, parse_provider_catalog, parse_connection_config,
     resolve_connection_from_config, list_models_from_config,
+    parse_connection_catalog, connection_catalog_to_json,
+    list_connection_catalog_template, resolve_connection_from_catalog,
+    list_models_from_catalog,
 )
 
 raw_preset = {
@@ -62,9 +65,23 @@ models = list_models_from_config(config)
 
 # 也可以直接把 dict 或 JSON 字符串传给 resolve_connection_from_config
 resolve_connection_from_config('{"provider": "deepseek", "api_key": "sk-..."}')
+
+# Connection Catalog：多条带 id 的基础连接（没有 model；模型动态发现）
+connections = parse_connection_catalog({
+    "schema_version": 1,
+    "connections": [
+        {"id": "deepseek-personal", "label": "DeepSeek · 个人", "provider": "deepseek",
+         "endpoint": "anthropic_endpoint", "api_key": "sk-..."},
+        {"id": "anthropic", "provider": "anthropic", "api_key": ""},
+    ],
+})
+catalog_models = list_models_from_catalog(connections, "deepseek-personal")
+catalog_conn = resolve_connection_from_catalog(connections, "deepseek-personal", "deepseek-v4-pro")
+connection_catalog_to_json(connections)
+list_connection_catalog_template()  # 内置 60 条 provider × endpoint 空 Key 模板
 ```
 
-`ConnectionConfig` 是 snake_case 冻结 dataclass（字段 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
+`ConnectionConfig` 是 snake_case 冻结 dataclass（字段 `provider`、`api_key`、`endpoint`、`model`、`params`、`extra_headers`）。`ConnectionCatalogEntry` 在其上增加 `id` 与可选 `label`；配置文件里的每条 connection 没有 `model` 字段（输入里出现会被忽略）。非法 JSON、缺字段、类型或枚举错误统一抛 `ModelConfigError`（`INVALID_PROVIDER`）。
 
 ### 创建与修改配置文件
 
@@ -81,6 +98,10 @@ from routerplus import (
     read_provider_catalog_file, create_provider_catalog_file,
     write_provider_catalog_file, set_provider_in_catalog_file,
     update_provider_in_catalog_file, remove_provider_from_catalog_file,
+    read_connection_catalog_file, create_connection_catalog_file,
+    write_connection_catalog_file, set_connection_in_catalog_file,
+    update_connection_in_catalog_file, remove_connection_from_catalog_file,
+    ensure_connection_catalog_file, sync_connection_catalog_file_with_template,
 )
 
 # 创建配置文件（默认自动创建父目录；目标已存在抛 FILE_EXISTS，可用 overwrite=True 覆盖）
@@ -107,12 +128,24 @@ set_provider_in_catalog_file("config/providers.json", revised_provider)
 update_provider_in_catalog_file("config/providers.json", "acme", {"homepage": "https://acme.example"})
 remove_provider_from_catalog_file("config/providers.json", "acme")
 
+# Connection Catalog：首次按内置模板（全部空 Key）建文件，只追加缺失模板且不覆盖已填 Key
+catalog_path = "config/routerplus.json"
+catalog = ensure_connection_catalog_file(catalog_path)
+set_connection_in_catalog_file(
+    catalog_path,
+    {"id": "deepseek-personal", "provider": "deepseek",
+     "endpoint": "anthropic_endpoint", "api_key": "sk-..."},
+)
+sync_connection_catalog_file_with_template(catalog_path, ids=["cloudflare-direct"])
+
 # 紧凑输出、不自动创建目录
 write_connection_config_file("out/compact.json", updated, pretty=False, create_directories=False)
 ```
 
 - 写入 UTF-8 JSON（`ensure_ascii=False`、`newline="\n"`）：默认两空格缩进 + 末尾换行，`pretty=False` 为紧凑单行；`create_directories` 默认 `True`
 - 路径参数接受 `str` 或 `os.PathLike`
+- Connection Catalog 文件按 `id` upsert / JSON Merge Patch（`id` 不允许改）/ 删除；`ensure_connection_catalog_file` 仅在文件缺失时按模板创建，`sync_connection_catalog_file_with_template` 只追加缺失项
+- POSIX 上新建/覆盖写出的配置文件权限为 `0600`
 - 读写失败抛 `IO_ERROR`；`create_*` 目标已存在抛 `FILE_EXISTS`；目录修改/删除找不到 id 抛 `PROVIDER_NOT_FOUND`
 - 完整 API 表、选项与共享夹具说明见 [docs/config-files.md](../docs/config-files.md)
 
