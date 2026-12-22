@@ -67,8 +67,8 @@ class ConfigFixtureTests(unittest.TestCase):
     def test_shared_catalog_file_parses(self) -> None:
         raw = (ROOT / "catalog" / "providers.json").read_text(encoding="utf-8")
         catalog = parse_provider_catalog(raw)
-        self.assertEqual(len(catalog), 48)
-        self.assertEqual(sum(len(p.endpoints) for p in catalog), 331)
+        self.assertEqual(len(catalog), 49)
+        self.assertEqual(sum(len(p.endpoints) for p in catalog), 337)
         self.assertEqual(catalog[0].id, "aiberm")
         self.assertEqual([p.id for p in catalog], [p.id for p in providers()])
 

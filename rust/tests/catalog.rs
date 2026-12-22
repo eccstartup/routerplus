@@ -9,15 +9,15 @@ use routerplus::{
 };
 
 #[test]
-fn catalog_contains_48_providers_and_331_endpoints() {
-    assert_eq!(providers().len(), 48);
+fn catalog_contains_49_providers_and_337_endpoints() {
+    assert_eq!(providers().len(), 49);
     assert_eq!(
         providers().iter().map(|p| p.endpoints.len()).sum::<usize>(),
-        331
+        337
     );
     let ids = provider_ids();
     let unique: HashSet<&str> = ids.iter().copied().collect();
-    assert_eq!(unique.len(), 48);
+    assert_eq!(unique.len(), 49);
     let mut sorted = ids.clone();
     sorted.sort();
     assert_eq!(ids, sorted);

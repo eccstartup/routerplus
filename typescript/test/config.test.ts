@@ -82,10 +82,10 @@ test('shared catalog file parses with parseProviderCatalog', () => {
     'utf8',
   );
   const catalog = parseProviderCatalog(raw);
-  assert.equal(catalog.length, 48);
-  assert.equal(catalog.reduce((sum, p) => sum + p.endpoints.length, 0), 331);
+  assert.equal(catalog.length, 49);
+  assert.equal(catalog.reduce((sum, p) => sum + p.endpoints.length, 0), 337);
   assert.equal(catalog[0].id, 'aiberm');
-  assert.equal(providers.length, 48);
+  assert.equal(providers.length, 49);
   assert.deepEqual(
     catalog.map((p) => p.id),
     providers.map((p) => p.id),

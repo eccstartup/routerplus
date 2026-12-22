@@ -30,10 +30,10 @@ from routerplus import (
 
 
 class CatalogTests(unittest.TestCase):
-    def test_catalog_contains_48_providers_and_331_endpoints(self) -> None:
-        self.assertEqual(len(providers()), 48)
-        self.assertEqual(sum(len(p.endpoints) for p in providers()), 331)
-        self.assertEqual(len(set(provider_ids())), 48)
+    def test_catalog_contains_49_providers_and_337_endpoints(self) -> None:
+        self.assertEqual(len(providers()), 49)
+        self.assertEqual(sum(len(p.endpoints) for p in providers()), 337)
+        self.assertEqual(len(set(provider_ids())), 49)
         self.assertEqual(provider_ids(), sorted(provider_ids()))
         self.assertEqual(providers()[0].id, "aiberm")
 

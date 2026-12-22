@@ -13,7 +13,7 @@
 - 甚至可以直接调用 `listModels` 拉取并解析模型列表
 - 统一的模型调用层：同一份与供应商无关的聊天请求（文本、图片、工具、思考往返、流式）可直接发给任意连接，库自动按 `apiStyle` 准备请求、发送并把响应/流翻译成统一格式
 - 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
-- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 48 家 provider × 331 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
+- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 49 家 provider × 337 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
 - 配置文件读写 API：创建、读取、写入、局部修改连接配置 / 连接目录 / 供应商预设 / 供应商目录 JSON 文件，以及内存中的规范化序列化与 Patch 修改（POSIX 写出文件权限 `0600`）
 - 静态目录服务：目录发布为 GitHub Pages 上的纯静态 JSON；应用启动时 `refreshProviderCatalog()` 拉取最新目录，加模型 / 改端点 / 加供应商不再需要发布新的 routerplus 包
 - 非 chat 端点通用调用：`callEndpoint` 复用解析好的 URL / 认证头发送 embeddings、TTS、STT、图片、视频等 family 自己的 JSON / multipart / 二进制请求，返回原始响应
@@ -201,7 +201,7 @@ update_connection_config_file(path, &patch)?;
 
 ## 内置目录
 
-内置 **48 个供应商、331 个端点**（`source: routerplus/provider-presets`）：
+内置 **49 个供应商、337 个端点**（`source: routerplus/provider-presets`）：
 
 | 供应商 id | 名称 | 认证类型 | 端点数 | 默认端点 | URL 参数 | 兼容性 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -238,6 +238,7 @@ update_connection_config_file(path, &patch)?;
 | `openai` | OpenAI 官方 API | `openai_responses_api_key` | 12 | `paid` | – | untested |
 | `openai_codex` | OpenAI Codex (ChatGPT 订阅) | `chatgpt_oauth` | 1 | `chatgpt_subscription` | – | verified |
 | `openrouter` | OpenRouter | `api_key` | 9 | `paygo` | – | verified |
+| `qianwen` | 千问AI平台 | `api_key` | 6 | `chat_beijing` | – | verified |
 | `replicate` | Replicate | `bearer` | 3 | `predictions_image_generation` | – | untested |
 | `requesty` | Requesty | `api_key` | 8 | `paygo` | – | verified |
 | `siliconflow` | 硅基流动 SiliconFlow | `bearer` | 10 | `chat` | – | untested |
@@ -551,7 +552,7 @@ let response = call_model(&conn, &request)?; // 需要默认的 http feature；�
 - 每个声明的 `url_params` 至少被一个端点使用
 - `default_endpoint` 必须存在于 `endpoints`
 
-内置 48 个供应商全部通过校验（三语言测试均有断言）。
+内置 49 个供应商全部通过校验（三语言测试均有断言）。
 
 ### 7. 错误码（三语言一致）
 

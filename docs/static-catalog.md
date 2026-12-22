@@ -17,7 +17,7 @@ routerplus 的供应商目录是**数据**，不是代码。这个仓库把它�
 
 | 文件 | 内容 |
 | --- | --- |
-| [`catalog.json`](https://luyi.science/routerplus/catalog.json) | 共享 snake_case 格式的 Provider Catalog（`schema_version: 1`，48 家供应商 / 331 个端点） |
+| [`catalog.json`](https://luyi.science/routerplus/catalog.json) | 共享 snake_case 格式的 Provider Catalog（`schema_version: 1`，49 家供应商 / 337 个端点） |
 | [`manifest.json`](https://luyi.science/routerplus/manifest.json) | 供应商 / 端点 / family 统计、`catalog_sha256`、数据核对日期 |
 | `schemas/*.json` | 四份 JSON Schema（provider preset/catalog、connection config/catalog） |
 | [`index.html`](https://luyi.science/routerplus/) | 一个只读的静态目录浏览器（用浏览器直接看也可以） |

@@ -89,8 +89,8 @@ fn assert_connection(conn: &Connection, expected: &Value, label: &str) {
 #[test]
 fn shared_catalog_file_parses() {
     let catalog = parse_provider_catalog(CATALOG_JSON).expect("catalog must parse");
-    assert_eq!(catalog.len(), 48);
-    assert_eq!(catalog.iter().map(|p| p.endpoints.len()).sum::<usize>(), 331);
+    assert_eq!(catalog.len(), 49);
+    assert_eq!(catalog.iter().map(|p| p.endpoints.len()).sum::<usize>(), 337);
     assert_eq!(catalog[0].id, "aiberm");
     let ids: Vec<&str> = catalog.iter().map(|p| p.id.as_str()).collect();
     let builtin: Vec<&str> = providers().iter().map(|p| p.id.as_str()).collect();

@@ -330,7 +330,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 
 #### 内置常用模板
 
-routerplus 内置一份 Connection Catalog 模板（`catalog/connection-template.json` 及各语言包内的同一份数据），由内置 `catalog/providers.json` 生成：48 家 provider、331 个 endpoint，每个 endpoint 一条模板：
+routerplus 内置一份 Connection Catalog 模板（`catalog/connection-template.json` 及各语言包内的同一份数据），由内置 `catalog/providers.json` 生成：49 家 provider、337 个 endpoint，每个 endpoint 一条模板：
 
 ```json
 {

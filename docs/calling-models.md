@@ -11,7 +11,7 @@
 
 > 本层只做“请求准备 + 单次 HTTP 发送 + 协议翻译”，**不包含**重试、限流、工具执行循环或对话状态管理；这些可以由调用方在统一格式之上自行实现。
 
-> **family 范围说明**：Provider Catalog 覆盖 chat / realtime / speech_to_text / speech_translation / text_to_speech / embeddings / rerank / image_generation / image_edit / video_generation / music_generation / moderation / ocr / 3d_generation 共 14 个 family（48 家 provider、331 个 endpoint）。**带 ChatRequest/ChatResponse 类型的 `callModel` / `streamModel` 只用于 chat 的 7 种对话协议**；非 chat endpoint 的 `api_style` 各不相同，不存在一个有意义的统一消息格式，因此不按 family 写适配器（那会永远需要发版）。非 chat 的 HTTP 端点用通用的 **`callEndpoint`** 发送：连接已经解析出 URL / 认证 / 请求头，应用只提供该 family 自己的 JSON / multipart / 二进制请求体，库返回原始 JSON 或二进制响应；WebSocket 端点（`Connection.transport == "websocket"`）由应用拿 `Connection.url` 与 `Connection.headers` 自行连接。对非 chat 连接调用 `callModel` 仍抛 `UNSUPPORTED_API_STYLE`（错误信息会提示改用 `callEndpoint`）。
+> **family 范围说明**：Provider Catalog 覆盖 chat / realtime / speech_to_text / speech_translation / text_to_speech / embeddings / rerank / image_generation / image_edit / video_generation / music_generation / moderation / ocr / 3d_generation 共 14 个 family（49 家 provider、337 个 endpoint）。**带 ChatRequest/ChatResponse 类型的 `callModel` / `streamModel` 只用于 chat 的 7 种对话协议**；非 chat endpoint 的 `api_style` 各不相同，不存在一个有意义的统一消息格式，因此不按 family 写适配器（那会永远需要发版）。非 chat 的 HTTP 端点用通用的 **`callEndpoint`** 发送：连接已经解析出 URL / 认证 / 请求头，应用只提供该 family 自己的 JSON / multipart / 二进制请求体，库返回原始 JSON 或二进制响应；WebSocket 端点（`Connection.transport == "websocket"`）由应用拿 `Connection.url` 与 `Connection.headers` 自行连接。对非 chat 连接调用 `callModel` 仍抛 `UNSUPPORTED_API_STYLE`（错误信息会提示改用 `callEndpoint`）。
 
 ---
 

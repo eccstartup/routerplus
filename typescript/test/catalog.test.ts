@@ -24,10 +24,10 @@ import {
   validateJsonPath,
 } from '../src/index.js';
 
-test('catalog contains the 48 providers and 331 endpoints', () => {
-  assert.equal(providers.length, 48);
-  assert.equal(providers.reduce((n, p) => n + p.endpoints.length, 0), 331);
-  assert.equal(new Set(providerIds()).size, 48);
+test('catalog contains the 49 providers and 337 endpoints', () => {
+  assert.equal(providers.length, 49);
+  assert.equal(providers.reduce((n, p) => n + p.endpoints.length, 0), 337);
+  assert.equal(new Set(providerIds()).size, 49);
   assert.deepEqual(providerIds(), [...providerIds()].sort());
   assert.equal(providers[0]?.id, 'aiberm');
 });

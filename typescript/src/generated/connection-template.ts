@@ -1994,6 +1994,60 @@ export const CONNECTION_TEMPLATE_CONFIG: unknown = {
       }
     },
     {
+      "id": "qianwen-chat_beijing",
+      "label": "Qwen AI Platform · OpenAI 兼容 · 华北2（北京）",
+      "provider": "qianwen",
+      "endpoint": "chat_beijing",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "qianwen-chat_singapore",
+      "label": "Qwen AI Platform · OpenAI 兼容 · 新加坡",
+      "provider": "qianwen",
+      "endpoint": "chat_singapore",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "qianwen-anthropic_beijing",
+      "label": "Qwen AI Platform · Anthropic 兼容 · 华北2（北京）",
+      "provider": "qianwen",
+      "endpoint": "anthropic_beijing",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "qianwen-anthropic_singapore",
+      "label": "Qwen AI Platform · Anthropic 兼容 · 新加坡",
+      "provider": "qianwen",
+      "endpoint": "anthropic_singapore",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "qianwen-realtime_beijing",
+      "label": "Qwen AI Platform · Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+      "provider": "qianwen",
+      "endpoint": "realtime_beijing",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
+      "id": "qianwen-realtime_singapore",
+      "label": "Qwen AI Platform · Qwen-Audio-Realtime WebSocket · 新加坡",
+      "provider": "qianwen",
+      "endpoint": "realtime_singapore",
+      "api_key": "",
+      "params": {
+      }
+    },
+    {
       "id": "replicate-predictions_image_generation",
       "label": "Replicate · Predictions — image generation",
       "provider": "replicate",

@@ -9614,6 +9614,323 @@ export const CATALOG_CONFIG: unknown = {
       ]
     },
     {
+      "id": "qianwen",
+      "display_name": {
+        "zh": "千问AI平台",
+        "zh-Hant": "千问AI平台",
+        "en": "Qwen AI Platform",
+        "ja": "Qwen AI プラットフォーム"
+      },
+      "description": {
+        "zh": "千问AI平台（platform.qianwenai.com）· Anthropic / OpenAI 兼容对话与 Qwen-Audio-Realtime 端点",
+        "zh-Hant": "千问AI平台（platform.qianwenai.com）· Anthropic / OpenAI 兼容对话与 Qwen-Audio-Realtime 端点",
+        "en": "Qwen AI Platform (platform.qianwenai.com) · Anthropic / OpenAI-compatible chat and Qwen-Audio-Realtime endpoints",
+        "ja": "Qwen AI Platform (platform.qianwenai.com) · Anthropic / OpenAI-compatible chat and Qwen-Audio-Realtime endpoints"
+      },
+      "homepage": "https://platform.qianwenai.com",
+      "docs_url": "https://platform.qianwenai.com/docs/developer-guides/getting-started/beijing-access-information",
+      "api_key_url": "https://platform.qianwenai.com/home/api-keys",
+      "compatibility": "verified",
+      "compatibility_notes": null,
+      "category": "first_party",
+      "url_params": [
+
+      ],
+      "endpoints": [
+        {
+          "id": "chat_beijing",
+          "label": {
+            "zh": "OpenAI 兼容 · 华北2（北京）",
+            "zh-Hant": "OpenAI 兼容 · 华北2（北京）",
+            "en": "OpenAI 兼容 · 华北2（北京）",
+            "ja": "OpenAI 兼容 · 华北2（北京）"
+          },
+          "description": {
+            "zh": "OpenAI 兼容 Chat Completions · 华北2（北京）",
+            "zh-Hant": "OpenAI 兼容 Chat Completions · 华北2（北京）",
+            "en": "OpenAI 兼容 Chat Completions · 华北2（北京）",
+            "ja": "OpenAI 兼容 Chat Completions · 华北2（北京）"
+          },
+          "family": "chat",
+          "transport": "http",
+          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
+          "path": "/chat/completions",
+          "region": "china",
+          "billing": "pay_as_you_go",
+          "protocol": "messages",
+          "api_style": null,
+          "auth": {
+            "type": "openai_chat_completions_api_key",
+            "header_name": "Authorization",
+            "header_format": "bearer"
+          },
+          "example_models": [
+            "qwen4-max",
+            "qwen4-35b-a3b",
+            "qwen3.8-max",
+            "qwen3.8-flash",
+            "qwen3.7-max-2026-06-08",
+            "qwen3.7-plus-2026-05-26",
+            "qwen3.7-flash",
+            "qwen3-coder-flash-2025-07-28",
+            "qwen-plus-character",
+            "qwen-deep-research",
+            "qwen-doc-turbo",
+            "qwen-flash-2025-07-28"
+          ],
+          "headers": {
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/getting-started/beijing-access-information",
+          "verified_at": "2026-12-22"
+        },
+        {
+          "id": "chat_singapore",
+          "label": {
+            "zh": "OpenAI 兼容 · 新加坡",
+            "zh-Hant": "OpenAI 兼容 · 新加坡",
+            "en": "OpenAI 兼容 · 新加坡",
+            "ja": "OpenAI 兼容 · 新加坡"
+          },
+          "description": {
+            "zh": "OpenAI 兼容 Chat Completions · 新加坡",
+            "zh-Hant": "OpenAI 兼容 Chat Completions · 新加坡",
+            "en": "OpenAI 兼容 Chat Completions · 新加坡",
+            "ja": "OpenAI 兼容 Chat Completions · 新加坡"
+          },
+          "family": "chat",
+          "transport": "http",
+          "base_url": "https://ap-southeast-1.maas.qianwenaiapi.com/compatible-mode/v1",
+          "path": "/chat/completions",
+          "region": "global",
+          "billing": "pay_as_you_go",
+          "protocol": "messages",
+          "api_style": null,
+          "auth": {
+            "type": "openai_chat_completions_api_key",
+            "header_name": "Authorization",
+            "header_format": "bearer"
+          },
+          "example_models": [
+            "qwen4-max",
+            "qwen4-35b-a3b",
+            "qwen3.8-max",
+            "qwen3.8-flash",
+            "qwen3.7-max-2026-06-08",
+            "qwen3.7-plus-2026-05-26",
+            "qwen3.7-flash",
+            "qwen3-coder-flash-2025-07-28",
+            "qwen-plus-character",
+            "qwen-deep-research",
+            "qwen-doc-turbo",
+            "qwen-flash-2025-07-28"
+          ],
+          "headers": {
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/getting-started/singapore-regional-access-information",
+          "verified_at": "2026-12-22"
+        },
+        {
+          "id": "anthropic_beijing",
+          "label": {
+            "zh": "Anthropic 兼容 · 华北2（北京）",
+            "zh-Hant": "Anthropic 兼容 · 华北2（北京）",
+            "en": "Anthropic 兼容 · 华北2（北京）",
+            "ja": "Anthropic 兼容 · 华北2（北京）"
+          },
+          "description": {
+            "zh": "Anthropic 兼容 Messages API · 华北2（北京）",
+            "zh-Hant": "Anthropic 兼容 Messages API · 华北2（北京）",
+            "en": "Anthropic 兼容 Messages API · 华北2（北京）",
+            "ja": "Anthropic 兼容 Messages API · 华北2（北京）"
+          },
+          "family": "chat",
+          "transport": "http",
+          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/apps/anthropic",
+          "path": "/v1/messages",
+          "region": "china",
+          "billing": "pay_as_you_go",
+          "protocol": "messages",
+          "api_style": null,
+          "auth": null,
+          "example_models": [
+            "qwen4-max",
+            "qwen4-35b-a3b",
+            "qwen3.8-max",
+            "qwen3.8-flash",
+            "qwen3.7-max-2026-06-08",
+            "qwen3.7-plus-2026-05-26",
+            "qwen3.7-flash",
+            "qwen3-coder-flash-2025-07-28",
+            "qwen-plus-character",
+            "qwen-deep-research",
+            "qwen-doc-turbo",
+            "qwen-flash-2025-07-28"
+          ],
+          "headers": {
+            "anthropic-version": "2023-06-01"
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/getting-started/beijing-access-information",
+          "verified_at": "2026-12-22"
+        },
+        {
+          "id": "anthropic_singapore",
+          "label": {
+            "zh": "Anthropic 兼容 · 新加坡",
+            "zh-Hant": "Anthropic 兼容 · 新加坡",
+            "en": "Anthropic 兼容 · 新加坡",
+            "ja": "Anthropic 兼容 · 新加坡"
+          },
+          "description": {
+            "zh": "Anthropic 兼容 Messages API · 新加坡",
+            "zh-Hant": "Anthropic 兼容 Messages API · 新加坡",
+            "en": "Anthropic 兼容 Messages API · 新加坡",
+            "ja": "Anthropic 兼容 Messages API · 新加坡"
+          },
+          "family": "chat",
+          "transport": "http",
+          "base_url": "https://ap-southeast-1.maas.qianwenaiapi.com/apps/anthropic",
+          "path": "/v1/messages",
+          "region": "global",
+          "billing": "pay_as_you_go",
+          "protocol": "messages",
+          "api_style": null,
+          "auth": null,
+          "example_models": [
+            "qwen4-max",
+            "qwen4-35b-a3b",
+            "qwen3.8-max",
+            "qwen3.8-flash",
+            "qwen3.7-max-2026-06-08",
+            "qwen3.7-plus-2026-05-26",
+            "qwen3.7-flash",
+            "qwen3-coder-flash-2025-07-28",
+            "qwen-plus-character",
+            "qwen-deep-research",
+            "qwen-doc-turbo",
+            "qwen-flash-2025-07-28"
+          ],
+          "headers": {
+            "anthropic-version": "2023-06-01"
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/getting-started/singapore-regional-access-information",
+          "verified_at": "2026-12-22"
+        },
+        {
+          "id": "realtime_beijing",
+          "label": {
+            "zh": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "zh-Hant": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "en": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "ja": "Qwen-Audio-Realtime WebSocket · 华北2（北京）"
+          },
+          "description": {
+            "zh": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "zh-Hant": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "en": "Qwen-Audio-Realtime WebSocket · 华北2（北京）",
+            "ja": "Qwen-Audio-Realtime WebSocket · 华北2（北京）"
+          },
+          "family": "realtime",
+          "transport": "websocket",
+          "base_url": "wss://cn-beijing.maas.qianwenaiapi.com",
+          "path": "/api-ws/v1/realtime?model={model}",
+          "region": "china",
+          "billing": "pay_as_you_go",
+          "protocol": "other",
+          "api_style": "qwen_realtime",
+          "auth": null,
+          "example_models": [
+            "qwen-audio-3.1-realtime-plus",
+            "qwen-audio-3.1-realtime-flash",
+            "qwen-audio-3.0-realtime-plus",
+            "qwen-audio-3.0-realtime-flash"
+          ],
+          "headers": {
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/speech/qwen-audio-realtime",
+          "verified_at": "2026-12-22"
+        },
+        {
+          "id": "realtime_singapore",
+          "label": {
+            "zh": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "zh-Hant": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "en": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "ja": "Qwen-Audio-Realtime WebSocket · 新加坡"
+          },
+          "description": {
+            "zh": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "zh-Hant": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "en": "Qwen-Audio-Realtime WebSocket · 新加坡",
+            "ja": "Qwen-Audio-Realtime WebSocket · 新加坡"
+          },
+          "family": "realtime",
+          "transport": "websocket",
+          "base_url": "wss://ap-southeast-1.maas.qianwenaiapi.com",
+          "path": "/api-ws/v1/realtime?model={model}",
+          "region": "global",
+          "billing": "pay_as_you_go",
+          "protocol": "other",
+          "api_style": "qwen_realtime",
+          "auth": null,
+          "example_models": [
+            "qwen-audio-3.1-realtime-plus",
+            "qwen-audio-3.1-realtime-flash",
+            "qwen-audio-3.0-realtime-plus",
+            "qwen-audio-3.0-realtime-flash"
+          ],
+          "headers": {
+          },
+          "systemone_wire": "standard",
+          "source_url": "https://platform.qianwenai.com/docs/developer-guides/speech/qwen-audio-realtime",
+          "verified_at": "2026-12-22"
+        }
+      ],
+      "default_endpoint": "chat_beijing",
+      "auth": {
+        "type": "api_key",
+        "header_name": "Authorization",
+        "header_format": "bearer"
+      },
+      "required_headers": {
+      },
+      "forward_headers": [
+
+      ],
+      "model_discovery": {
+        "enabled": true,
+        "path": "/models",
+        "url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1/models",
+        "cache_ttl_hours": 24,
+        "example_models": [
+          "qwen4-max",
+          "qwen4-35b-a3b",
+          "qwen3.8-max",
+          "qwen3.8-flash",
+          "qwen3.7-max-2026-06-08",
+          "qwen3.7-plus-2026-05-26",
+          "qwen3.7-flash",
+          "qwen3-coder-flash-2025-07-28",
+          "qwen-plus-character",
+          "qwen-deep-research",
+          "qwen-doc-turbo",
+          "qwen-flash-2025-07-28"
+        ],
+        "envelope": "openai"
+      },
+      "balance_discovery": null,
+      "expose_reasoning": false,
+      "default_reasoning_effort": null,
+      "inject_missing_thinking_placeholder": false,
+      "server_tools": [
+
+      ]
+    },
+    {
       "id": "replicate",
       "display_name": {
         "zh": "Replicate",
