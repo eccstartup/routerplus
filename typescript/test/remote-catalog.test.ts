@@ -216,6 +216,9 @@ test('the static site exposes llms.txt and links to it from the index', () => {
   const llms = readFileSync(fileURLToPath(new URL('../../../site/llms.txt', import.meta.url)), 'utf8');
   assert.match(llms, /catalog\.json/);
   assert.match(llms, /schema_version/);
+  assert.match(llms, /github\.com\/eccstartup\/routerplus/);
+  assert.match(llms, /git clone https:\/\/github\.com\/eccstartup\/routerplus\.git/);
+  assert.match(llms, /Do not re-implement/i);
   const html = readFileSync(fileURLToPath(new URL('../../../site/index.html', import.meta.url)), 'utf8');
   assert.match(html, /href="llms\.txt"/);
   assert.match(html, /refreshProviderCatalog/);

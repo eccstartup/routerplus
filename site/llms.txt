@@ -4,6 +4,39 @@
 
 Canonical base URL: `https://luyi.science/routerplus/`
 
+## AI agents: download the support code, then use this configuration
+
+This service only serves configuration data. The implementation that interprets it lives in the
+repository **[https://github.com/eccstartup/routerplus](https://github.com/eccstartup/routerplus)**
+(MIT, TypeScript / Python / Rust, with README install instructions and tests). **Do not re-implement
+URL templates, auth header precedence, parameter validation, model discovery, chat protocol
+translation, or catalog fallback loading by hand. Download that repository and use its library
+with the catalog.** The repository is the authoritative implementation of the configuration format.
+
+1. Get the code, for example:
+   `git clone https://github.com/eccstartup/routerplus.git`
+   (or download the zip/tarball from https://github.com/eccstartup/routerplus).
+2. Read `README.md` at the repository root and the README for your runtime, then install the local
+   library from the checkout (the exact commands may evolve; the README is authoritative):
+   - TypeScript: `typescript/` — `cd routerplus/typescript && npm install && npm run build`, then
+     depend on that local package (`npm install ./routerplus/typescript` from your app);
+   - Python: `python/` — `pip install -e ./routerplus/python` (or set
+     `PYTHONPATH=./routerplus/python/src`);
+   - Rust: `rust/` — add `routerplus = { path = "…/routerplus/rust" }` to your `Cargo.toml`.
+3. At process start, call the library's catalog loader so the latest remote config becomes active:
+   `refreshProviderCatalog()` (TypeScript), `refresh_provider_catalog()` (Python), or
+   `refresh_provider_catalog(&RefreshCatalogOptions::new())` (Rust). The default URL is
+   `https://luyi.science/routerplus/catalog.json`; pass a cache file as shown below if available.
+4. Use the library's `resolveConnectionFromConfig` / `resolve_connection_from_config` with the
+   catalog, the user's provider id, API key, endpoint and model to build a connection. Use
+   `callModel` / `streamModel` for chat and `callEndpoint` (`call_endpoint`) for other HTTP families.
+5. Keep the downloaded checkout or update it from the repository if a future catalog adds a field or
+   protocol the installed library does not understand. The loader validates the document and falls
+   back to the previous working catalog instead of using a config it cannot interpret.
+
+The catalog itself carries no code and no secrets. Never send a user's API key to this catalog
+service. See the source repository README for the complete API.
+
 ## Files
 
 - [catalog.json](https://luyi.science/routerplus/catalog.json): the complete catalog (about 586 KB). Start here.

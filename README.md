@@ -136,6 +136,10 @@ let info = refresh_provider_catalog(
 三语言 API、缓存字段、兼容性与信任边界见 [docs/static-catalog.md](docs/static-catalog.md)；
 **更新自动化与设计理念见 [docs/catalog-automation.md](docs/catalog-automation.md)**。
 
+[`llms.txt`](https://luyi.science/routerplus/llms.txt) 面向 LLM agent：它明确要求先下载**支持代码仓库**
+<https://github.com/eccstartup/routerplus>（TypeScript / Python / Rust）里的库，再用库接入本目录配置，
+而不是自己重新实现 URL 模板、认证头、参数校验和模型发现。
+
 ## 创建与修改配置文件
 
 三个库都提供文件 API，直接创建、读取、覆盖写入和局部修改共享格式的配置文件：
