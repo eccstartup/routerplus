@@ -272,7 +272,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 
 ### 1.4 连接目录（Connection Catalog）
 
-连接目录是应用的「模型 API 基础配置」清单：一个文件里放多条带 `id` 的连接，供应用按 `id` 引用。它是新的推荐配置格式，和上面的单条 `Connection Config` 一样只描述连接，**不保存模型选择，也不保存模型参数**。
+连接目录是用户本地统一托管各家 API Key 的「模型 API 基础配置」清单：一个文件里放多条带 `id` 的连接，供应用按 `id` 引用。它是新的推荐配置格式，和上面的单条 `Connection Config` 一样只描述连接，**不保存模型选择，也不保存模型参数**。
 
 典型位置是 `~/.config/routerplus/config.json`：
 
@@ -326,6 +326,7 @@ routerplus 的 TypeScript、Python、Rust 三个库使用**同一份 snake_case 
 - 没有模型能力、上下文窗口、价格、temperature、thinking 等字段；这些属于各应用自己的 config。
 - 未知字段被忽略，写出时丢弃；`params` / `extra_headers` 为空时省略（解析后默认为空映射）。
 - 同一个模型的多把 Key = 同一个 `provider`（+ `endpoint`）写多条不同 `id` / `label` / `api_key` 的 connection；应用按 `id` 选。多个应用也可以引用同一个 `id` 共用一把 Key。
+- 这只是**本地**统一托管：Key 是文件里的明文 JSON，不是加密存储或云端密钥保险箱。macOS / Linux 上 routerplus 文件 API 写出的权限是 `0600`；不要把配置文件提交进版本库。
 - routerplus 不新增模型选择 / 思考程度的类型、常量、命名或值域约定；`callModel` / `streamModel` 的 `model`、`reasoningEffort` 等参数保持原样，存到哪个字段由应用自己决定。
 
 #### 内置常用模板

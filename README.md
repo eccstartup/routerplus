@@ -13,7 +13,7 @@
 - 甚至可以直接调用 `listModels` 拉取并解析模型列表
 - 统一的模型调用层：同一份与供应商无关的聊天请求（文本、图片、工具、思考往返、流式）可直接发给任意连接，库自动按 `apiStyle` 准备请求、发送并把响应/流翻译成统一格式
 - 自己的配置页面所需的全部展示元数据：本地化名称/说明、`api_key_url`、`url_params` 的标签/占位符/校验正则、端点列表与示例模型
-- Connection Catalog：一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 49 家 provider × 337 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
+- Connection Catalog：把各家 API Key / 连接统一托管在一个本地文件（典型位置 `~/.config/routerplus/config.json`）里，一个文件管理多条带 `id` 的模型 API 基础配置（provider / endpoint / params / `api_key`），**不写 model**；内置 49 家 provider × 337 个 endpoint 的常用 API 模板（空 Key），首次启动即可一键建文件
 - 配置文件读写 API：创建、读取、写入、局部修改连接配置 / 连接目录 / 供应商预设 / 供应商目录 JSON 文件，以及内存中的规范化序列化与 Patch 修改（POSIX 写出文件权限 `0600`）
 - 静态目录服务：目录发布为 GitHub Pages 上的纯静态 JSON；应用启动时 `refreshProviderCatalog()` 拉取最新目录，加模型 / 改端点 / 加供应商不再需要发布新的 routerplus 包
 - 非 chat 端点通用调用：`callEndpoint` 复用解析好的 URL / 认证头发送 embeddings、TTS、STT、图片、视频等 family 自己的 JSON / multipart / 二进制请求，返回原始响应
@@ -27,7 +27,7 @@
 - **Provider Preset**：单个供应商预设，字段与 [`catalog/providers.json`](catalog/providers.json) 中元素一致
 - **Provider Catalog**：`{ "schema_version": 1, "source": "...", "providers": [...] }`（也接受裸数组）
 - **Connection Config**：`{ "provider": "<id>" | <provider preset>, "api_key": "...", "endpoint"?: "...", "model"?: "...", "params"?: {...}, "extra_headers"?: {...} }`
-- **Connection Catalog**：`{ "schema_version": 1, "connections": [ /* 带 id / 可选 label 的 Connection Config */ ] }`（也接受裸数组）。**配置项里没有 `model` / `models`**：模型通过 endpoint 动态发现，应用自己保存 `(connection id, model, reasoningEffort, temperature, ...)`。同一个 provider 的多把 Key 写成多条不同 `id` 的 connection
+- **Connection Catalog**：`{ "schema_version": 1, "connections": [ /* 带 id / 可选 label 的 Connection Config */ ] }`（典型位置 `~/.config/routerplus/config.json`；也接受裸数组）。**配置项里没有 `model` / `models`**：模型通过 endpoint 动态发现，应用自己保存 `(connection id, model, reasoningEffort, temperature, ...)`。同一个 provider 的多把 Key 写成多条不同 `id` 的 connection
 
 同一份连接配置 JSON 可以直接交给 TypeScript、Python、Rust 任意一个库解析并建立连接：
 
@@ -138,7 +138,9 @@ let info = refresh_provider_catalog(
 
 [`llms.txt`](https://luyi.science/routerplus/llms.txt) 面向 LLM agent：它明确要求先下载**支持代码仓库**
 <https://github.com/eccstartup/routerplus>（TypeScript / Python / Rust）里的库，再用库接入本目录配置，
-而不是自己重新实现 URL 模板、认证头、参数校验和模型发现。
+而不是自己重新实现 URL 模板、认证头、参数校验和模型发现。它还要求 agent 从用户的统一密钥配置
+`~/.config/routerplus/config.json`（Connection Catalog）按 connection id 读取凭据，不要向用户索要
+明文 Key，也不要把 Key 写进提示词或发到目录服务。
 
 ## 创建与修改配置文件
 

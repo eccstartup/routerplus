@@ -27,8 +27,11 @@ with the catalog.** The repository is the authoritative implementation of the co
    `refreshProviderCatalog()` (TypeScript), `refresh_provider_catalog()` (Python), or
    `refresh_provider_catalog(&RefreshCatalogOptions::new())` (Rust). The default URL is
    `https://luyi.science/routerplus/catalog.json`; pass a cache file as shown below if available.
-4. Use the library's `resolveConnectionFromConfig` / `resolve_connection_from_config` with the
-   catalog, the user's provider id, API key, endpoint and model to build a connection. Use
+4. Read the user's connections from the unified local config before asking for a key: routerplus
+   keeps them in a Connection Catalog, by convention `~/.config/routerplus/config.json`. Load it
+   with `readConnectionCatalogFile(path)` / `read_connection_catalog_file(path)`, then call
+   `resolveConnectionFromCatalog(entries, id, model)` / `resolve_connection_from_catalog(entries,
+   id, model=None)` with a connection `id` instead of assembling a raw API key. Use
    `callModel` / `streamModel` for chat and `callEndpoint` (`call_endpoint`) for other HTTP families.
 5. Keep the downloaded checkout or update it from the repository if a future catalog adds a field or
    protocol the installed library does not understand. The loader validates the document and falls
@@ -36,6 +39,52 @@ with the catalog.** The repository is the authoritative implementation of the co
 
 The catalog itself carries no code and no secrets. Never send a user's API key to this catalog
 service. See the source repository README for the complete API.
+
+## User keys and the unified local config
+
+A user's API keys are managed in one local routerplus Connection Catalog file, not in this
+service, not in the conversation, and not in one environment variable per tool. The conventional
+path is `~/.config/routerplus/config.json` (use another path if the user names one):
+
+```json
+{
+  "schema_version": 1,
+  "connections": [
+    {
+      "id": "deepseek",
+      "label": "DeepSeek",
+      "provider": "deepseek",
+      "api_key": "sk-…",
+      "endpoint": "…",
+      "params": {},
+      "extra_headers": {}
+    }
+  ]
+}
+```
+
+- Each connection has a unique, stable `id`, an optional `label`, `provider` (a provider id, or
+  an inline Provider Preset for a custom endpoint), and `api_key`. `endpoint`, `params` and
+  `extra_headers` are optional. There is no `model` field: the caller chooses the model and
+  asks `resolveConnectionFromCatalog(entries, id, model)`.
+- The same provider may appear several times under different ids (for example personal / work
+  keys), and several apps may share one id. If the user has not named one, ask which connection
+  id or label to use; do not pick between keys by guessing.
+- A missing file can be created with `ensureConnectionCatalogFile(path)` /
+  `ensure_connection_catalog_file(path)`, which fills the built-in template of 49 providers × 337
+  endpoints with empty keys. Ask the user to fill in the credentials. Never invent a key; an
+  empty or missing key fails with `MISSING_API_KEY`.
+- Only add, patch or delete connections (with the library's `setConnectionInCatalogFile` /
+  `updateConnectionInCatalogFile` / `removeConnectionFromCatalogFile` APIs) when the user asks
+  you to change their config. Otherwise treat the file as read-only.
+- Never print, echo, log, commit, or paste a key value into a reply, a prompt, source code, a
+  new file, or a URL. Do not copy keys out of this file; use connection ids in your output.
+- This is a local, plaintext JSON file, not an encrypted cloud vault or a key-escrow service.
+  routerplus writes it with POSIX mode `0600` on macOS/Linux; protecting the machine and the
+  file is the user's responsibility. There is no file lock: prefer the library's patch APIs
+  over rewriting the whole document.
+- The static catalog at this site never receives, stores or proxies keys. Requests built from
+  a resolved connection go directly from the application to the provider.
 
 ## Files
 
@@ -121,8 +170,10 @@ Full API: [docs/static-catalog.md](https://github.com/eccstartup/routerplus/blob
   proxy model calls — it only returns configuration.
 - WebSocket endpoints (`transport: "websocket"`): open the connection yourself with `Connection.url`
   and `Connection.headers`.
-- Key rule: the catalog tells you where to connect; all inference traffic and credentials go directly
-  from your application to the provider, not to this catalog service.
+- Key rule: the catalog tells you where to connect. Load the credential from the user's
+  Connection Catalog (`~/.config/routerplus/config.json`) by connection `id`; all inference
+  traffic and credentials go directly from your application to the provider, never to this
+  catalog service or into the conversation.
 
 ## Etiquette and limits
 
